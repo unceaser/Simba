@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="simba_crimson">#8B1520</color>
+    <color name="simba_red">#E53935</color>
+    <color name="simba_window_light">#FFF8F6</color>
+    <color name="simba_window_dark">#140E0E</color>
+</resources>
