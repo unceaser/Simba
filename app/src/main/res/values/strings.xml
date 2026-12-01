@@ -1,0 +1,386 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Simba</string>
+    <string name="app_description">A modern, lightweight reader for books and documents. Developed by Y. Pylypchuk &amp; Derves</string>
+    <string name="admin_description">Simba’s sleep timer locks the phone when you fall asleep while reading. This permission is used for nothing else.</string>
+    <string name="admin_explanation">Simba’s sleep timer will be able to turn off the screen and lock the phone when you fall asleep while reading. This permission is used for nothing else.</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="rename">Rename</string>
+    <string name="clear">Clear</string>
+    <string name="search">Search</string>
+    <string name="sorting">Sort</string>
+    <string name="actions">Actions</string>
+    <string name="hide">Hide</string>
+    <string name="share">Share</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="see_all">See all</string>
+    <string name="untitled">Untitled</string>
+    <string name="nothing_found">Nothing found</string>
+    <string name="try_another_word">Try another word.</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="page">Page</string>
+    <string name="error_unknown">Unknown error</string>
+
+    <!-- Durations -->
+    <string name="dur_lt1">&lt;1 min</string>
+    <string name="dur_min">%d min</string>
+    <string name="dur_h">%d h</string>
+    <string name="dur_h_min">%1$d h %2$02d min</string>
+    <string name="dur_h_frac">%.1f h</string>
+    <string name="pages_short">%d p.</string>
+
+    <plurals name="books">
+        <item quantity="one">%d book</item>
+        <item quantity="other">%d books</item>
+    </plurals>
+    <plurals name="sessions">
+        <item quantity="one">%d session</item>
+        <item quantity="other">%d sessions</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="quotes">
+        <item quantity="one">%d quote</item>
+        <item quantity="other">%d quotes</item>
+    </plurals>
+    <plurals name="bookmarks">
+        <item quantity="one">%d bookmark</item>
+        <item quantity="other">%d bookmarks</item>
+    </plurals>
+    <plurals name="import_added_many">
+        <item quantity="one">%d book added</item>
+        <item quantity="other">%d books added</item>
+    </plurals>
+
+    <!-- Book content -->
+    <string name="chapter_n">Chapter %d</string>
+    <string name="chapter_beginning">Beginning</string>
+    <string name="chapter_notes">Notes</string>
+    <string name="chapter_comments">Comments</string>
+    <string name="chapter_appendix">Appendix</string>
+    <string name="chapter_text">Text</string>
+
+    <!-- Errors -->
+    <string name="error_open_file">Couldn’t open the file</string>
+    <string name="error_format_unsupported">The format of «%s» is not supported</string>
+    <string name="error_too_big">The file is too large</string>
+    <string name="error_no_fb2_in_zip">There is no FB2 book in the archive</string>
+    <string name="error_damaged_epub">Damaged EPUB: book description not found</string>
+    <string name="error_damaged_file">The file is damaged</string>
+    <string name="error_no_text">The book contains no text</string>
+    <string name="error_drm">The book is DRM-protected and can’t be opened</string>
+    <string name="error_huff">HUFF/CDIC compression is not supported</string>
+    <string name="error_pdf">The PDF is damaged or password-protected</string>
+    <string name="error_cbz_no_images">The archive contains no images</string>
+    <string name="book_not_found">Book not found</string>
+    <string name="font_error_not_font">This is not a font file</string>
+    <string name="font_error_read">Couldn’t read the font</string>
+
+    <!-- Library -->
+    <string name="library_yours">Your library</string>
+    <string name="library_count">Library · %s</string>
+    <string name="search_title_author">Title or author</string>
+    <string name="view_list">Show as list</string>
+    <string name="view_grid">Show as grid</string>
+    <string name="sort_recent">Recently opened</string>
+    <string name="sort_added">Recently added</string>
+    <string name="sort_title">By title</string>
+    <string name="sort_author">By author</string>
+    <string name="filter_all">All</string>
+    <string name="filter_reading">Reading</string>
+    <string name="filter_new">New</string>
+    <string name="filter_done">Finished</string>
+    <string name="add_books">Add books</string>
+    <string name="add_files">Choose files</string>
+    <string name="add_folder">Add a folder</string>
+    <string name="continue_reading">Continue reading</string>
+    <string name="percent_read">%1$d%% read · %2$s</string>
+    <string name="finished">Finished</string>
+    <string name="badge_new">New</string>
+    <string name="welcome_title">Welcome to Simba</string>
+    <string name="welcome_text">Add your first book — or a whole folder — and dive in.\nEPUB, FB2, MOBI, PDF, DOCX, RTF, TXT and more.</string>
+    <string name="shortcut_stats">Statistics</string>
+    <string name="shortcut_quotes">Quotes</string>
+    <string name="quotes_none_yet">none yet</string>
+    <string name="quotes_saved">saved</string>
+    <string name="quotes_select_hint">Select text in a book</string>
+    <string name="action_read">Read</string>
+    <string name="action_add_to_list">Add to readlist</string>
+    <string name="action_mark_read">Mark as finished</string>
+    <string name="action_mark_unread">Mark as unread</string>
+    <string name="action_delete_book">Remove from library</string>
+    <string name="read_for">Read for %1$s · %2$s</string>
+    <string name="delete_book_title">Remove this book?</string>
+    <string name="delete_book_text">«%s» will be removed from the library together with bookmarks, quotes and reading progress. The original file on your phone stays.</string>
+    <string name="importing">Importing…</string>
+    <string name="importing_n">Importing %1$d of %2$d…</string>
+    <string name="import_failed">Couldn’t add: %s</string>
+    <string name="import_added_one">Added: %s</string>
+    <string name="import_folder_empty">No supported books in this folder</string>
+    <string name="import_all_present">All books from this folder are already in the library</string>
+    <string name="import_make_list">Make a readlist</string>
+
+    <!-- Readlists -->
+    <string name="readlists_title">Readlists</string>
+    <string name="readlist_new">New readlist</string>
+    <string name="readlist_name">Name</string>
+    <string name="readlist_name_hint">e.g. Summer reading</string>
+    <string name="readlist_add_books">Add books</string>
+    <string name="readlist_remove_book">Remove from readlist</string>
+    <string name="readlist_delete">Delete readlist</string>
+    <string name="readlist_delete_title">Delete this readlist?</string>
+    <string name="readlist_delete_text">The readlist «%s» will be deleted. The books stay in your library.</string>
+    <string name="readlist_empty_title">No books here yet</string>
+    <string name="readlist_empty_text">Tap “Add books” and pick the ones you want — like making a playlist.</string>
+    <string name="readlists_empty_title">No readlists yet</string>
+    <string name="readlists_empty_text">Create your own collections — “To read”, “Favourites”, “For the holidays” — and order them any way you like.</string>
+    <string name="readlist_finished">Finished %1$d of %2$d</string>
+    <string name="readlist_progress">Average progress %d%%</string>
+    <string name="reorder_hint">Drag ≡ to change the order</string>
+    <string name="drag_to_reorder">Drag to reorder</string>
+    <string name="lists_sort_name">By name</string>
+    <string name="lists_sort_size">By number of books</string>
+    <string name="lists_sort_newest">Newest first</string>
+    <string name="list_sort_title">By title</string>
+    <string name="list_sort_author">By author</string>
+    <string name="list_sort_progress">By progress</string>
+    <string name="list_sort_recent">Recently opened</string>
+    <string name="list_sort_added">Recently added</string>
+
+    <!-- Quotes -->
+    <string name="quotes_title">My quotes</string>
+    <string name="quotes">Quotes</string>
+    <string name="quotes_search">Search quotes</string>
+    <string name="quotes_empty_title">No quotes yet</string>
+    <string name="quotes_empty_text">While reading, press and hold a word, stretch the selection with the handles and tap “Quote”.</string>
+    <string name="quote_action">Quote</string>
+    <string name="quote_saved">Quote saved</string>
+    <string name="quote_deleted">Quote deleted</string>
+    <string name="share_quote">Share the quote</string>
+    <string name="return_to_page">Back to page %d</string>
+
+    <!-- Reader -->
+    <string name="opening_book">Opening the book…</string>
+    <string name="opening_doc">Opening the document…</string>
+    <string name="preparing_pages">Preparing pages… %d%%</string>
+    <string name="open_book_failed">Couldn’t open the book</string>
+    <string name="open_doc_failed">Couldn’t open the document</string>
+    <string name="to_library">To the library</string>
+    <string name="bookmark">Bookmark</string>
+    <string name="bookmarks">Bookmarks</string>
+    <string name="contents">Contents</string>
+    <string name="appearance">Look</string>
+    <string name="day">Day</string>
+    <string name="night">Night</string>
+    <string name="sleep">Sleep</string>
+    <string name="go_to">Go</string>
+    <string name="go_to_page">Go to page</string>
+    <string name="page_number">Page number (1–%d)</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+    <string name="prev_chapter">Previous chapter</string>
+    <string name="next_chapter">Next chapter</string>
+    <string name="chapter_page">%1$s · p. %2$d</string>
+    <string name="bookmarks_empty_title">No bookmarks yet</string>
+    <string name="bookmarks_empty_text">Tap the bookmark icon in the top bar to save a page.</string>
+    <string name="search_hint">Word or phrase…</string>
+    <string name="search_in_book">Search the book</string>
+    <string name="search_in_book_hint">Type at least 2 characters and press “Search” on the keyboard.</string>
+    <string name="search_found">Found: %d</string>
+    <string name="search_first_300">Showing the first 300 matches</string>
+    <string name="night_mode">Night mode</string>
+    <string name="pdf_mode_scroll">Vertical scrolling</string>
+    <string name="pdf_mode_pages">Page by page</string>
+
+    <!-- Reader appearance -->
+    <string name="tab_font">Font</string>
+    <string name="tab_page">Page</string>
+    <string name="tab_theme">Theme</string>
+    <string name="tab_other">More</string>
+    <string name="typeface">Typeface</string>
+    <string name="font_sample">Aa</string>
+    <string name="font_own">Your TTF/OTF</string>
+    <string name="font_delete_hint">Press and hold your own font to delete it.</string>
+    <string name="font_deleted">Font «%s» deleted</string>
+    <string name="text_size">Text size</string>
+    <string name="smaller">Smaller</string>
+    <string name="bigger">Bigger</string>
+    <string name="letter_spacing">Letter spacing</string>
+    <string name="bold_text">Bold text</string>
+    <string name="bold_text_sub">Easier to read in bright light</string>
+    <string name="alignment">Alignment</string>
+    <string name="align_justify">Justified</string>
+    <string name="align_left">Left</string>
+    <string name="line_spacing">Line spacing</string>
+    <string name="paragraph_spacing">Space between paragraphs</string>
+    <string name="first_line_indent">First-line indent</string>
+    <string name="margins_h">Left and right margins</string>
+    <string name="margins_v">Top and bottom margins</string>
+    <string name="hyphenation">Hyphenation</string>
+    <string name="hyphenation_sub">Automatic hyphenation by the book’s language rules</string>
+    <string name="status_line">Status line</string>
+    <string name="status_line_sub">Chapter title, time, battery, page number</string>
+    <string name="color_theme">Color theme</string>
+    <string name="bg_color">Background color</string>
+    <string name="text_color">Text color</string>
+    <string name="brightness">Brightness</string>
+    <string name="system_brightness">System brightness</string>
+    <string name="page_turning">Page turning</string>
+    <string name="mode_horizontal">Flip</string>
+    <string name="mode_vertical">Vertical</string>
+    <string name="mode_scroll">Scroll</string>
+    <string name="opt_animation">Page-turn animation</string>
+    <string name="opt_tap_zones">Tap zones</string>
+    <string name="opt_tap_zones_sub">Left edge — back, right edge — forward, center — menu</string>
+    <string name="opt_volume_keys">Volume keys</string>
+    <string name="opt_volume_keys_sub">Turn pages with the volume buttons</string>
+    <string name="opt_fullscreen">Full screen</string>
+    <string name="opt_fullscreen_sub">Hide system bars while reading</string>
+    <string name="opt_keep_screen">Keep screen on</string>
+    <string name="opt_pdf_night">Night mode for PDF</string>
+    <string name="opt_pdf_night_sub">Invert the colors of PDF and comic pages</string>
+    <string name="opt_pdf_vertical">Vertical scrolling for PDF</string>
+    <string name="opt_pdf_vertical_sub">Pages flow as one continuous strip</string>
+    <string name="theme_day">Day</string>
+    <string name="theme_paper">Paper</string>
+    <string name="theme_sepia">Sepia</string>
+    <string name="theme_rose">Rose</string>
+    <string name="theme_mint">Mint</string>
+    <string name="theme_sky">Sky</string>
+    <string name="theme_dusk">Dusk</string>
+    <string name="theme_night">Night</string>
+    <string name="theme_crimson">Crimson</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_custom">Custom</string>
+
+    <!-- Sleep timer -->
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_intro">If you don’t touch the screen for the chosen time, Simba decides you’ve fallen asleep: it saves your place, gently dims the screen and then locks the phone. The countdown starts from your last touch.</string>
+    <string name="sleep_after">With no touches for</string>
+    <string name="sleep_off">Off</string>
+    <string name="sleep_lock">Lock the phone</string>
+    <string name="sleep_lock_sub">After the screen goes dark</string>
+    <string name="sleep_granted">Screen-lock permission granted</string>
+    <string name="sleep_revoke">Revoke</string>
+    <string name="sleep_need_permission">Permission needed</string>
+    <string name="sleep_permission_text">To lock the phone, Android requires the “Lock the screen” permission (device admin). Without it the screen just goes dark and the phone locks by itself after the system timeout.</string>
+    <string name="sleep_grant">Grant permission</string>
+    <string name="sleep_uninstall_note">Before uninstalling Simba, revoke the screen-lock permission first — Android requires this.</string>
+    <string name="sleep_warning">The screen will go dark in %s · touch to keep reading</string>
+    <string name="good_night">Good night</string>
+    <string name="place_saved">Your place is saved</string>
+
+    <!-- Statistics -->
+    <string name="stats_title">Reading statistics</string>
+    <string name="period_week">Week</string>
+    <string name="period_month">Month</string>
+    <string name="period_year">Year</string>
+    <string name="per_week">this week</string>
+    <string name="per_month">this month</string>
+    <string name="per_year">this year</string>
+    <string name="compare_week">%s vs last week</string>
+    <string name="compare_month">%s vs last month</string>
+    <string name="compare_year">%s vs last year</string>
+    <string name="first_week">No reading last week — great start!</string>
+    <string name="first_month">No reading last month — great start!</string>
+    <string name="first_year">No reading last year — great start!</string>
+    <string name="stats_reading_time">Reading time · %s</string>
+    <string name="stats_sessions">Sessions</string>
+    <string name="stats_avg_session">Average session</string>
+    <string name="stats_longest">longest %s</string>
+    <string name="stats_pages">Pages</string>
+    <string name="stats_pages_sub">turned forward</string>
+    <string name="stats_streak">Day streak</string>
+    <string name="stats_best_streak">record — %s</string>
+    <string name="stats_by_day">Reading time by day</string>
+    <string name="stats_by_month">Reading time by month</string>
+    <string name="stats_avg_short">avg %s</string>
+    <string name="stats_avg_per_day">On average %s a day</string>
+    <string name="stats_bars_description">Minutes of reading %1$s: %2$s</string>
+    <string name="stats_when">When you read</string>
+    <string name="stats_peak_hour">Most often %s</string>
+    <string name="stats_by_hour">By hour of the day</string>
+    <string name="stats_calendar">Reading calendar</string>
+    <string name="stats_last_weeks">Last %d weeks</string>
+    <string name="stats_books">Books</string>
+    <string name="stats_books_time">Reading time %s</string>
+    <string name="stats_no_sessions">No sessions %s</string>
+    <string name="stats_sessions_count">Sessions · %d</string>
+    <string name="stats_empty_title">No reading sessions yet</string>
+    <string name="stats_empty_text">Open any book — Simba will count the time, pages and day streaks and draw the charts.</string>
+    <string name="chart_hint">Tap a bar to see details</string>
+    <string name="calendar_hint">Tap a day</string>
+    <string name="calendar_description">Reading calendar for the last %d weeks</string>
+    <string name="legend_less">Less</string>
+    <string name="legend_more">More</string>
+    <string name="no_reading">No reading</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_my_data">My data</string>
+    <string name="settings_stats_sub">Sessions, charts, day streaks</string>
+    <string name="settings_readlists_sub">Your own book collections</string>
+    <string name="settings_quotes_sub">All quotes saved from your books</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_sub">The language of the app interface</string>
+    <string name="language_system">System default</string>
+    <string name="settings_appearance">App appearance</string>
+    <string name="theme_mode_system">System default</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="settings_reading">Reading</string>
+    <string name="settings_reading_hint">Fonts, size, margins, colors and page turning are changed right while reading — tap the middle of the page and choose “Look”.</string>
+    <string name="settings_sleep_on">Sleep timer: %s with no touches</string>
+    <string name="settings_sleep_off">Sleep timer: off (turn it on in the reader with the “Sleep” button)</string>
+    <string name="settings_formats">Supported formats</string>
+    <string name="settings_formats_note">DRM-protected books, DjVu and AZW3 with HUFF/CDIC compression are not supported.</string>
+    <string name="settings_footer">Simba is a light, fast and beautiful reader.\nNo ads, no internet, no unnecessary permissions.</string>
+    <string name="settings_fonts_license">Fonts: Literata — SIL Open Font License; Bookerly — © Amazon.</string>
+    <string name="about_subtitle">Book &amp; document reader · version %s</string>
+    <string name="cat_tap_hint">Tap the cats 🐾</string>
+    <string name="cat_description">Simba the cat. Tap to play</string>
+    <string name="cat_meow">Meow!</string>
+
+    <!-- v1.3 -->
+    <string name="turn_curl">Book</string>
+    <string name="turn_curl_sub">The page curls like paper — pull it by the edge or the corner</string>
+    <string name="turn_slide">Slide</string>
+    <string name="turn_slide_sub">Pages slide sideways</string>
+    <string name="turn_cover">Cover</string>
+    <string name="turn_cover_sub">The page slides away and uncovers the next one</string>
+    <string name="turn_fade">Fade</string>
+    <string name="turn_fade_sub">Pages gently fade into each other</string>
+    <string name="turn_none">None</string>
+    <string name="turn_none_sub">Pages change instantly</string>
+    <string name="turn_speed">Speed</string>
+    <string name="speed_fast">Fast</string>
+    <string name="speed_normal">Normal</string>
+    <string name="speed_slow">Slow</string>
+    <string name="dark_palette">Dark theme palette</string>
+    <string name="dark_palette_sub">Shades inspired by Pantone colors</string>
+    <string name="palette_cabernet">Cabernet</string>
+    <string name="palette_mocha">Mocha</string>
+    <string name="palette_graphite">Graphite</string>
+    <string name="palette_amoled">AMOLED</string>
+    <string name="settings_home">Home screen</string>
+    <string name="settings_home_sub">What to show above your books</string>
+    <string name="home_continue">“Continue reading” card</string>
+    <string name="home_shortcuts">Statistics and quotes</string>
+    <string name="home_readlists">Readlists</string>
+    <string name="home_hide_overview">Hide overview</string>
+    <string name="home_show_overview">Show overview</string>
+    <string name="add_files_sub">EPUB, FB2, PDF, DOCX and more</string>
+    <string name="add_folder_sub">With all subfolders</string>
+    <string name="developers">Developers:</string>
+    <string name="cat_ragdoll_description">Ragdoll cat Y. Pylypchuk. Tap to play</string>
+    <string name="cat_black_description">Black cat Derves. Tap to play</string>
+    <string name="cat_purr">Purr!</string>
+</resources>

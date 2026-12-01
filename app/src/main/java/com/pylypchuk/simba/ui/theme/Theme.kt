@@ -1,0 +1,211 @@
+package com.pylypchuk.simba.ui.theme
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import com.pylypchuk.simba.data.DarkStyle
+import com.pylypchuk.simba.reader.findActivity
+
+val SimbaCrimson = Color(0xFF8B1520)
+val SimbaRed = Color(0xFFE53935)
+val SimbaCoral = Color(0xFFFF8A80)
+
+val LocalDarkTheme = staticCompositionLocalOf { false }
+
+private val LightColors = lightColorScheme(
+    primary = Color(0xFFB3261E),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFDAD5),
+    onPrimaryContainer = Color(0xFF410001),
+    secondary = Color(0xFF775651),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFFDAD5),
+    onSecondaryContainer = Color(0xFF2C1512),
+    tertiary = Color(0xFF8C4A00),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFDCC2),
+    onTertiaryContainer = Color(0xFF2E1500),
+    background = Color(0xFFFFF8F6),
+    onBackground = Color(0xFF231918),
+    surface = Color(0xFFFFF8F6),
+    onSurface = Color(0xFF231918),
+    surfaceVariant = Color(0xFFF5DDDA),
+    onSurfaceVariant = Color(0xFF534341),
+    surfaceTint = Color(0xFFB3261E),
+    inverseSurface = Color(0xFF392E2C),
+    inverseOnSurface = Color(0xFFFFEDEA),
+    inversePrimary = Color(0xFFFFB4A9),
+    outline = Color(0xFF857370),
+    outlineVariant = Color(0xFFD8C2BE),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFFFF0EE),
+    surfaceContainer = Color(0xFFFCEAE7),
+    surfaceContainerHigh = Color(0xFFF6E4E1),
+    surfaceContainerHighest = Color(0xFFF1DEDB),
+)
+
+/*
+ * Темні палітри. Акценти натхненні відтінками Pantone:
+ * Living Coral 16-1546, Viva Magenta 18-1750, Peach Fuzz 13-1023, Mocha Mousse 17-1230,
+ * Cabernet 19-1724, Chili Pepper 19-1557, Black Beauty 19-3911. Значення — наближені sRGB.
+ */
+
+/** Спільний "кістяк" темної схеми: різняться лише поверхні та акценти. */
+private fun darkScheme(
+    primary: Color,
+    onPrimary: Color,
+    primaryContainer: Color,
+    onPrimaryContainer: Color,
+    secondary: Color,
+    secondaryContainer: Color,
+    onSecondaryContainer: Color,
+    tertiary: Color,
+    tertiaryContainer: Color,
+    background: Color,
+    lowest: Color,
+    low: Color,
+    container: Color,
+    high: Color,
+    highest: Color,
+    variant: Color,
+    onSurface: Color,
+    onVariant: Color,
+    outline: Color,
+) = darkColorScheme(
+    primary = primary,
+    onPrimary = onPrimary,
+    primaryContainer = primaryContainer,
+    onPrimaryContainer = onPrimaryContainer,
+    secondary = secondary,
+    onSecondary = Color(0xFF3E2215),
+    secondaryContainer = secondaryContainer,
+    onSecondaryContainer = onSecondaryContainer,
+    tertiary = tertiary,
+    onTertiary = Color(0xFF3A2219),
+    tertiaryContainer = tertiaryContainer,
+    onTertiaryContainer = Color(0xFFF7DDD0),
+    background = background,
+    onBackground = onSurface,
+    surface = background,
+    onSurface = onSurface,
+    surfaceVariant = variant,
+    onSurfaceVariant = onVariant,
+    surfaceTint = primary,
+    inverseSurface = onSurface,
+    inverseOnSurface = high,
+    inversePrimary = Color(0xFFB3261E),
+    outline = outline,
+    outlineVariant = variant,
+    surfaceContainerLowest = lowest,
+    surfaceContainerLow = low,
+    surfaceContainer = container,
+    surfaceContainerHigh = high,
+    surfaceContainerHighest = highest,
+    scrim = Color.Black,
+)
+
+/** Cabernet — теплий винний нуар: Living Coral на глибокому бордо, контейнери Viva Magenta. */
+private val CabernetColors = darkScheme(
+    primary = Color(0xFFFF6F61), onPrimary = Color(0xFF3D0B08),
+    primaryContainer = Color(0xFFBB2649), onPrimaryContainer = Color(0xFFFFF0F2),
+    secondary = Color(0xFFFFBE98), secondaryContainer = Color(0xFF5A3A2C), onSecondaryContainer = Color(0xFFFFDCC6),
+    tertiary = Color(0xFFD8B3A0), tertiaryContainer = Color(0xFF5C4033),
+    background = Color(0xFF160F10), lowest = Color(0xFF100A0B), low = Color(0xFF1F1517),
+    container = Color(0xFF251A1C), high = Color(0xFF2F2124), highest = Color(0xFF3A2A2E), variant = Color(0xFF4A3337),
+    onSurface = Color(0xFFF3E4E2), onVariant = Color(0xFFD9BFC1), outline = Color(0xFFA38689),
+)
+
+/** Mocha — еспресо з теплим коралом (Mocha Mousse, Peach Fuzz). */
+private val MochaColors = darkScheme(
+    primary = Color(0xFFF08A70), onPrimary = Color(0xFF3E130A),
+    primaryContainer = Color(0xFF7A5444), onPrimaryContainer = Color(0xFFFFF1EA),
+    secondary = Color(0xFFFFBE98), secondaryContainer = Color(0xFF5E4232), onSecondaryContainer = Color(0xFFFFDCC6),
+    tertiary = Color(0xFFE2C1A8), tertiaryContainer = Color(0xFF5C4537),
+    background = Color(0xFF15110F), lowest = Color(0xFF0F0C0A), low = Color(0xFF1E1916),
+    container = Color(0xFF241E1A), high = Color(0xFF2E2621), highest = Color(0xFF39302A), variant = Color(0xFF4A3F37),
+    onSurface = Color(0xFFF1E6DF), onVariant = Color(0xFFD6C3B8), outline = Color(0xFF9F8D82),
+)
+
+/** Graphite — холодний нейтральний графіт (Black Beauty) з коралово-червоним акцентом. */
+private val GraphiteColors = darkScheme(
+    primary = Color(0xFFFF6F61), onPrimary = Color(0xFF3D0B08),
+    primaryContainer = Color(0xFF9B1B30), onPrimaryContainer = Color(0xFFFFE3E3),
+    secondary = Color(0xFFFFBE98), secondaryContainer = Color(0xFF4A3B33), onSecondaryContainer = Color(0xFFFFDCC6),
+    tertiary = Color(0xFFC9C3D6), tertiaryContainer = Color(0xFF45434F),
+    background = Color(0xFF121214), lowest = Color(0xFF0C0C0E), low = Color(0xFF1B1B1E),
+    container = Color(0xFF212125), high = Color(0xFF2A2A2F), highest = Color(0xFF35353A), variant = Color(0xFF45454B),
+    onSurface = Color(0xFFECEBEF), onVariant = Color(0xFFC7C5CC), outline = Color(0xFF918F97),
+)
+
+/** AMOLED — чисто чорне тло: пікселі OLED-екрана вимкнені, батарея економиться. */
+private val AmoledColors = darkScheme(
+    primary = Color(0xFFFF6F61), onPrimary = Color(0xFF3D0B08),
+    primaryContainer = Color(0xFF8E1022), onPrimaryContainer = Color(0xFFFFDAD7),
+    secondary = Color(0xFFFFBE98), secondaryContainer = Color(0xFF3D2A22), onSecondaryContainer = Color(0xFFFFDCC6),
+    tertiary = Color(0xFFD8B3A0), tertiaryContainer = Color(0xFF3A2C25),
+    background = Color.Black, lowest = Color.Black, low = Color(0xFF0B0B0C),
+    container = Color(0xFF111113), high = Color(0xFF19191C), highest = Color(0xFF222226), variant = Color(0xFF2C2C31),
+    onSurface = Color(0xFFEDEDED), onVariant = Color(0xFFBDBDC2), outline = Color(0xFF7E7E86),
+)
+
+fun darkColorsFor(style: DarkStyle): ColorScheme = when (style) {
+    DarkStyle.CABERNET -> CabernetColors
+    DarkStyle.MOCHA -> MochaColors
+    DarkStyle.GRAPHITE -> GraphiteColors
+    DarkStyle.AMOLED -> AmoledColors
+}
+
+fun simbaColorScheme(dark: Boolean, style: DarkStyle = DarkStyle.CABERNET): ColorScheme =
+    if (dark) darkColorsFor(style) else LightColors
+
+private val base = Typography()
+private val SimbaTypography = base.copy(
+    headlineSmall = base.headlineSmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
+    headlineMedium = base.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
+    displaySmall = base.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
+    titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+)
+
+val LogoTextStyle = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Black, fontSize = 26.sp, letterSpacing = 0.5.sp)
+
+/** @param mode 0 — як у системі, 1 — світла, 2 — темна */
+@Composable
+fun SimbaTheme(mode: Int, darkStyle: DarkStyle = DarkStyle.CABERNET, content: @Composable () -> Unit) {
+    val dark = when (mode) {
+        1 -> false
+        2 -> true
+        else -> isSystemInDarkTheme()
+    }
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        DisposableEffect(dark) {
+            view.context.findActivity()?.window?.let { w ->
+                val c = WindowCompat.getInsetsController(w, view)
+                c.isAppearanceLightStatusBars = !dark
+                c.isAppearanceLightNavigationBars = !dark
+            }
+            onDispose { }
+        }
+    }
+    CompositionLocalProvider(LocalDarkTheme provides dark) {
+        MaterialTheme(
+            colorScheme = simbaColorScheme(dark, darkStyle),
+            typography = SimbaTypography,
+            content = content,
+        )
+    }
+}
