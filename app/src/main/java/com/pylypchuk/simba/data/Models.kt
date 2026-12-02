@@ -86,6 +86,11 @@ data class BookEntry(
     val zoom: Float = 1f,
     val panX: Float = 0f,
     val panY: Float = 0f,
+    /** Жанри й серія з метаданих книги (EPUB dc:subject / серія Calibre, FB2 genre / sequence). */
+    val genres: List<String> = emptyList(),
+    val series: String = "",
+    /** Версія сканування метаданих: 0 — ще не читали жанри й серію. */
+    val metaV: Int = 0,
 ) {
     val isNew get() = lastOpened == 0L
     val isFinished get() = finished || progress >= 0.995f
@@ -100,6 +105,7 @@ data class BookEntry(
         .put("ret", returnPoint?.toJson())
         .put("scroll", scrollFrac.toDouble()).put("zoom", zoom.toDouble())
         .put("panX", panX.toDouble()).put("panY", panY.toDouble())
+        .put("genres", JSONArray().apply { genres.forEach { put(it) } }).put("series", series).put("metaV", metaV)
 
     companion object {
         fun fromJson(o: JSONObject): BookEntry? = try {
@@ -126,6 +132,9 @@ data class BookEntry(
                 zoom = o.optDouble("zoom", 1.0).toFloat(),
                 panX = o.optDouble("panX", 0.0).toFloat(),
                 panY = o.optDouble("panY", 0.0).toFloat(),
+                genres = o.optJSONArray("genres")?.let { a -> List(a.length()) { a.optString(it) } }.orEmpty(),
+                series = o.optString("series"),
+                metaV = o.optInt("metaV"),
             )
         } catch (e: Exception) {
             null

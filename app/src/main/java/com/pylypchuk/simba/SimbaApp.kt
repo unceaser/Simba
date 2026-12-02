@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 
 class SimbaApp : Application() {
     override fun onCreate() {
@@ -38,6 +39,9 @@ object Graph {
         private set
     lateinit var readlists: ReadListRepository
         private set
+    /** Сесії читання манги — окремо від книжкових, зі своєю статистикою. */
+    lateinit var mangaSessions: SessionRepository
+        private set
 
     fun init(app: Application) {
         library = LibraryRepository(app)
@@ -45,6 +49,18 @@ object Graph {
         fonts = FontManager(app)
         sessions = SessionRepository(app, io)
         readlists = ReadListRepository(app)
+        mangaSessions = SessionRepository(app, io, "manga_sessions.jsonl")
+        // Жанри й серії для книг, доданих до версії 1.4 — дочитуємо метадані у фоні
+        io.launch { library.scanMetadata() }
+        // Манга: середовище розширень Mihon, бібліотека манги, завантаження
+        com.pylypchuk.simba.manga.MangaGraph.init(app, io)
+        // Шрифти (Literata, Extra, власні) завантажуємо у фоні заздалегідь: інакше перше
+        // відкриття панелі "Вигляд" читало б файли шрифтів просто під час її анімації
+        io.launch {
+            val current = settings.reader.value.fontId
+            fonts.typeface(current)
+            fonts.fonts.value.forEach { runCatching { it.typeface } }
+        }
     }
 }
 

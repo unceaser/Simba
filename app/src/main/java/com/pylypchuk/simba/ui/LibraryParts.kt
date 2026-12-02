@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -68,6 +69,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CreateNewFolder
@@ -78,6 +80,7 @@ import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -136,7 +139,7 @@ import com.pylypchuk.simba.ui.theme.LogoTextStyle
 import kotlin.math.roundToInt
 
 enum class LibFilter(val label: Int) {
-    ALL(R.string.filter_all), READING(R.string.filter_reading), NEW(R.string.filter_new), DONE(R.string.filter_done)
+    ALL(R.string.filter_all), READING(R.string.filter_reading), NEW(R.string.filter_new), DONE(R.string.filter_done),
 }
 
 fun LibFilter.matches(b: BookEntry) = when (this) {
@@ -146,6 +149,14 @@ fun LibFilter.matches(b: BookEntry) = when (this) {
     LibFilter.DONE -> b.isFinished
 }
 
+/** Ті самі фільтри для манги: читаю — почато й є непрочитане, нові — ще не відкривали, прочитані — усе прочитано. */
+fun LibFilter.matches(m: com.pylypchuk.simba.manga.MangaEntry) = when (this) {
+    LibFilter.ALL -> true
+    LibFilter.READING -> m.started && m.unread > 0
+    LibFilter.NEW -> !m.started
+    LibFilter.DONE -> m.chapters.isNotEmpty() && m.unread == 0
+}
+
 /**
  * Верхня панель бібліотеки. Пошук розгортається з лупи у "пігулку" на всю ширину
  * (пружна анімація), а клавіатура відкривається сама.
@@ -153,6 +164,8 @@ fun LibFilter.matches(b: BookEntry) = when (this) {
 @Composable
 fun LibraryTopBar(
     count: Int,
+    /** Полиця манги: підпис "Манга · N тайтлів" замість книг. */
+    mangaShelf: Boolean = false,
     found: Int,
     searching: Boolean,
     query: String,
@@ -168,12 +181,13 @@ fun LibraryTopBar(
     onSettings: () -> Unit,
 ) {
     var sortMenu by remember { mutableStateOf(false) }
-    val container by animateColorAsState(
+    // Обидва значення читаються лише під час малювання — панель не перескладається щокадру
+    val container = animateColorAsState(
         if (scrolled) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.background,
         tween(250), label = "topBarColor",
     )
     val bar by animateFloatAsState(if (searching) 0f else 1f, tween(220), label = "topBarContent")
-    Surface(color = container) {
+    Box(Modifier.fillMaxWidth().drawBehind { drawRect(container.value) }) {
         Box(Modifier.fillMaxWidth().statusBarsPadding().height(64.dp)) {
             Row(
                 Modifier.fillMaxSize().padding(start = 16.dp, end = 4.dp).graphicsLayer {
@@ -187,8 +201,11 @@ fun LibraryTopBar(
                 Column(Modifier.weight(1f)) {
                     Text("Simba", style = LogoTextStyle, color = MaterialTheme.colorScheme.primary)
                     Text(
-                        if (count == 0) stringResource(R.string.library_yours)
-                        else stringResource(R.string.library_count, pluralStringResource(R.plurals.books, count, count)),
+                        when {
+                            mangaShelf -> stringResource(R.string.m_manga_count, pluralStringResource(R.plurals.m_titles, count, count))
+                            count == 0 -> stringResource(R.string.library_yours)
+                            else -> stringResource(R.string.library_count, pluralStringResource(R.plurals.books, count, count))
+                        },
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -331,9 +348,14 @@ fun AddBooksSpeedDial(
     onToggle: () -> Unit,
     onFiles: () -> Unit,
     onFolder: () -> Unit,
+    onManga: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SpeedDialAction(
+            visible = open, order = 2, icon = Icons.Filled.TravelExplore,
+            title = stringResource(R.string.m_browse), subtitle = stringResource(R.string.m_browse_sub), onClick = onManga,
+        )
         SpeedDialAction(
             visible = open, order = 1, icon = Icons.Filled.NoteAdd,
             title = stringResource(R.string.add_files), subtitle = stringResource(R.string.add_files_sub), onClick = onFiles,
@@ -377,7 +399,7 @@ private fun SpeedDialAction(
             onClick = onClick,
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shadowElevation = 10.dp,
+            shadowElevation = 6.dp,
         ) {
             Row(
                 Modifier.padding(start = 10.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
@@ -440,16 +462,16 @@ fun ContinueCard(b: BookEntry, onClick: () -> Unit) {
         onClick = onClick,
         shape = RoundedCornerShape(26.dp),
         color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).shadow(10.dp, RoundedCornerShape(26.dp)),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).shadow(4.dp, RoundedCornerShape(26.dp)),
     ) {
         Box(
             Modifier.background(Brush.linearGradient(listOf(Color(0xFFC62835), Color(0xFF8B1520), Color(0xFF4A0A10))))
         ) {
-            CatLogo(Modifier.size(170.dp).align(Alignment.CenterEnd).offset(x = 48.dp).alpha(0.13f))
+            CatLogo(Modifier.size(170.dp).align(Alignment.CenterEnd).offset(x = 48.dp), alpha = 0.13f)
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 BookCover(
                     b,
-                    Modifier.width(80.dp).aspectRatio(0.66f).shadow(8.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)),
+                    Modifier.width(80.dp).aspectRatio(0.66f).shadow(4.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)),
                     compact = true,
                 )
                 Column(Modifier.padding(start = 16.dp).weight(1f)) {
@@ -487,13 +509,13 @@ fun ContinueCard(b: BookEntry, onClick: () -> Unit) {
 }
 
 @Composable
-fun FilterRow(selected: LibFilter, books: List<BookEntry>, onSelect: (LibFilter) -> Unit) {
+fun FilterRow(selected: LibFilter, count: (LibFilter) -> Int, onSelect: (LibFilter) -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         LibFilter.entries.forEach { f ->
-            val n = books.count { f.matches(it) }
+            val n = count(f)
             FilterChip(
                 selected = f == selected,
                 onClick = { onSelect(f) },
@@ -594,7 +616,7 @@ fun CoverStack(books: List<BookEntry>, modifier: Modifier, coverWidth: Dp = 58.d
                     .rotate(shift * 7f)
                     .width(coverWidth)
                     .aspectRatio(0.66f)
-                    .shadow(6.dp, RoundedCornerShape(6.dp))
+                    .shadow(3.dp, RoundedCornerShape(6.dp))
                     .clip(RoundedCornerShape(6.dp)),
                 compact = true,
             )
@@ -609,7 +631,7 @@ fun BookGridItem(b: BookEntry, modifier: Modifier, onClick: () -> Unit, onLongCl
     ) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(0.66f)
-                .shadow(6.dp, RoundedCornerShape(10.dp))
+                .shadow(3.dp, RoundedCornerShape(10.dp))
                 .clip(RoundedCornerShape(10.dp)),
         ) {
             BookCover(b, Modifier.fillMaxSize())
@@ -690,7 +712,7 @@ fun BookListItem(
 }
 
 @Composable
-fun EmptyLibrary(modifier: Modifier, onFiles: () -> Unit, onFolder: () -> Unit) {
+fun EmptyLibrary(modifier: Modifier, onFiles: () -> Unit, onFolder: () -> Unit, onManga: () -> Unit) {
     Column(
         modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -717,6 +739,12 @@ fun EmptyLibrary(modifier: Modifier, onFiles: () -> Unit, onFolder: () -> Unit) 
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.add_folder))
         }
+        Spacer(Modifier.height(4.dp))
+        TextButton(onClick = onManga) {
+            Icon(Icons.Filled.TravelExplore, null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.m_browse))
+        }
     }
 }
 
@@ -730,6 +758,7 @@ fun BookActionsSheet(
     onAddToList: () -> Unit,
     onToggleFinished: () -> Unit,
     onDelete: () -> Unit,
+    onEditMeta: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -772,6 +801,22 @@ fun BookActionsSheet(
                 leadingContent = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null) },
                 colors = itemColors,
                 modifier = Modifier.clickable(onClick = onAddToList),
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.meta_edit)) },
+                supportingContent = {
+                    val parts = listOfNotNull(
+                        b.series.takeIf { it.isNotBlank() },
+                        b.genres.takeIf { it.isNotEmpty() }?.joinToString(", ") { com.pylypchuk.simba.book.BookMeta.genreLabel(it) },
+                    )
+                    Text(
+                        parts.joinToString(" · ").ifEmpty { stringResource(R.string.meta_none) },
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                leadingContent = { Icon(Icons.Filled.Category, null) },
+                colors = itemColors,
+                modifier = Modifier.clickable(onClick = onEditMeta),
             )
             ListItem(
                 headlineContent = { Text(stringResource(if (b.isFinished) R.string.action_mark_unread else R.string.action_mark_read)) },

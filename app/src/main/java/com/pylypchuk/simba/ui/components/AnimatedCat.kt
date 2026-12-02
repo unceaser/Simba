@@ -51,6 +51,10 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
@@ -68,89 +72,99 @@ import kotlin.random.Random
 
 private fun p(d: String): Path = PathParser().parsePathString(d).toPath()
 
-/** Частини мордочки (ті самі контури, що й у логотипі ic_cat_logo, координати 0..100). */
+/** Частини мордочки (ті самі контури, що й у векторному логотипі та іконці; координати 0..100). */
 private object CatShape {
-    val earLeft = p("M16,52 L21,11 L47,31 Z")
-    val earRight = p("M84,52 L79,11 L53,31 Z")
-    val earInnerLeft = p("M25,40 L27,20 L41,31 Z")
-    val earInnerRight = p("M75,40 L73,20 L59,31 Z")
-    val head = p("M13,58 A37,32 0 1,0 87,58 A37,32 0 1,0 13,58 Z")
-    val shade = p("M15,66 A37,32 0 0,0 85,66 A40,10 0 0,0 15,66 Z")
-    val stripes = p("M50,28 L50,37 M42,30 L44,37 M58,30 L56,37")
-    val muzzle = p("M34.5,70 A9.5,8.5 0 1,0 53.5,70 A9.5,8.5 0 1,0 34.5,70 Z M46.5,70 A9.5,8.5 0 1,0 65.5,70 A9.5,8.5 0 1,0 46.5,70 Z")
-    val nose = p("M44.5,62.5 Q50,60.5 55.5,62.5 Q52.5,67.5 50,68 Q47.5,67.5 44.5,62.5 Z")
-    val mouth = p("M50,68 L50,71 M50,71 Q46.5,75.5 42.5,72.5 M50,71 Q53.5,75.5 57.5,72.5")
-    val whiskersLeft = p("M35,66 L9,61 M35,70 L8,71 M36,74 L11,80")
-    val whiskersRight = p("M65,66 L91,61 M65,70 L92,71 M64,74 L89,80")
-
-    /** Пухнастий "комір" регдола по щоках. */
-    val ruffLeft = p("M15,60 L8,65 L15,68 L9,75 L18,75 L14,82 L23,80 L22,87 L31,83 L33,74 L22,64 Z")
-    val ruffRight = p("M85,60 L92,65 L85,68 L91,75 L82,75 L86,82 L77,80 L78,87 L69,83 L67,74 L78,64 Z")
-
-    /** Біла перевернута "V" на мордочці регдола-біколора. */
-    val blaze = p("M50,33 C47,44 42,55 37,68 Q50,74 63,68 C58,55 53,44 50,33 Z")
+    val earLeft = p(CatPaths.EAR_L)
+    val earRight = p(CatPaths.EAR_R)
+    val earInnerLeft = p(CatPaths.EAR_IN_L)
+    val earInnerRight = p(CatPaths.EAR_IN_R)
+    val fluffLeft = p(CatPaths.EAR_FLUFF_L)
+    val fluffRight = p(CatPaths.EAR_FLUFF_R)
+    val head = p(CatPaths.HEAD)
+    val stripes = p(CatPaths.TABBY)
+    val cheekStripes = p(CatPaths.CHEEK_STRIPES)
+    val muzzle = p(CatPaths.MUZZLE)
+    val nose = p(CatPaths.NOSE)
+    val mouth = p(CatPaths.MOUTH)
+    val catSmile = p(CatPaths.CAT_SMILE)
+    val whiskersLeft = p(CatPaths.WHISKERS_L)
+    val whiskersRight = p(CatPaths.WHISKERS_R)
+    val eyeLeft = p(CatPaths.EYE_L)
+    val eyeRight = p(CatPaths.EYE_R)
+    val lidLeft = p(CatPaths.LID_L)
+    val lidRight = p(CatPaths.LID_R)
+    val ruff = p(CatPaths.RUFF)
+    val blaze = p(CatPaths.BLAZE)
+    val mask = p(CatPaths.MASK)
 }
 
-/** Забарвлення котика. */
+/** Забарвлення котика: пласкі кольори й тонкий контур, без об'ємних градієнтів. */
 class CatLook(
     val badge: List<Color>,
-    val ear: Color,
+    /** Колір контуру. */
+    val ink: Color,
+    val fur: Color,
+    val ear: Color = fur,
     val earInner: Color,
-    val head: Color,
-    val shade: Color,
+    val fluff: Color,
     val stripes: Color? = null,
     val mask: Color? = null,
     val blaze: Color? = null,
     val ruff: Color? = null,
-    val sheen: Boolean = false,
+    val muzzle: Color? = null,
     val iris: Color,
-    val irisRim: Color,
     val pupil: Color,
-    val pupilWidth: Float = 5.2f,
-    val muzzle: Color,
+    val pupilWidth: Float = 5f,
     val nose: Color,
     val mouth: Color,
     val whiskers: Color,
+    /** Легка котяча усмішка: рот "ω" з піднятими кінчиками (Simba). */
+    val smile: Boolean = false,
     val heart: Color,
     val bubbleText: Color,
+    /** Готовий малюнок замість векторної мордочки (Simba — авторський малюнок). */
+    val image: Int? = null,
+    /** Накладка із заплющеними очима (лише ділянка очей) — для кліпання. */
+    val blinkImage: Int? = null,
 )
 
 object CatLooks {
-    /** Simba — рудо-червоний таббі, логотип застосунку. */
+    /** Simba — рудий таббі, логотип застосунку. */
     val Simba = CatLook(
         badge = listOf(Color(0xFFB3202F), Color(0xFF7A111B)),
-        ear = Color(0xFFE53935), earInner = Color(0xFFFF8A80),
-        head = Color(0xFFEF5350), shade = Color(0xFFE53935), stripes = Color(0xFFC62828),
-        iris = Color(0xFFFFD54F), irisRim = Color(0xFFFFC107), pupil = Color(0xFF2B0A0A),
-        muzzle = Color(0xFFFFEBEE), nose = Color(0xFFC62828), mouth = Color(0xFFB71C1C),
-        whiskers = Color(0xFFFFEBEE).copy(alpha = 0.9f),
+        ink = Color(0xFF4A2420), fur = Color(0xFFE0684E),
+        earInner = Color(0xFFF2B49F), fluff = Color(0xFFFBEBDD), stripes = Color(0xFFB5463A),
+        muzzle = Color(0xFFFBEBDD),
+        iris = Color(0xFFD9B43A), pupil = Color(0xFF2A1612), pupilWidth = 5f,
+        nose = Color(0xFFA8403A), mouth = Color(0xFF4A2420), whiskers = Color(0xFF4A2420).copy(alpha = 0.5f),
+        smile = true,
+        image = R.drawable.simba_cat, blinkImage = R.drawable.simba_cat_blink,
         heart = Color(0xFFFF8A80), bubbleText = Color(0xFF8B1520),
     )
 
     /** Регдол (seal bicolor): кремова шубка, темна маска й вушка, блакитні очі. */
     val Ragdoll = CatLook(
         badge = listOf(Color(0xFF9DB6E0), Color(0xFF4C6AA3)),
-        ear = Color(0xFF5E4536), earInner = Color(0xFFC9A39B),
-        head = Color(0xFFF6EEE3), shade = Color(0xFFEDE1D2),
-        mask = Color(0xFF6E5444), blaze = Color(0xFFFFFFFF), ruff = Color(0xFFFBF6EE),
-        iris = Color(0xFF5AA7F0), irisRim = Color(0xFF1F5FA6), pupil = Color(0xFF0F1A2B), pupilWidth = 6.4f,
-        muzzle = Color(0xFFFFFFFF), nose = Color(0xFFE79AA4), mouth = Color(0xFF9A6A64),
-        whiskers = Color.White,
+        ink = Color(0xFF3E2C24), fur = Color(0xFFF4ECDF),
+        ear = Color(0xFF6A4E3E), earInner = Color(0xFFC79C92), fluff = Color(0xFFEFE3D3),
+        mask = Color(0xFF8A6C58), blaze = Color(0xFFFBF7F0), ruff = Color(0xFFFBF6EE),
+        iris = Color(0xFF5A9FD8), pupil = Color(0xFF14213A), pupilWidth = 5.6f,
+        nose = Color(0xFFD48E96), mouth = Color(0xFF3E2C24), whiskers = Color(0xFF3E2C24).copy(alpha = 0.45f),
         heart = Color(0xFFFFB3C7), bubbleText = Color(0xFF2F4F8A),
+        image = R.drawable.cat_ragdoll, blinkImage = R.drawable.cat_ragdoll_blink,
     )
 
-    /** Чорний кіт: глянцева шерсть і жовто-зелені очі. */
+    /** Чорний кіт: глибока чорна шерсть, жовто-зелені очі. */
     val Black = CatLook(
         badge = listOf(Color(0xFFF7C95C), Color(0xFFCF8A1E)),
-        ear = Color(0xFF1D1A1E), earInner = Color(0xFF4A3A42),
-        head = Color(0xFF221E23), shade = Color(0xFF161317), sheen = true,
-        iris = Color(0xFFD7E35A), irisRim = Color(0xFF8DB83A), pupil = Color(0xFF0B0A0C), pupilWidth = 4.6f,
-        muzzle = Color(0xFF2C272D), nose = Color(0xFF3E3339), mouth = Color(0xFF6E6268),
-        whiskers = Color.White.copy(alpha = 0.85f),
+        ink = Color(0xFF0C0A0E), fur = Color(0xFF2B2730),
+        earInner = Color(0xFF55444F), fluff = Color(0xFF5E5466), muzzle = Color(0xFF36313B),
+        iris = Color(0xFFC8D456), pupil = Color(0xFF0B0A0C), pupilWidth = 4.4f,
+        nose = Color(0xFF55454E), mouth = Color(0xFF8A7C84), whiskers = Color.White.copy(alpha = 0.6f),
         heart = Color(0xFFFFD166), bubbleText = Color(0xFF6B4A0E),
+        image = R.drawable.cat_black, blinkImage = R.drawable.cat_black_blink,
     )
 }
-
 private class Heart(val id: Int, val dx: Float, val size: Float)
 
 /**
@@ -175,7 +189,11 @@ fun AnimatedCatBadge(
             keyframes {
                 durationMillis = blinkCycle
                 val b = blinkCycle - 1300
-                1f at 0; 1f at b; 0.08f at b + 100; 1f at b + 210; 1f at b + 600; 0.08f at b + 680; 1f at b + 780
+                // М'яке кліпання: повіки опускаються, мить тримаються, плавно піднімаються
+                1f at 0; 1f at b using FastOutSlowInEasing; 0.08f at b + 170 using FastOutSlowInEasing
+                0.08f at b + 260; 1f at b + 480 using FastOutSlowInEasing
+                1f at b + 700 using FastOutSlowInEasing; 0.08f at b + 860 using FastOutSlowInEasing
+                0.08f at b + 920; 1f at b + 1120
             }
         ),
         label = "blink",
@@ -252,7 +270,7 @@ fun AnimatedCatBadge(
                     scaleX = 2f - squash.value
                     scaleY = squash.value
                 }
-                .shadow(16.dp, CircleShape)
+                .shadow(6.dp, CircleShape)
                 .clip(CircleShape)
                 .background(Brush.radialGradient(look.badge))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
@@ -270,8 +288,39 @@ fun AnimatedCatBadge(
                 .semantics { contentDescription = description },
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.fillMaxSize().padding(size * 0.09f)) {
-                drawCat(look, blink, lookX, earL, earR, whisk, tilt)
+            val img = look.image
+            if (img != null) {
+                // Авторський малюнок "оживає": вушка смикаються, вуса ворушаться, голова хитається й дихає
+                val bitmap = androidx.compose.ui.graphics.ImageBitmap.imageResource(img)
+                val blinkBitmap = look.blinkImage?.let { androidx.compose.ui.graphics.ImageBitmap.imageResource(it) }
+                val warp = remember { CatWarp() }
+                Canvas(
+                    Modifier.fillMaxSize().padding(size * 0.07f).graphicsLayer {
+                        rotationZ = tilt
+                        val s = 1f + whisk * 0.005f
+                        scaleX = s
+                        scaleY = s
+                        translationX = lookX * size.toPx() * 0.004f
+                    },
+                ) {
+                    drawIntoCanvas { c ->
+                        warp.draw(
+                            c.nativeCanvas, bitmap.asAndroidBitmap(), this.size.width, this.size.height,
+                            earLeft = -earL * 0.85f, earRight = -earR * 0.85f,
+                            whiskLeft = whisk * 1.4f, whiskRight = -whisk * 1.4f,
+                            overlay = blinkBitmap?.asAndroidBitmap(),
+                            // blink: 1 — очі відкриті, ~0.08 — заплющені
+                            // Очі спершу стискаються (повіки опускаються), а заплющені проступають
+                            // лише коли відкриті вже майже сховались — без різкого стрибка й без "подвійного" погляду
+                            overlayAlpha = ((0.62f - blink) / 0.24f).coerceIn(0f, 1f),
+                            eyeSquash = ((1f - blink) / 0.6f).coerceIn(0f, 1f),
+                        )
+                    }
+                }
+            } else {
+                Canvas(Modifier.fillMaxSize().padding(size * 0.09f)) {
+                    drawCat(look, blink, lookX, earL, earR, whisk, tilt)
+                }
             }
         }
         // "Мяу!" — коротка бульбашка після дотику
@@ -340,69 +389,73 @@ private fun FloatingHeart(h: Heart, size: Dp, color: Color, onDone: () -> Unit) 
     }
 }
 
-private fun DrawScope.drawCat(c: CatLook, blink: Float, look: Float, earL: Float, earR: Float, whisk: Float, tilt: Float) {
+/**
+ * Малює котика в координатах 0..100: пласкі кольори й тонкий рівний контур, як у мальованій анімації;
+ * спокійні мигдалеві очі з однією цяткою-відблиском.
+ */
+internal fun DrawScope.drawCat(c: CatLook, blink: Float, look: Float, earL: Float, earR: Float, whisk: Float, tilt: Float) {
     val k = size.minDimension / 100f
+    val outline = Stroke(1.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     scale(k, k, pivot = Offset.Zero) {
         rotate(tilt, pivot = Offset(50f, 90f)) {
-            val earStroke = Stroke(width = 4f, join = StrokeJoin.Round)
-            rotate(earL, pivot = Offset(30f, 45f)) {
+            rotate(earL, pivot = Offset(30f, 46f)) {
                 drawPath(CatShape.earLeft, c.ear)
-                drawPath(CatShape.earLeft, c.ear, style = earStroke)
                 drawPath(CatShape.earInnerLeft, c.earInner)
+                drawPath(CatShape.fluffLeft, c.fluff)
+                drawPath(CatShape.earLeft, c.ink, style = outline)
             }
-            rotate(earR, pivot = Offset(70f, 45f)) {
+            rotate(earR, pivot = Offset(70f, 46f)) {
                 drawPath(CatShape.earRight, c.ear)
-                drawPath(CatShape.earRight, c.ear, style = earStroke)
                 drawPath(CatShape.earInnerRight, c.earInner)
+                drawPath(CatShape.fluffRight, c.fluff)
+                drawPath(CatShape.earRight, c.ink, style = outline)
             }
-            c.ruff?.let { r ->
-                drawPath(CatShape.ruffLeft, r)
-                drawPath(CatShape.ruffRight, r)
+            c.ruff?.let {
+                drawPath(CatShape.ruff, it)
+                drawPath(CatShape.ruff, c.ink, style = outline)
             }
-            drawPath(CatShape.head, c.head)
-            drawPath(CatShape.shade, c.shade)
-            c.stripes?.let { drawPath(CatShape.stripes, it, style = Stroke(3f, cap = StrokeCap.Round)) }
+            drawPath(CatShape.head, c.fur)
             clipPath(CatShape.head) {
-                // Маска регдола: темніше довкола очей і на лобі, плавно сходить нанівець
-                c.mask?.let { m ->
-                    drawOval(
-                        Brush.radialGradient(listOf(m, m.copy(alpha = 0.85f), m.copy(alpha = 0f)), center = Offset(50f, 47f), radius = 36f),
-                        topLeft = Offset(12f, 24f), size = Size(76f, 46f),
-                    )
-                }
+                c.mask?.let { drawPath(CatShape.mask, it) }
                 c.blaze?.let { drawPath(CatShape.blaze, it) }
-                // Глянець чорної шерсті
-                if (c.sheen) {
-                    drawCircle(
-                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.14f), Color.Transparent), center = Offset(40f, 36f), radius = 26f),
-                        radius = 26f, center = Offset(40f, 36f),
-                    )
-                }
             }
+            drawPath(CatShape.head, c.ink, style = outline)
+            c.stripes?.let {
+                drawPath(CatShape.stripes, it, style = Stroke(2.2f, cap = StrokeCap.Round))
+                drawPath(CatShape.cheekStripes, it, style = Stroke(1.5f, cap = StrokeCap.Round))
+            }
+            c.muzzle?.let { drawPath(CatShape.muzzle, it) }
 
             // Очі кліпають (стискаються по вертикалі)
-            for (cx in floatArrayOf(36f, 64f)) {
-                scale(1f, blink, pivot = Offset(cx, 53f)) {
-                    drawOval(c.irisRim, topLeft = Offset(cx - 9f, 43.5f), size = Size(18f, 19f))
-                    drawOval(
-                        Brush.radialGradient(listOf(lerp(c.iris, Color.White, 0.3f), c.iris), center = Offset(cx, 50f), radius = 9f),
-                        topLeft = Offset(cx - 7.8f, 44.7f), size = Size(15.6f, 16.6f),
-                    )
-                    translate(left = look) {
-                        val pw = c.pupilWidth
-                        drawOval(c.pupil, topLeft = Offset(cx - pw / 2f, 46.8f), size = Size(pw, 14.4f))
-                        drawCircle(Color.White, radius = 1.8f, center = Offset(cx + 3f, 49.5f))
+            for ((cx, eye, lid) in listOf(
+                Triple(36f, CatShape.eyeLeft, CatShape.lidLeft),
+                Triple(64f, CatShape.eyeRight, CatShape.lidRight),
+            )) {
+                scale(1f, blink, pivot = Offset(cx, 55.4f)) {
+                    drawPath(eye, c.iris)
+                    clipPath(eye) {
+                        translate(left = look) {
+                            val pw = c.pupilWidth
+                            drawOval(c.pupil, topLeft = Offset(cx - pw / 2f, 50.4f), size = Size(pw, 10f))
+                            drawCircle(Color.White, radius = 1.5f, center = Offset(cx + 2.4f, 53f))
+                        }
                     }
+                    drawPath(eye, c.ink, style = Stroke(1.0f, join = StrokeJoin.Round))
+                    drawPath(lid, c.ink, style = Stroke(1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
             }
 
-            drawPath(CatShape.muzzle, c.muzzle)
             drawPath(CatShape.nose, c.nose)
-            drawPath(CatShape.mouth, c.mouth, style = Stroke(1.6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            val mouthStroke = Stroke(1.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            if (c.smile) {
+                drawPath(CatShape.catSmile, c.mouth, style = Stroke(1.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            } else {
+                drawPath(CatShape.mouth, c.mouth, style = mouthStroke)
+            }
 
-            val ws = Stroke(1.3f, cap = StrokeCap.Round)
-            rotate(whisk, pivot = Offset(35f, 70f)) { drawPath(CatShape.whiskersLeft, c.whiskers, style = ws) }
-            rotate(-whisk, pivot = Offset(65f, 70f)) { drawPath(CatShape.whiskersRight, c.whiskers, style = ws) }
+            val ws = Stroke(0.8f, cap = StrokeCap.Round)
+            rotate(whisk, pivot = Offset(37.5f, 71f)) { drawPath(CatShape.whiskersLeft, c.whiskers, style = ws) }
+            rotate(-whisk, pivot = Offset(62.5f, 71f)) { drawPath(CatShape.whiskersRight, c.whiskers, style = ws) }
         }
     }
 }

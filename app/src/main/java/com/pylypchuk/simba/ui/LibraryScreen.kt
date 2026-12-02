@@ -32,6 +32,10 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.TravelExplore
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -55,8 +59,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -71,7 +76,14 @@ import com.pylypchuk.simba.data.ReadList
 import com.pylypchuk.simba.data.SortMode
 import com.pylypchuk.simba.data.StatsCalc
 import com.pylypchuk.simba.ui.theme.LocalDarkTheme
+import com.pylypchuk.simba.manga.MangaEntry
+import com.pylypchuk.simba.manga.MangaGraph
+import com.pylypchuk.simba.manga.Extensions
+import com.pylypchuk.simba.ui.manga.MangaCard
+import com.pylypchuk.simba.ui.manga.MangaListItem
+import androidx.compose.runtime.State
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
 /** Хід імпорту: [total] = 0 — невідомо скільки (окремі файли). */
@@ -81,6 +93,8 @@ data class ImportProgress(val done: Int, val total: Int)
 fun LibraryScreen(
     importProgress: ImportProgress?,
     snackbar: SnackbarHostState,
+    /** Бібліотека зараз на екрані (а не прихована під читалкою чи налаштуваннями). */
+    active: Boolean,
     onImportFiles: (List<Uri>) -> Unit,
     onImportFolder: (Uri) -> Unit,
     onOpen: (BookEntry) -> Unit,
@@ -89,24 +103,50 @@ fun LibraryScreen(
     onQuotes: () -> Unit,
     onReadLists: () -> Unit,
     onOpenList: (String) -> Unit,
+    onManga: () -> Unit,
+    onOpenManga: (String) -> Unit,
+    onMangaStats: () -> Unit,
+    onOpenGroup: (manga: Boolean, by: GroupBy, key: String) -> Unit,
 ) {
-    val books by Graph.library.books.collectAsState()
-    val lists by Graph.readlists.lists.collectAsState()
-    val sessions by Graph.sessions.sessions.collectAsState()
-    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Graph.sessions.ensureLoaded() } }
-    val weekMs = remember(sessions) { StatsCalc.thisWeekMs(sessions) }
-    val last7 = remember(sessions) { StatsCalc.last7Days(sessions) }
+    // Поки бібліотека схована (читаєте книгу), не стежимо за змінами — інакше кожне збереження
+    // місця читання перескладало б її у фоні просто під час гортання
+    val books by Graph.library.books.collectWhile(active)
+    val lists by Graph.readlists.lists.collectWhile(active)
+    val sessions by Graph.sessions.sessions.collectWhile(active)
+    val mangaSessions by Graph.mangaSessions.sessions.collectWhile(active)
+    val mangaMap by MangaGraph.library.entries.collectWhile(active)
+    val installed by Extensions.installed.collectWhile(active)
+    val mangas = remember(mangaMap) { mangaMap.values.filter { it.favorite } }
+    var removeManga by remember { mutableStateOf<MangaEntry?>(null) }
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            Graph.sessions.ensureLoaded()
+            Graph.mangaSessions.ensureLoaded()
+        }
+    }
+    val app by Graph.settings.app.collectAsState()
+    // Дві окремі полиці: книги (читалка Simba) і манга/манхва (читалка зображень)
+    val mangaShelf = app.shelf == 1
+    val shelfSessions = if (mangaShelf) mangaSessions else sessions
+    val weekMs = remember(shelfSessions) { StatsCalc.thisWeekMs(shelfSessions) }
+    val last7 = remember(shelfSessions) { StatsCalc.last7Days(shelfSessions) }
     val quotesCount = remember(books) { books.sumOf { it.quotes.size } }
     val lastQuote = remember(books) { books.flatMap { it.quotes }.maxByOrNull { it.created } }
-    val app by Graph.settings.app.collectAsState()
+    val sourcesCount = remember(installed) { installed.sumOf { it.sources.size } }
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(LibFilter.ALL) }
+    var groupBy by rememberSaveable { mutableStateOf(GroupBy.ALL) }
     var addOpen by rememberSaveable { mutableStateOf(false) }
     var actionsFor by remember { mutableStateOf<BookEntry?>(null) }
     var addToListFor by remember { mutableStateOf<BookEntry?>(null) }
     var confirmDelete by remember { mutableStateOf<BookEntry?>(null) }
+    var editMetaFor by remember { mutableStateOf<BookEntry?>(null) }
     var creatingList by remember { mutableStateOf(false) }
+    // Інша полиця — свої способи перегляду
+    LaunchedEffect(mangaShelf) {
+        if (if (mangaShelf) !groupBy.manga else !groupBy.books) groupBy = GroupBy.ALL
+    }
 
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) onImportFiles(uris)
@@ -117,13 +157,13 @@ fun LibraryScreen(
     val pickFiles = { filePicker.launch(arrayOf("*/*")) }
     val pickFolder = { folderPicker.launch(null) }
 
-    BackHandler(addOpen) { addOpen = false }
-    BackHandler(searching && !addOpen) { searching = false; query = "" }
+    BackHandler(active && addOpen) { addOpen = false }
+    BackHandler(active && searching && !addOpen) { searching = false; query = "" }
 
-    val shown = remember(books, query, filter, app.sort) {
+    val shownBooks = remember(books, query, filter, app.sort) {
         val q = query.trim()
         books.asSequence()
-            .filter { q.isEmpty() || it.title.contains(q, true) || it.author.contains(q, true) }
+            .filter { q.isEmpty() || it.title.contains(q, true) || it.author.contains(q, true) || it.series.contains(q, true) }
             .filter { filter.matches(it) }
             .let { seq ->
                 when (app.sort) {
@@ -134,15 +174,45 @@ fun LibraryScreen(
                 }
             }.toList()
     }
+    val shownManga = remember(mangas, query, filter, app.sort) {
+        val q = query.trim()
+        mangas.asSequence()
+            .filter { q.isEmpty() || it.title.contains(q, true) || it.author.orEmpty().contains(q, true) }
+            .filter { filter.matches(it) }
+            .let { seq ->
+                when (app.sort) {
+                    SortMode.RECENT -> seq.sortedByDescending { maxOf(it.lastRead, it.added) }
+                    SortMode.ADDED -> seq.sortedByDescending { it.added }
+                    SortMode.TITLE -> seq.sortedBy { it.title.lowercase() }
+                    SortMode.AUTHOR -> seq.sortedBy { it.author.orEmpty().lowercase().ifBlank { "￿" } }
+                }
+            }.toList()
+    }
+    val groups = remember(shownBooks, shownManga, groupBy, mangaShelf) {
+        when {
+            groupBy == GroupBy.ALL -> emptyList()
+            mangaShelf -> mangaGroups(shownManga, groupBy)
+            else -> bookGroups(shownBooks, groupBy)
+        }
+    }
+    val found = when {
+        groupBy != GroupBy.ALL -> groups.size
+        mangaShelf -> shownManga.size
+        else -> shownBooks.size
+    }
     val continueBook = remember(books) {
         books.filter { it.lastOpened > 0 && !it.isFinished }.maxByOrNull { it.lastOpened }
+    }
+    val continueManga = remember(mangaMap) {
+        mangaMap.values.filter { it.favorite && it.started && it.chapters.isNotEmpty() && it.unread > 0 }
+            .maxWithOrNull(compareBy({ it.lastRead }, { it.added }))
     }
     val gridState = rememberLazyGridState()
     val scrolled by remember { derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0 } }
     // Сітка "тримається" за перший видимий елемент за ключем, тому нова картка
     // "Продовжити читання" опинялася над екраном. Якщо ми нагорі — прокручуємо до неї.
-    LaunchedEffect(continueBook?.id) {
-        if (continueBook != null && gridState.firstVisibleItemIndex <= 3) gridState.scrollToItem(0)
+    LaunchedEffect(continueBook?.id, continueManga?.id, mangaShelf) {
+        if (gridState.firstVisibleItemIndex <= 3) gridState.scrollToItem(0)
     }
     // Огляд (продовження, статистика, цитати, збірки) — у будь-якому фільтрі, але не під час пошуку
     val dash = query.isBlank()
@@ -150,15 +220,13 @@ fun LibraryScreen(
     LaunchedEffect(app.homeContinue, app.homeShortcuts, app.homeReadLists) {
         if (app.homeAnything && gridState.firstVisibleItemIndex <= 4) gridState.animateScrollToItem(0)
     }
-    val blur by animateDpAsState(if (addOpen) 8.dp else 0.dp, tween(260), label = "blur")
-
     Box(Modifier.fillMaxSize()) {
         Scaffold(
-            modifier = Modifier.blur(blur),
             topBar = {
                 LibraryTopBar(
-                    count = books.size,
-                    found = shown.size,
+                    count = if (mangaShelf) mangas.size else books.size,
+                    mangaShelf = mangaShelf,
+                    found = found,
                     searching = searching,
                     query = query,
                     scrolled = scrolled,
@@ -180,35 +248,58 @@ fun LibraryScreen(
             },
         ) { padding ->
             Box(Modifier.fillMaxSize()) {
-                if (books.isEmpty()) {
-                    EmptyLibrary(Modifier.padding(padding), onFiles = pickFiles, onFolder = pickFolder)
+                if (books.isEmpty() && mangas.isEmpty()) {
+                    EmptyLibrary(Modifier.padding(padding), onFiles = pickFiles, onFolder = pickFolder, onManga = onManga)
                 } else {
+                    val grouped = groupBy != GroupBy.ALL
                     LazyVerticalGrid(
                         state = gridState,
-                        columns = if (app.grid) GridCells.Adaptive(108.dp) else GridCells.Fixed(1),
+                        columns = when {
+                            grouped -> GridCells.Adaptive(150.dp)
+                            app.grid -> GridCells.Adaptive(108.dp)
+                            else -> GridCells.Fixed(1)
+                        },
                         contentPadding = PaddingValues(
                             start = 16.dp, end = 16.dp,
                             top = padding.calculateTopPadding() + 4.dp,
                             bottom = padding.calculateBottomPadding() + 96.dp,
                         ),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(if (app.grid) 18.dp else 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (app.grid || grouped) 18.dp else 8.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        if (dash && app.homeContinue && continueBook != null) {
-                            item(span = { GridItemSpan(maxLineSpan) }, key = "continue") {
-                                Box(Modifier.animateItem()) { ContinueCard(continueBook) { onOpen(continueBook) } }
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "shelf") {
+                            ShelfSwitch(
+                                manga = mangaShelf, books = books.size, mangas = mangas.size,
+                                onChange = { m ->
+                                    filter = LibFilter.ALL
+                                    Graph.settings.updateApp { it.copy(shelf = if (m) 1 else 0) }
+                                },
+                            )
+                        }
+                        if (dash && app.homeContinue) {
+                            if (!mangaShelf && continueBook != null) {
+                                item(span = { GridItemSpan(maxLineSpan) }, key = "continue") {
+                                    Box(Modifier.animateItem()) { ContinueCard(continueBook) { onOpen(continueBook) } }
+                                }
+                            }
+                            if (mangaShelf && continueManga != null) {
+                                item(span = { GridItemSpan(maxLineSpan) }, key = "continue_m") {
+                                    Box(Modifier.animateItem()) {
+                                        MangaContinueCard(continueManga, onClick = { onOpenManga(continueManga.id) })
+                                    }
+                                }
                             }
                         }
                         if (dash && app.homeShortcuts) {
-                            item(span = { GridItemSpan(maxLineSpan) }, key = "shortcuts") {
+                            item(span = { GridItemSpan(maxLineSpan) }, key = if (mangaShelf) "shortcuts_m" else "shortcuts") {
                                 Row(Modifier.animateItem(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     ShortcutCard(
                                         icon = Icons.Filled.Insights,
                                         title = stringResource(R.string.shortcut_stats),
                                         value = if (weekMs > 0) Fmt.duration(weekMs) else Fmt.axis(0f),
                                         caption = stringResource(R.string.per_week),
-                                        onClick = onStats,
+                                        onClick = if (mangaShelf) onMangaStats else onStats,
                                         modifier = Modifier.weight(1f),
                                     ) {
                                         SparkBars(
@@ -218,28 +309,47 @@ fun LibraryScreen(
                                             modifier = Modifier.fillMaxWidth().height(26.dp),
                                         )
                                     }
-                                    ShortcutCard(
-                                        icon = Icons.Filled.FormatQuote,
-                                        title = stringResource(R.string.shortcut_quotes),
-                                        value = quotesCount.toString(),
-                                        caption = stringResource(if (quotesCount == 0) R.string.quotes_none_yet else R.string.quotes_saved),
-                                        onClick = onQuotes,
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        Text(
-                                            lastQuote?.let { "«${it.text}»" } ?: stringResource(R.string.quotes_select_hint),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontStyle = FontStyle.Italic,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.height(26.dp),
-                                        )
+                                    if (mangaShelf) {
+                                        ShortcutCard(
+                                            icon = Icons.Filled.TravelExplore,
+                                            title = stringResource(R.string.m_catalog),
+                                            value = sourcesCount.toString(),
+                                            caption = pluralStringResource(R.plurals.m_sources_word, sourcesCount),
+                                            onClick = onManga,
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Text(
+                                                stringResource(R.string.m_browse),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.height(26.dp),
+                                            )
+                                        }
+                                    } else {
+                                        ShortcutCard(
+                                            icon = Icons.Filled.FormatQuote,
+                                            title = stringResource(R.string.shortcut_quotes),
+                                            value = quotesCount.toString(),
+                                            caption = stringResource(if (quotesCount == 0) R.string.quotes_none_yet else R.string.quotes_saved),
+                                            onClick = onQuotes,
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Text(
+                                                lastQuote?.let { "«${it.text}»" } ?: stringResource(R.string.quotes_select_hint),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontStyle = FontStyle.Italic,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.height(26.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
-                        if (dash && app.homeReadLists) {
+                        if (dash && app.homeReadLists && !mangaShelf) {
                             item(span = { GridItemSpan(maxLineSpan) }, key = "readlists") {
                                 Box(Modifier.animateItem()) {
                                     ReadListsRow(
@@ -252,24 +362,62 @@ fun LibraryScreen(
                                 }
                             }
                         }
-                        item(span = { GridItemSpan(maxLineSpan) }, key = "filters") {
-                            Box(Modifier.animateItem()) { FilterRow(filter, books) { filter = it } }
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "groupby") {
+                            Box(Modifier.animateItem()) { GroupByRow(groupBy, mangaShelf) { groupBy = it } }
                         }
-                        if (shown.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "filters") {
+                            Box(Modifier.animateItem()) {
+                                FilterRow(
+                                    selected = filter,
+                                    count = { f -> if (mangaShelf) mangas.count { f.matches(it) } else books.count { f.matches(it) } },
+                                ) { filter = it }
+                            }
+                        }
+                        val empty = if (grouped) groups.isEmpty() else if (mangaShelf) shownManga.isEmpty() else shownBooks.isEmpty()
+                        if (empty) {
                             item(span = { GridItemSpan(maxLineSpan) }, key = "nothing") {
-                                Text(
-                                    stringResource(R.string.nothing_found), textAlign = TextAlign.Center,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.fillMaxWidth().padding(32.dp),
+                                ShelfEmpty(
+                                    text = stringResource(
+                                        when {
+                                            query.isNotBlank() || filter != LibFilter.ALL -> R.string.nothing_found
+                                            grouped && !mangaShelf -> R.string.lib_group_nodata_books
+                                            grouped -> R.string.lib_group_nodata
+                                            mangaShelf -> R.string.m_library_empty_manga
+                                            else -> R.string.welcome_text
+                                        },
+                                    ),
+                                    action = if (mangaShelf) stringResource(R.string.m_browse) else stringResource(R.string.add_files),
+                                    onAction = if (mangaShelf) onManga else pickFiles,
+                                    showAction = query.isBlank() && filter == LibFilter.ALL && !grouped,
                                 )
                             }
                         }
-                        items(shown, key = { it.id }) { b ->
-                            val mod = Modifier.animateItem()
-                            if (app.grid) {
-                                BookGridItem(b, mod, onClick = { onOpen(b) }, onLongClick = { actionsFor = b })
-                            } else {
-                                BookListItem(b, mod, onClick = { onOpen(b) }, onMore = { actionsFor = b })
+                        if (grouped) {
+                            items(groups, key = { "g_" + it.key }) { g ->
+                                GroupCard(g, Modifier.animateItem()) { onOpenGroup(mangaShelf, groupBy, g.key) }
+                            }
+                        } else if (mangaShelf) {
+                            items(shownManga, key = { "m_" + it.id }) { x ->
+                                val mod = Modifier.animateItem()
+                                if (app.grid) {
+                                    MangaCard(
+                                        title = x.title, thumbnail = x.thumbnail, sourceId = x.sourceId, modifier = mod,
+                                        badge = x.unread.takeIf { it > 0 }?.toString(),
+                                        progress = x.progress,
+                                        onLongClick = { removeManga = x },
+                                    ) { onOpenManga(x.id) }
+                                } else {
+                                    MangaListItem(x, mod, onClick = { onOpenManga(x.id) }, onMore = { removeManga = x })
+                                }
+                            }
+                        } else {
+                            items(shownBooks, key = { it.id }) { b ->
+                                val mod = Modifier.animateItem()
+                                if (app.grid) {
+                                    BookGridItem(b, mod, onClick = { onOpen(b) }, onLongClick = { actionsFor = b })
+                                } else {
+                                    BookListItem(b, mod, onClick = { onOpen(b) }, onMore = { actionsFor = b })
+                                }
                             }
                         }
                     }
@@ -280,29 +428,42 @@ fun LibraryScreen(
             }
         }
 
-        // Затемнення під розгорнутим меню "Додати книги"
-        AnimatedVisibility(visible = addOpen, enter = fadeIn(tween(220)), exit = fadeOut(tween(200))) {
+        // Затемнення під розгорнутим меню "Додати книги". Колись тут було ще й розмиття фону,
+        // але на слабших GPU воно щокадру не встигало — лишили легке затемнення.
+        AnimatedVisibility(visible = addOpen, enter = fadeIn(tween(200)), exit = fadeOut(tween(180))) {
             Box(
                 Modifier.fillMaxSize()
-                    .background(Color.Black.copy(alpha = if (LocalDarkTheme.current) 0.55f else 0.32f))
+                    .background(Color.Black.copy(alpha = if (LocalDarkTheme.current) 0.62f else 0.42f))
                     .pointerInput(Unit) { detectTapGestures { addOpen = false } },
             )
         }
         val snackShown = snackbar.currentSnackbarData != null
-        val fabLift by animateDpAsState(if (snackShown) 72.dp else 0.dp, label = "fabLift")
-        if (books.isNotEmpty()) {
+        // Значення анімації читається лише на етапі розміщення — екран не перескладається щокадру
+        val fabLift = animateDpAsState(if (snackShown) 72.dp else 0.dp, label = "fabLift")
+        val fabModifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding()
+            .padding(end = 16.dp, bottom = 16.dp)
+            .offset { IntOffset(0, -fabLift.value.roundToPx()) }
+        if (mangaShelf) {
+            ExtendedFloatingActionButton(
+                onClick = onManga,
+                icon = { Icon(Icons.Filled.TravelExplore, null) },
+                text = { Text(stringResource(R.string.m_catalog)) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = fabModifier,
+            )
+        } else if (books.isNotEmpty() || mangas.isNotEmpty()) {
             AddBooksSpeedDial(
                 open = addOpen,
                 onToggle = { addOpen = !addOpen },
                 onFiles = { addOpen = false; pickFiles() },
                 onFolder = { addOpen = false; pickFolder() },
-                modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding()
-                    .padding(end = 16.dp, bottom = 16.dp + fabLift),
+                onManga = { addOpen = false; onManga() },
+                modifier = fabModifier,
             )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(8.dp))
     }
-
     actionsFor?.let { b ->
         val bookSessions = sessions.filter { it.bookId == b.id }
         BookActionsSheet(
@@ -314,7 +475,14 @@ fun LibraryScreen(
             onAddToList = { actionsFor = null; addToListFor = b },
             onToggleFinished = { Graph.library.setFinished(b.id, !b.isFinished); actionsFor = null },
             onDelete = { actionsFor = null; confirmDelete = b },
+            onEditMeta = { actionsFor = null; editMetaFor = b },
         )
+    }
+    editMetaFor?.let { b ->
+        BookMetaDialog(b, books, onDismiss = { editMetaFor = null }) { genres, series ->
+            Graph.library.setMeta(b.id, genres, series)
+            editMetaFor = null
+        }
     }
     addToListFor?.let { b ->
         AddToReadListSheet(book = b, lists = lists, onDismiss = { addToListFor = null })
@@ -329,6 +497,22 @@ fun LibraryScreen(
             val l: ReadList = Graph.readlists.create(name)
             onOpenList(l.id)
         }
+    }
+    removeManga?.let { m ->
+        AlertDialog(
+            onDismissRequest = { removeManga = null },
+            title = { Text(m.title) },
+            text = { Text(stringResource(R.string.m_remove_library_q)) },
+            confirmButton = {
+                Button(onClick = {
+                    MangaGraph.library.setFavorite(m.id, false)
+                    removeManga = null
+                }) { Text(stringResource(R.string.m_remove_library)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { removeManga = null; onOpenManga(m.id) }) { Text(stringResource(R.string.m_open)) }
+            },
+        )
     }
     confirmDelete?.let { b ->
         AlertDialog(
@@ -348,6 +532,16 @@ fun LibraryScreen(
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+/** Як collectAsState, але оновлюється лише поки [active]; після повернення одразу бере свіже значення. */
+@Composable
+private fun <T> StateFlow<T>.collectWhile(active: Boolean): State<T> {
+    val state = remember(this) { mutableStateOf(value) }
+    LaunchedEffect(this, active) {
+        if (active) collect { state.value = it }
+    }
+    return state
 }
 
 /** Смужка ходу імпорту під верхньою панеллю. */

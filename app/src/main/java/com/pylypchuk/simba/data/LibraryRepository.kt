@@ -61,6 +61,26 @@ class LibraryRepository(private val ctx: Context) {
         persist(_books.value)
     }
 
+    /** Дочитує жанри й серію для книг, у яких їх ще не шукали (одним записом у кінці). */
+    fun scanMetadata() {
+        val todo = _books.value.filter { it.metaV < com.pylypchuk.simba.book.BookMeta.VERSION }
+        if (todo.isEmpty()) return
+        val found = todo.associate { e ->
+            e.id to (runCatching { com.pylypchuk.simba.book.BookMeta.read(fileOf(e), e.format) }.getOrNull()
+                ?: com.pylypchuk.simba.book.BookMeta.Meta())
+        }
+        _books.update { list ->
+            list.map { e ->
+                found[e.id]?.let { m -> e.copy(genres = m.genres, series = m.series, metaV = com.pylypchuk.simba.book.BookMeta.VERSION) } ?: e
+            }
+        }
+        persist(_books.value)
+    }
+
+    /** Жанри й серія, вписані вручну. */
+    fun setMeta(id: String, genres: List<String>, series: String) =
+        update(id) { it.copy(genres = genres, series = series.trim(), metaV = com.pylypchuk.simba.book.BookMeta.VERSION) }
+
     fun markOpened(id: String) = update(id) { it.copy(lastOpened = System.currentTimeMillis()) }
 
     fun saveProgress(id: String, position: Position, progress: Float, scrollFrac: Float = 0f) =
@@ -152,9 +172,11 @@ class LibraryRepository(private val ctx: Context) {
                     coverFile(id).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
                 }.isSuccess
             } ?: false
+            val meta = runCatching { com.pylypchuk.simba.book.BookMeta.read(file, format) }.getOrNull()
             val entry = BookEntry(
                 id = id, title = title, author = author, format = format, fileName = file.name,
                 originalName = name, size = realSize, hasCover = hasCover, added = System.currentTimeMillis(),
+                genres = meta?.genres.orEmpty(), series = meta?.series.orEmpty(), metaV = com.pylypchuk.simba.book.BookMeta.VERSION,
             )
             _books.update { it + entry }
             persist(_books.value)

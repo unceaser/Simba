@@ -10,3 +10,7 @@
 .cxx/
 *.apk
 *.aab
+.kotlin/
+
+# Шрифт Extra — чужа власність: не публікуємо (застосунок працює й без нього)
+app/src/main/assets/fonts/extra_*.ttf

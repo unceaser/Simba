@@ -10,10 +10,10 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.text.TextPaint
 import android.text.TextUtils
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -323,17 +323,44 @@ fun PageTurner(
         progress = 0f
     }
 
-    fun animateTo(t: Turn, end: Float, durationMs: Int, easing: Easing, auto: Boolean) {
+    /** Автогортання (дотик, кнопки гучності): плавний розгін і гальмування; кут піднімається й опускається. */
+    fun animateTo(t: Turn, end: Float, durationMs: Int, easing: Easing) {
         job[0]?.cancel()
         target[0] = end
         val startP = progress
-        val startY = fingerY
         val h = frameNow.height.toFloat()
         job[0] = scope.launch {
             animate(0f, 1f, animationSpec = tween(durationMs, easing = easing)) { v, _ ->
                 progress = startP + (end - startP) * v
-                // Автогортання: кут піднімається й опускається; після жесту — плавно вирівнюється
-                fingerY = if (auto) t.gy - h * 0.12f * sin(PI.toFloat() * progress) else startY + (t.gy - startY) * v
+                fingerY = t.gy - h * 0.12f * sin(PI.toFloat() * progress)
+            }
+            commit(t, end >= 1f)
+        }
+    }
+
+    /**
+     * Сторінку відпустили: рух продовжується з тією ж швидкістю, що й палець (пружина без
+     * відскоку, стартова швидкість = швидкість пальця), тож немає ривка в момент відпускання.
+     * Кут загину плавно вирівнюється разом із рухом.
+     */
+    fun settle(t: Turn, end: Float, velocity: Float) {
+        job[0]?.cancel()
+        target[0] = end
+        val startP = progress
+        val startY = fingerY
+        val f = speed
+        val stiffness = 280f / (f * f)
+        job[0] = scope.launch {
+            animate(
+                initialValue = startP,
+                targetValue = end,
+                initialVelocity = velocity,
+                animationSpec = spring(dampingRatio = 1f, stiffness = stiffness, visibilityThreshold = 0.0005f),
+            ) { v, _ ->
+                progress = v
+                val span = end - startP
+                val frac = if (abs(span) < 1e-4f) 1f else ((v - startP) / span).coerceIn(0f, 1f)
+                fingerY = startY + (t.gy - startY) * frac
             }
             commit(t, end >= 1f)
         }
@@ -361,7 +388,7 @@ fun PageTurner(
         fingerY = t.gy
         turn = t
         val base = if (style == TurnStyle.CURL) 620f else 380f
-        animateTo(t, 1f, (base * speed).toInt(), FastOutSlowInEasing, auto = true)
+        animateTo(t, 1f, (base * speed).toInt(), TurnEasing)
     }
 
     SideEffect {
@@ -445,9 +472,12 @@ fun PageTurner(
                     val toward = if (dir > 0) -v else v // > 0 — рух у бік завершення
                     val complete = ok && (toward > 900f || (progress > 0.2f && toward > -500f))
                     val end = if (complete) 1f else 0f
-                    val base = if (style == TurnStyle.CURL) 560f else 360f
-                    val dur = (base * speed * sqrt(abs(end - progress).coerceAtLeast(0.04f))).toInt().coerceAtLeast(110)
-                    animateTo(t, end, dur, LinearOutSlowInEasing, auto = false)
+                    // Швидкість пальця в одиницях прогресу за секунду (та сама формула, що й у update)
+                    val pv = when (style) {
+                        TurnStyle.CURL -> if (dir > 0) -v / total else 2f * v / total
+                        else -> if (dir > 0) -v / w else v / w
+                    }.coerceIn(-8f, 8f)
+                    settle(t, end, pv)
                 }
             }
             .pointerInput(pag) {
@@ -492,6 +522,9 @@ fun PageTurner(
 
 /** Радіус загину — частка ширини сторінки. */
 private const val CURL_RADIUS = 0.12f
+
+/** Автогортання: м'який розгін і довге плавне гальмування, без різкого старту. */
+private val TurnEasing = CubicBezierEasing(0.35f, 0f, 0.15f, 1f)
 
 /** Наскільки має зсунутися "палець", щоб сторінка перегорнулась повністю. */
 private fun curlTravel(w: Float) = 2f * w + 2.4f * w * CURL_RADIUS

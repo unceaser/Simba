@@ -176,6 +176,8 @@ data class AppSettings(
     val homeContinue: Boolean = true,
     val homeShortcuts: Boolean = true,
     val homeReadLists: Boolean = true,
+    /** Полиця бібліотеки: 0 — книги, 1 — манга й манхва. */
+    val shelf: Int = 0,
 ) {
     val homeAnything: Boolean get() = homeContinue || homeShortcuts || homeReadLists
 }
@@ -199,6 +201,7 @@ class SettingsRepository(ctx: Context) {
             homeContinue = prefs.getBoolean("homeContinue", true),
             homeShortcuts = prefs.getBoolean("homeShortcuts", true),
             homeReadLists = prefs.getBoolean("homeReadLists", true),
+            shelf = prefs.getInt("shelf", 0),
         )
     )
     val app: StateFlow<AppSettings> = _app.asStateFlow()
@@ -215,6 +218,6 @@ class SettingsRepository(ctx: Context) {
         prefs.edit().putInt("themeMode", v.themeMode).putString("sort", v.sort.name).putBoolean("grid", v.grid)
             .putString("language", v.language).putString("darkStyle", v.darkStyle.name)
             .putBoolean("homeContinue", v.homeContinue).putBoolean("homeShortcuts", v.homeShortcuts)
-            .putBoolean("homeReadLists", v.homeReadLists).commit()
+            .putBoolean("homeReadLists", v.homeReadLists).putInt("shelf", v.shelf).commit()
     }
 }

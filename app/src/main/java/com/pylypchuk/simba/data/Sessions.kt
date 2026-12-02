@@ -40,8 +40,8 @@ data class ReadingSession(
 }
 
 /** Журнал сесій: один JSON-рядок на сесію (sessions.jsonl), лише дописування — швидко й надійно. */
-class SessionRepository(ctx: Context, private val io: CoroutineScope) {
-    private val file = File(ctx.filesDir, "sessions.jsonl")
+class SessionRepository(ctx: Context, private val io: CoroutineScope, fileName: String = "sessions.jsonl") {
+    private val file = File(ctx.filesDir, fileName)
     private val lock = Any()
     @Volatile
     private var loaded = false
