@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,6 +72,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
@@ -102,6 +108,7 @@ fun MangaDetailsScreen(
     onBack: () -> Unit,
     onRead: (String, String) -> Unit,
     onWebView: (String, Long) -> Unit,
+    onMigrate: (String) -> Unit = {},
 ) {
     val entries by MangaGraph.library.entries.collectAsState()
     val manga = entries[mangaId]
@@ -160,6 +167,28 @@ fun MangaDetailsScreen(
         androidx.compose.animation.core.tween(260), label = "detailsBar",
     )
     val titleAlpha = androidx.compose.animation.core.animateFloatAsState(if (solid) 1f else 0f, androidx.compose.animation.core.tween(220), label = "detailsTitle")
+    // Край прокрутки цього списку: читаємо, наскільки його натягнули вниз, щоб розтягнути тло шапки
+    val rubber = remember { com.pylypchuk.simba.ui.components.RubberOverscroll() }
+    val rubberFactory = remember(rubber) { com.pylypchuk.simba.ui.components.SingleOverscrollFactory(rubber) }
+    var headerH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // Перегляд обкладинки на весь екран
+    var coverFrom by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var coverOpen by remember { mutableStateOf(false) }
+    val blur by androidx.compose.animation.core.animateDpAsState(
+        if (coverOpen) 18.dp else 0.dp, androidx.compose.animation.core.tween(320), label = "coverBlur",
+    )
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val copiedText = stringResource(R.string.m_title_copied)
+    val copyTitle: () -> Unit = {
+        clipboard.setText(androidx.compose.ui.text.AnnotatedString(manga.title))
+        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+        scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(copiedText) }
+    }
+    androidx.activity.compose.BackHandler(coverOpen) { coverOpen = false }
+
+    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().then(if (blur > 0.dp) Modifier.blur(blur) else Modifier)) {
 
     Scaffold(
         topBar = {
@@ -182,6 +211,14 @@ fun MangaDetailsScreen(
                             menu = false
                             MangaGraph.downloads.deleteManga(manga.id)
                         })
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.m_migrate)) },
+                            leadingIcon = { Icon(Icons.Filled.SwapHoriz, null) },
+                            onClick = {
+                                menu = false
+                                onMigrate(manga.id)
+                            },
+                        )
                         DropdownMenuItem(text = { Text(stringResource(R.string.m_mark_all_read)) }, onClick = {
                             menu = false
                             MangaGraph.library.setRead(manga.id, manga.chapters.map { it.url }.toSet(), true)
@@ -227,12 +264,32 @@ fun MangaDetailsScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
+        // Тло шапки — окремий шар позаду списку: їде разом зі шапкою, а коли список тягнуть униз,
+        // розтягується на всю висоту (обкладинка трохи збільшується), тож згори не лишається порожнечі
+        HeaderBackdrop(
+            manga,
+            Modifier.fillMaxWidth().layout { m, c ->
+                val first = list.firstVisibleItemIndex == 0 && headerH > 0
+                val pull = rubber.pullDown.toInt()
+                val h = (headerH + pull).coerceAtLeast(1)
+                val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(c.maxWidth, h))
+                layout(c.maxWidth, h) { if (first) p.place(0, -list.firstVisibleItemScrollOffset) }
+            },
+        )
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.LocalOverscrollFactory provides rubberFactory) {
         LazyColumn(
             state = list,
             contentPadding = PaddingValues(bottom = 120.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            item(key = "header") { Header(manga, source?.name, topInset = padding.calculateTopPadding()) }
+            item(key = "header") {
+                Header(
+                    manga, source?.name, topInset = padding.calculateTopPadding(),
+                    modifier = Modifier.onSizeChanged { headerH = it.height },
+                    onCover = { coverFrom = it; coverOpen = true },
+                    onCopyTitle = copyTitle,
+                )
+            }
             item(key = "actions") {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -320,20 +377,25 @@ fun MangaDetailsScreen(
                 )
             }
         }
+        }
+    }
+    }
+    coverFrom?.let { from ->
+        CoverViewer(
+            url = manga.thumbnail, sourceId = manga.sourceId, from = from, open = coverOpen,
+            onClose = { coverOpen = false }, onClosed = { coverFrom = null },
+        )
+    }
     }
 }
 
+/** Тло шапки: приглушена обкладинка, що плавно розчиняється в кольорі сторінки. */
 @Composable
-private fun Header(manga: MangaEntry, sourceName: String?, topInset: androidx.compose.ui.unit.Dp) {
+private fun HeaderBackdrop(manga: MangaEntry, modifier: Modifier) {
     val bg = MaterialTheme.colorScheme.background
-    val accent = MaterialTheme.colorScheme.primary
-    Box(Modifier.fillMaxWidth()) {
-        // Тло шапки: приглушена обкладинка, що плавно розчиняється в кольорі сторінки (і під верхньою панеллю)
-        Box(Modifier.matchParentSize().background(accent.copy(alpha = 0.10f)))
-        RemoteImage(
-            manga.thumbnail, manga.sourceId, Modifier.matchParentSize(),
-            targetW = 400, alpha = 0.28f, placeholder = false,
-        )
+    Box(modifier) {
+        Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)))
+        RemoteImage(manga.thumbnail, manga.sourceId, Modifier.matchParentSize(), targetW = 400, alpha = 0.28f, placeholder = false)
         Box(
             Modifier.matchParentSize().background(
                 Brush.verticalGradient(
@@ -344,14 +406,37 @@ private fun Header(manga: MangaEntry, sourceName: String?, topInset: androidx.co
                 ),
             ),
         )
+    }
+}
+
+@Composable
+private fun Header(
+    manga: MangaEntry,
+    sourceName: String?,
+    topInset: androidx.compose.ui.unit.Dp,
+    modifier: Modifier,
+    onCover: (androidx.compose.ui.geometry.Rect) -> Unit,
+    onCopyTitle: () -> Unit,
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    var coverBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    Box(modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 16.dp, end = 16.dp, top = topInset + 8.dp, bottom = 16.dp), verticalAlignment = Alignment.Top) {
             RemoteImage(
                 manga.thumbnail, manga.sourceId,
-                Modifier.width(118.dp).aspectRatio(0.7f).shadow(10.dp, RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)),
+                Modifier.width(118.dp).aspectRatio(0.7f)
+                    .onGloballyPositioned { coverBounds = it.boundsInRoot() }
+                    .shadow(10.dp, RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp))
+                    .clickable { onCover(coverBounds) },
                 targetW = 400,
             )
             Column(Modifier.padding(start = 16.dp).weight(1f)) {
-                Text(manga.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                // Довге натискання на назву — скопіювати
+                Text(
+                    manga.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    maxLines = 4, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.combinedClickable(onClick = {}, onLongClick = onCopyTitle),
+                )
                 Spacer(Modifier.height(6.dp))
                 val people = listOfNotNull(manga.author, manga.artist?.takeIf { it != manga.author }).filter { it.isNotBlank() }
                 if (people.isNotEmpty()) {

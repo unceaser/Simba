@@ -39,6 +39,14 @@
     <string name="bk_install">Installer les extensions (%1$d)</string>
     <string name="bk_installing">Installation des extensions…</string>
     <string name="bk_later">Plus tard</string>
+    <string name="m_title_copied">Titre copié</string>
+    <string name="m_migrate">Migrer vers une autre source</string>
+    <string name="m_migrate_hint">Choisissez le même titre dans une autre source. Les chapitres lus et l\'endroit où vous vous êtes arrêté suivront.</string>
+    <string name="m_migrate_loading">Chargement des chapitres…</string>
+    <string name="m_migrate_to">Migrer vers %1$s ?</string>
+    <string name="m_migrate_summary">« %1$s » : %2$d chapitres. Vous en aviez lu %3$d dans l\'ancienne source ; %4$d ont été trouvés ici et seront marqués comme lus. Votre position suit aussi.</string>
+    <string name="m_migrate_move">Migrer</string>
+    <string name="m_migrate_copy">Copier</string>
     <string name="m_title">Mangas et manhwas</string>
     <string name="m_tab_sources">Sources</string>
     <string name="m_tab_extensions">Extensions</string>

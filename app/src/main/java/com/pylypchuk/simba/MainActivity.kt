@@ -58,6 +58,7 @@ import com.pylypchuk.simba.ui.StatsScreen
 import com.pylypchuk.simba.ui.manga.MangaBrowseScreen
 import com.pylypchuk.simba.ui.manga.MangaDetailsScreen
 import com.pylypchuk.simba.ui.manga.MangaGlobalSearchScreen
+import com.pylypchuk.simba.ui.manga.MangaMigrateScreen
 import com.pylypchuk.simba.ui.manga.MangaReaderScreen
 import com.pylypchuk.simba.ui.manga.MangaSourceScreen
 import com.pylypchuk.simba.ui.manga.MangaWebViewScreen
@@ -91,6 +92,7 @@ sealed interface Screen {
     data class MangaWeb(val url: String, val sourceId: Long) : Screen
     data class MangaSourceSettings(val sourceId: Long) : Screen
     data object MangaStats : Screen
+    data class MangaMigrate(val id: String) : Screen
     /** Автор, жанр, серія… — сторінка групи на полиці книг або манги. */
     data class LibraryGroup(val manga: Boolean, val by: String, val key: String) : Screen
 }
@@ -118,6 +120,7 @@ private val StackSaver = Saver<MutableList<Screen>, ArrayList<String>>(
                 is Screen.MangaWeb -> "MW$SEP${s.url}$SEP${s.sourceId}"
                 is Screen.MangaSourceSettings -> "MP$SEP${s.sourceId}"
                 Screen.MangaStats -> "MT$SEP"
+                is Screen.MangaMigrate -> "MM$SEP${s.id}"
                 is Screen.LibraryGroup -> "MG$SEP${s.manga}$SEP${s.by}$SEP${s.key}"
             }
         })
@@ -136,6 +139,7 @@ private val StackSaver = Saver<MutableList<Screen>, ArrayList<String>>(
                         "MW" -> Screen.MangaWeb(m[1], m[2].toLong())
                         "MP" -> Screen.MangaSourceSettings(m[1].toLong())
                         "MT" -> Screen.MangaStats
+                        "MM" -> Screen.MangaMigrate(m[1])
                         "MG" -> Screen.LibraryGroup(m[1].toBoolean(), m[2], m[3])
                         else -> null
                     }
@@ -461,6 +465,17 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
                         onBack = back,
                         onRead = { id, ch -> push(Screen.MangaReader(id, ch)) },
                         onWebView = { url, id -> push(Screen.MangaWeb(url, id)) },
+                        onMigrate = { push(Screen.MangaMigrate(it)) },
+                    )
+
+                    is Screen.MangaMigrate -> MangaMigrateScreen(
+                        mangaId = screen.id,
+                        onBack = back,
+                        onMigrated = { newId ->
+                            // Замість старої сторінки тайтлу — нова, вже з перенесеним прогресом
+                            pop()
+                            if (stack.lastOrNull() is Screen.MangaDetails) stack[stack.lastIndex] = Screen.MangaDetails(newId)
+                        },
                     )
 
                     is Screen.MangaReader -> MangaReaderScreen(screen.id, screen.chapterUrl, onBack = back)

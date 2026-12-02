@@ -52,7 +52,9 @@ object MangaImages {
     /** Обкладинка, зменшена приблизно до [targetW] пікселів завширшки. */
     suspend fun cover(url: String, sourceId: Long?, targetW: Int = 360): ImageBitmap? {
         if (url.isBlank()) return null
-        mem.get(url)?.let { return it }
+        // Велика версія (перегляд обкладинки) кешується окремо від мініатюр
+        val key = if (targetW > 600) "$url#hq" else url
+        mem.get(key)?.let { return it }
         return withContext(Dispatchers.IO) {
             runCatching {
                 val f = File(coverDir, mangaKey(url))
@@ -62,7 +64,7 @@ object MangaImages {
                     tmp.writeBytes(bytes)
                     tmp.renameTo(f)
                 }
-                decodeScaled(f, targetW)?.asImageBitmap()?.also { mem.put(url, it) }
+                decodeScaled(f, targetW)?.asImageBitmap()?.also { mem.put(key, it) }
             }.getOrNull()
         }
     }
