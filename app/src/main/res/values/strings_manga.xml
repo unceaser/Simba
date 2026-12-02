@@ -39,6 +39,14 @@
     <string name="bk_install">Install extensions (%1$d)</string>
     <string name="bk_installing">Installing extensions…</string>
     <string name="bk_later">Later</string>
+    <string name="m_title_copied">Title copied</string>
+    <string name="m_migrate">Migrate to another source</string>
+    <string name="m_migrate_hint">Pick the same title in another source. Read chapters and where you stopped will move with it.</string>
+    <string name="m_migrate_loading">Loading chapters…</string>
+    <string name="m_migrate_to">Migrate to %1$s?</string>
+    <string name="m_migrate_summary">“%1$s”: %2$d chapters. You read %3$d chapters in the old source; %4$d of them were found here and will be marked as read. Your reading place moves too.</string>
+    <string name="m_migrate_move">Migrate</string>
+    <string name="m_migrate_copy">Copy</string>
     <string name="m_title">Manga &amp; manhwa</string>
     <string name="m_tab_sources">Sources</string>
     <string name="m_tab_extensions">Extensions</string>

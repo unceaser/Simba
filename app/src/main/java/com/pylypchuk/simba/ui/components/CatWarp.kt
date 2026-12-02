@@ -40,6 +40,16 @@ internal class CatWarp(
         /** 0..1 — наскільки стиснуті очі (повіки опускаються). */
         eyeSquash: Float = 0f,
     ) {
+        // Нерухомий котик — звичайне зображення: сітка потрібна лише, коли щось ворушиться
+        if (earLeft == 0f && earRight == 0f && whiskLeft == 0f && whiskRight == 0f && eyeSquash == 0f) {
+            dst.set(0f, 0f, w, h)
+            canvas.drawBitmap(bitmap, null, dst, paint)
+            if (overlay != null && overlayAlpha > 0.01f) {
+                overlayPaint.alpha = (overlayAlpha * 255).toInt()
+                canvas.drawBitmap(overlay, null, dst, overlayPaint)
+            }
+            return
+        }
         var i = 0
         for (row in 0..n) {
             for (col in 0..n) {
@@ -94,6 +104,7 @@ internal class CatWarp(
     }
 
     private val overlayPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val dst = android.graphics.RectF()
 
     private companion object {
         /** Очі на всіх трьох малюнках (частки розміру): центри й область впливу "повік". */

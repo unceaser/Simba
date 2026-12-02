@@ -39,6 +39,14 @@
     <string name="bk_install">Instalar extensiones (%1$d)</string>
     <string name="bk_installing">Instalando extensiones…</string>
     <string name="bk_later">Más tarde</string>
+    <string name="m_title_copied">Título copiado</string>
+    <string name="m_migrate">Migrar a otra fuente</string>
+    <string name="m_migrate_hint">Elige el mismo título en otra fuente. Los capítulos leídos y dónde te quedaste se trasladan.</string>
+    <string name="m_migrate_loading">Cargando capítulos…</string>
+    <string name="m_migrate_to">¿Migrar a %1$s?</string>
+    <string name="m_migrate_summary">«%1$s»: %2$d capítulos. Leíste %3$d en la fuente anterior; aquí se encontraron %4$d y se marcarán como leídos. Tu posición también se traslada.</string>
+    <string name="m_migrate_move">Migrar</string>
+    <string name="m_migrate_copy">Copiar</string>
     <string name="m_title">Manga y manhwa</string>
     <string name="m_tab_sources">Fuentes</string>
     <string name="m_tab_extensions">Extensiones</string>
