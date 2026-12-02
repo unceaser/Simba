@@ -26,6 +26,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -54,6 +57,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -67,6 +71,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pylypchuk.simba.R
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
@@ -167,23 +173,26 @@ object CatLooks {
 }
 private class Heart(val id: Int, val dx: Float, val size: Float)
 
-/**
- * Живий котик: кліпає, роздивляється, ворушить вухами й вусами, легенько хитає головою.
- * Торкніться — підстрибне, скаже "мяу" й випустить сердечка.
- * [seed] зсуває ритм анімацій, щоб кілька котиків поруч не кліпали синхронно.
- */
+/** Рухи котика (кліпання, погляд, вушка, вуса, нахил голови). */
+private class CatMotion(
+    val blink: State<Float>,
+    val lookX: State<Float>,
+    val earR: State<Float>,
+    val earL: State<Float>,
+    val whisk: State<Float>,
+    val tilt: State<Float>,
+)
+
+private val StillMotion = CatMotion(
+    mutableFloatStateOf(1f), mutableFloatStateOf(0f), mutableFloatStateOf(0f),
+    mutableFloatStateOf(0f), mutableFloatStateOf(0f), mutableFloatStateOf(0f),
+)
+
 @Composable
-fun AnimatedCatBadge(
-    size: Dp,
-    modifier: Modifier = Modifier,
-    look: CatLook = CatLooks.Simba,
-    description: String = stringResource(R.string.cat_description),
-    say: String = stringResource(R.string.cat_meow),
-    seed: Int = 0,
-) {
+private fun rememberCatMotion(seed: Int): CatMotion {
     val t = rememberInfiniteTransition(label = "cat")
     val blinkCycle = 4200 + seed * 730
-    val blink by t.animateFloat(
+    val blink = t.animateFloat(
         1f, 1f,
         infiniteRepeatable(
             keyframes {
@@ -199,7 +208,7 @@ fun AnimatedCatBadge(
         label = "blink",
     )
     val lookCycle = 7000 + seed * 1100
-    val lookX by t.animateFloat(
+    val lookX = t.animateFloat(
         0f, 0f,
         infiniteRepeatable(
             keyframes {
@@ -212,7 +221,7 @@ fun AnimatedCatBadge(
         label = "look",
     )
     val earCycleR = 5300 + seed * 600
-    val earR by t.animateFloat(
+    val earR = t.animateFloat(
         0f, 0f,
         infiniteRepeatable(
             keyframes {
@@ -224,7 +233,7 @@ fun AnimatedCatBadge(
         label = "earR",
     )
     val earCycleL = 8100 + seed * 500
-    val earL by t.animateFloat(
+    val earL = t.animateFloat(
         0f, 0f,
         infiniteRepeatable(
             keyframes {
@@ -235,17 +244,88 @@ fun AnimatedCatBadge(
         ),
         label = "earL",
     )
-    val whisk by t.animateFloat(
-        -2.5f, 2.5f,
-        infiniteRepeatable(tween(1300 + seed * 170, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
+    // Вуса й нахил голови — епізодами з паузами, як у живого кота. Між рухами нічого не перемальовується:
+    // безперервна анімація не давала черзі кадрів спорожніти (відчутна затримка дотиків після розблокування)
+    val whiskCycle = 5200 + seed * 650
+    val whisk = t.animateFloat(
+        0f, 0f,
+        infiniteRepeatable(
+            keyframes {
+                durationMillis = whiskCycle
+                val b = whiskCycle - 1500
+                0f at 0; 0f at b using FastOutSlowInEasing; -2.5f at b + 350 using FastOutSlowInEasing
+                2.5f at b + 900 using FastOutSlowInEasing; 0f at b + 1300 using FastOutSlowInEasing
+            }
+        ),
         label = "whiskers",
     )
-    val tilt by t.animateFloat(
-        -3f, 3f,
-        infiniteRepeatable(tween(2600 + seed * 300, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
+    val tiltCycle = 9000 + seed * 900
+    val tilt = t.animateFloat(
+        0f, 0f,
+        infiniteRepeatable(
+            keyframes {
+                durationMillis = tiltCycle
+                val b = tiltCycle - 3200
+                val s = if (seed % 2 == 0) 1f else -1f
+                0f at 0; 0f at b using FastOutSlowInEasing; 3f * s at b + 900 using FastOutSlowInEasing
+                3f * s at b + 1500 using FastOutSlowInEasing; -2f * s at b + 2400 using FastOutSlowInEasing
+                0f at b + 3100 using FastOutSlowInEasing
+            }
+        ),
         label = "tilt",
     )
 
+    return CatMotion(blink, lookX, earR, earL, whisk, tilt)
+}
+/**
+ * Живий котик: кліпає, роздивляється, ворушить вухами й вусами, легенько хитає головою.
+ * Торкніться — підстрибне, скаже "мяу" й випустить сердечка.
+ * [seed] зсуває ритм анімацій, щоб кілька котиків поруч не кліпали синхронно.
+ */
+@Composable
+fun AnimatedCatBadge(
+    size: Dp,
+    modifier: Modifier = Modifier,
+    look: CatLook = CatLooks.Simba,
+    description: String = stringResource(R.string.cat_description),
+    say: String = stringResource(R.string.cat_meow),
+    seed: Int = 0,
+) {
+    // Після повернення на екран (розблокування тощо) котик якусь мить стоїть: інакше безперервна
+    // анімація не дає черзі кадрів спорожніти, і дотики відчутно запізнюються (~3 кадри)
+    // Тому чекаємо, поки вікно справді отримає фокус (після зникнення екрана блокування), і ще мить стоїмо
+    var live by remember { mutableStateOf(false) }
+    val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    var resumed by remember { mutableStateOf(false) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        resumed = true
+        onPauseOrDispose { resumed = false }
+    }
+    LaunchedEffect(focused, resumed) {
+        live = false
+        if (focused && resumed) {
+            delay(600)
+            live = true
+        }
+    }
+    // Поки людина торкається екрана чи гортає — котик завмирає, і прокрутка не стоїть у черзі за його кадрами
+    var touchQuiet by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { com.pylypchuk.simba.UserActivity.last }
+            .drop(1)
+            .collectLatest {
+                touchQuiet = false
+                delay(900)
+                touchQuiet = true
+            }
+    }
+    val motion = if (live && touchQuiet) rememberCatMotion(seed) else StillMotion
+    val blink by motion.blink
+    val lookX by motion.lookX
+    val earR by motion.earR
+    val earL by motion.earL
+    val whisk by motion.whisk
+    val tilt by motion.tilt
     val jump = remember { Animatable(0f) }
     val squash = remember { Animatable(1f) }
     val hearts = remember { mutableStateListOf<Heart>() }
