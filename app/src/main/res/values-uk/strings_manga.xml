@@ -39,6 +39,14 @@
     <string name="bk_install">Встановити розширення (%1$d)</string>
     <string name="bk_installing">Встановлюємо розширення…</string>
     <string name="bk_later">Пізніше</string>
+    <string name="m_title_copied">Назву скопійовано</string>
+    <string name="m_migrate">Мігрувати до іншого джерела</string>
+    <string name="m_migrate_hint">Оберіть той самий тайтл в іншому джерелі. Прочитані розділи й місце, де ви зупинились, перейдуть разом із ним.</string>
+    <string name="m_migrate_loading">Завантажуємо розділи…</string>
+    <string name="m_migrate_to">Мігрувати до %1$s?</string>
+    <string name="m_migrate_summary">«%1$s»: розділів — %2$d. У старому джерелі прочитано %3$d; тут знайдено %4$d з них, вони будуть позначені прочитаними. Місце, де ви зупинились, теж перейде.</string>
+    <string name="m_migrate_move">Мігрувати</string>
+    <string name="m_migrate_copy">Копіювати</string>
     <string name="m_title">Манга й манхва</string>
     <string name="m_tab_sources">Джерела</string>
     <string name="m_tab_extensions">Розширення</string>

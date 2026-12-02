@@ -273,6 +273,52 @@ class MangaLibrary(private val context: Context, scope: CoroutineScope) {
         save(map)
     }
 
+    /**
+     * Міграція на інше джерело: новий тайтл отримує прочитані розділи (за номером розділу, а без номера —
+     * за назвою), місце зупинки, режим читалки й дату додавання. [keepOld] = false прибирає старий з бібліотеки.
+     * Повертає id нового запису.
+     */
+    fun migrate(old: MangaEntry, sourceId: Long, m: SManga, list: List<SChapter>, keepOld: Boolean): String {
+        val target = remember(sourceId, m)
+        applyDetails(target.id, m)
+        applyChapters(target.id, list)
+        fun numKey(n: Float) = if (n >= 0f) "#" + Math.round(n * 100) else null
+        fun nameKey(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+        val readNums = old.chapters.filter { it.read }.mapNotNull { numKey(it.number) }.toSet()
+        val readNames = old.chapters.filter { it.read }.map { nameKey(it.name) }.toSet()
+        // Усе до найдальшого прочитаного номера вважаємо прочитаним (у джерел бувають різні проміжні розділи)
+        val maxRead = old.chapters.filter { it.read && it.number >= 0f }.maxOfOrNull { it.number }
+        val last = old.lastChapter
+        update(target.id) { e ->
+            var lastUrl: String? = null
+            val chapters = e.chapters.map { c ->
+                val read = (numKey(c.number)?.let { it in readNums } ?: false) || nameKey(c.name) in readNames ||
+                    (maxRead != null && c.number >= 0f && c.number <= maxRead)
+                val isLast = last != null && (
+                    (last.number >= 0f && numKey(c.number) == numKey(last.number)) ||
+                        (last.number < 0f && nameKey(c.name) == nameKey(last.name))
+                    )
+                if (isLast && lastUrl == null) lastUrl = c.url
+                c.copy(
+                    read = read,
+                    lastPage = if (isLast && !last!!.read) last.lastPage else c.lastPage,
+                    pages = if (isLast) last!!.pages else c.pages,
+                )
+            }
+            e.copy(
+                chapters = chapters,
+                favorite = old.favorite || e.favorite,
+                added = if (old.added > 0) old.added else e.added,
+                lastRead = maxOf(old.lastRead, e.lastRead),
+                lastChapterUrl = lastUrl ?: e.lastChapterUrl,
+                mode = old.mode ?: e.mode,
+            )
+        }
+        if (!keepOld && old.id != target.id) setFavorite(old.id, false)
+        save(_entries.value)
+        return target.id
+    }
+
     fun remove(id: String) {
         _entries.value -= id
     }

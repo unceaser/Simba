@@ -232,9 +232,19 @@ fun BarChart(
                         ),
                     )
                 }
+                // Підписи під стовпцями не мають злипатися (довгі назви місяців у деяких мовах):
+                // спершу трохи зменшуємо шрифт, а якщо й цього мало — показуємо кожен другий
+                val room = slot - 3.dp.toPx()
+                val widest = bars.maxOfOrNull { if (it.label.isEmpty()) 0 else tm.measure(it.label, labelStyle).size.width } ?: 0
+                // Графіки з рідкими підписами (години 00/06/12/18) не чіпаємо — там і так просторо
+                val dense = bars.none { it.label.isEmpty() }
+                val fit = if (dense && widest > 0) (room / widest).coerceAtMost(1f) else 1f
+                val step = if (fit >= 0.78f) 1 else 2
+                val style = if (step == 1 && fit < 1f) labelStyle.copy(fontSize = labelStyle.fontSize * fit) else labelStyle
                 bars.forEachIndexed { i, b ->
-                    if (b.label.isEmpty()) return@forEachIndexed
-                    val lab = tm.measure(b.label, labelStyle)
+                    // Через один, але так, щоб останній (поточний) стовпчик завжди мав підпис
+                    if (b.label.isEmpty() || (bars.lastIndex - i) % step != 0) return@forEachIndexed
+                    val lab = tm.measure(b.label, style)
                     val cx = left + slot * i + slot / 2f
                     drawText(lab, topLeft = Offset(cx - lab.size.width / 2f, base + 6.dp.toPx()))
                 }

@@ -34,9 +34,19 @@ class RubberOverscrollFactory : OverscrollFactory {
     override fun hashCode() = 1
 }
 
-private class RubberOverscroll : OverscrollEffect {
+/** Фабрика, що віддає один і той самий ефект — щоб екран міг читати, наскільки натягнуто край. */
+class SingleOverscrollFactory(private val effect: RubberOverscroll) : OverscrollFactory {
+    override fun createOverscrollEffect(): OverscrollEffect = effect
+    override fun equals(other: Any?) = other is SingleOverscrollFactory && other.effect === effect
+    override fun hashCode() = effect.hashCode()
+}
+
+class RubberOverscroll : OverscrollEffect {
     /** Поточний зсув вмісту в пікселях (x і y). */
     private val offset = Animatable(Offset.Zero, Offset.VectorConverter)
+
+    /** Наскільки вміст натягнуто вниз від верхнього краю (px). Читати лише в layout/draw — значення змінюється щокадру. */
+    val pullDown: Float get() = offset.value.y.coerceAtLeast(0f)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var viewport = 1000f
 
