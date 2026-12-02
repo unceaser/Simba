@@ -79,11 +79,13 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
-fun StatsScreen(onBack: () -> Unit) {
-    val sessions by Graph.sessions.sessions.collectAsState()
+/** @param manga статистика манги (свій журнал сесій) замість книжкової */
+fun StatsScreen(onBack: () -> Unit, manga: Boolean = false) {
+    val repo = if (manga) Graph.mangaSessions else Graph.sessions
+    val sessions by repo.sessions.collectAsState()
     var loaded by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) { Graph.sessions.ensureLoaded() }
+        withContext(Dispatchers.IO) { repo.ensureLoaded() }
         loaded = true
     }
     var period by rememberSaveable { mutableStateOf(StatsPeriod.WEEK) }
@@ -93,14 +95,14 @@ fun StatsScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.stats_title)) },
+                title = { Text(stringResource(if (manga) R.string.m_stats_title else R.string.stats_title)) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
         if (loaded && sessions.isEmpty()) {
-            EmptyStats(Modifier.padding(padding))
+            EmptyStats(Modifier.padding(padding), manga)
             return@Scaffold
         }
         val today = remember { LocalDate.now() }
@@ -171,7 +173,7 @@ fun StatsScreen(onBack: () -> Unit) {
             }
             if (data.books.isNotEmpty()) {
                 item(key = "books") {
-                    ChartCard(title = stringResource(R.string.stats_books), subtitle = stringResource(R.string.stats_books_time, per)) {
+                    ChartCard(title = stringResource(if (manga) R.string.m_stats_titles else R.string.stats_books), subtitle = stringResource(R.string.stats_books_time, per)) {
                         BookBars(data.books, palette)
                     }
                 }
@@ -204,10 +206,10 @@ private fun HeroCard(d: StatsData) {
     Surface(
         shape = RoundedCornerShape(26.dp),
         color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(26.dp)),
+        modifier = Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(26.dp)),
     ) {
         Box(Modifier.background(Brush.linearGradient(listOf(Color(0xFFC62835), Color(0xFF8B1520), Color(0xFF4A0A10))))) {
-            CatLogo(Modifier.size(170.dp).align(Alignment.CenterEnd).offset(x = 50.dp).alpha(0.12f))
+            CatLogo(Modifier.size(170.dp).align(Alignment.CenterEnd).offset(x = 50.dp), alpha = 0.12f)
             Column(Modifier.padding(20.dp)) {
                 Text(
                     stringResource(R.string.stats_reading_time, d.periodTitle).uppercase(L.locale),
@@ -329,7 +331,7 @@ private fun SessionRow(s: ReadingSession) {
 }
 
 @Composable
-private fun EmptyStats(modifier: Modifier) {
+private fun EmptyStats(modifier: Modifier, manga: Boolean = false) {
     Column(
         modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -340,7 +342,7 @@ private fun EmptyStats(modifier: Modifier) {
         Text(stringResource(R.string.stats_empty_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
-            stringResource(R.string.stats_empty_text),
+            stringResource(if (manga) R.string.m_stats_empty_text else R.string.stats_empty_text),
             style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

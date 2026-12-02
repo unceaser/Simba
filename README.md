@@ -1,74 +1,127 @@
-# Simba 🐱📖
+<div align="center">
 
-Сучасна, легка і стильна читалка книг та документів для Android.
-Інтерфейс — Jetpack Compose (Material 3) у червоних тонах, логотип — мордочка котика.
+<img src="docs/images/logo.png" width="128" alt="Simba logo" />
 
-**Developers: Y. Pylypchuk & Derves** · версія 1.3
+# Simba
 
-## Можливості
+**A cozy reader for books, documents and manga on Android**
 
-- **Формати:** EPUB, FB2, FB2.ZIP, MOBI / AZW / PRC, PDF, DOCX, ODT, RTF, TXT, HTML, CBZ (комікси).
-- **Бібліотека:** обкладинки (або згенеровані стильні обкладинки), фільтри (Усі / Читаю / Нові / Прочитані),
-  сортування, плитка або список. Огляд над книгами (картка «Продовжити читання», статистика й цитати, збірки)
-  видно в будь-якому фільтрі; кожен блок вимикається в Налаштуваннях → «Головний екран», а все разом —
-  пунктом «Сховати огляд» у меню сортування.
-- **Пошук:** розгортається з лупи в поле-«пігулку» з пружною анімацією, клавіатура відкривається сама,
-  праворуч — лічильник знайдених книг.
-- **Кнопка «Додати книги»:** «+» обертається в «×», фон розмивається, а над кнопкою виринають картки
-  «Вибрати файли» та «Додати папку».
-- **Імпорт:** окремі файли (кілька одразу) або **ціла папка разом із підпапками** — непідтримувані
-  файли пропускаються, книги, що вже є в бібліотеці, не дублюються. Після імпорту папки можна одним
-  дотиком зробити з неї збірку.
-- **Збірки (readlists):** власні добірки книг, як плейлисти в музиці. Порядок і книг, і самих збірок
-  змінюється перетягуванням за ≡, є швидке сортування (за назвою, автором, прогресом, датою).
-  Книгу можна додати до збірки з її меню в бібліотеці.
-- **Читання:** точне розбиття на сторінки (StaticLayout), переноси слів за правилами мови книги,
-  вирівнювання по ширині, жирний/курсив, епіграфи, вірші, зображення.
-  Книга відкривається **рівно там, де її закрили** — піксель у піксель, у будь-якому форматі.
-- **Цитати:** виділення тексту (з автогортанням між сторінками), збереження цитат, перехід до цитати
-  й кнопка «Повернутися на с. N», яка сама стає над панеллю меню або внизу екрана, коли меню сховане.
-  Повернення працює і після переходу повзунком (дотиком чи плавним перетягуванням), змістом, пошуком.
-- **Статистика:** кожна сесія читання (дата, час, тривалість, сторінки) записується; графіки
-  за тиждень / місяць / рік, години доби, календар читання, книги, дні поспіль.
-- **Таймер сну:** якщо не торкатися екрана заданий час — екран плавно гасне, потім телефон блокується.
-- **Гортання як у паперовій книзі:** сторінка загинається за пальцем (циліндрична модель загину,
-  напівпрозорий зворот із дзеркальним текстом, м'які тіні), кут нахилу повторює рух пальця; дотик до краю
-  чи кнопка гучності перегортає сторінку з анімацією. Стилі: «Книга», «Зсув», «Поверх», «Згасання»,
-  «Миттєво» та три швидкості (вигляд → «Інше»). На Redmi Note 8 Pro — 0 пропущених кадрів.
-- **Суцільна прокрутка:** сторінки склеєні без полів і порожнечі — текст тече безперервно, між абзацами
-  на межі сторінок зберігається звичайний проміжок, між розділами — ледь помітний розділювач.
-- **Шрифти:** Literata, Bookerly, Noto Serif, Roboto та інші системні + власні TTF/OTF; розмір,
-  інтервали, відступи, поля, 10 кольорових тем + власна, яскравість, режими гортання.
-- **Темна тема:** палітри, натхненні відтінками Pantone — «Каберне» (Living Coral і Viva Magenta на винному
-  тлі), «Мока» (Mocha Mousse), «Графіт» (Black Beauty) і чорна **AMOLED**.
-- **PDF і комікси:** посторінковий режим або **вертикальне прокручування** однією стрічкою
-  (перемикач ⇅ у верхній панелі), масштаб жестом і подвійним дотиком, нічний режим. Сторінка,
-  масштаб і зсув відновлюються точно.
-- **Мови інтерфейсу:** English, Українська, Deutsch, Español, Italiano, Français
-  (Налаштування → Мова; за замовчуванням — мова системи).
-- **Легкість:** єдина стороння бібліотека — jsoup; без інтернету, реклами та зайвих дозволів.
+Books open in Simba's own typographic reader. Manga and manhwa come from the same extension
+repositories that [Mihon](https://github.com/mihonapp/mihon) uses.
 
-## Збірка
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
+![Version](https://img.shields.io/badge/version-1.4.0-B3202F)
 
-1. Відкрийте теку `D:\Projects\Simba` в Android Studio (Ladybug або новіша).
-2. Дочекайтеся синхронізації Gradle (Android Studio сама завантажить Gradle і SDK 35).
-3. Запустіть ▶ на телефоні або емуляторі (Android 8.0+).
+**English** · [Українська](README.uk.md)
 
-Release-APK: `Build → Build Bundle(s) / APK(s) → Build APK(s)` або `gradlew assembleRelease`.
+[**Download the latest APK**](../../releases/latest)
 
-Після встановлення APK через `adb` застосунок можна одразу скомпілювати заздалегідь (швидший запуск
-і плавніша анімація з першої хвилини; на Redmi Note 8 Pro холодний старт 650 → 490 мс):
+</div>
 
+---
+
+## ✨ Highlights
+
+- 📚 **Two shelves, one library.** Books and manga live on separate shelves with their own filters, statistics and "Continue reading" card.
+- 🎧 **Browse like a music app.** Group your shelf by authors, genres, series and formats; for manga, also by sources and status.
+- 📖 **A real book feel.** Pages curl under your finger like paper, or you can use slide, cover, fade, instant or continuous scroll.
+- 🗂️ **Manga from extension repositories.** Add a repo such as [keiyoushi/extensions](https://github.com/keiyoushi/extensions), install sources and read online or offline.
+- 🔁 **Move over from Mihon.** Import a `.tachibk` backup with your library, read chapters, last pages, history and repositories.
+- 📊 **Reading statistics** for books and manga separately: weekly, monthly and yearly charts, hours of the day, a reading calendar and streaks.
+- 🐱 **Three living cats** that blink, twitch their ears and meow when you tap them.
+
+## 📖 Books
+
+| | |
+|---|---|
+| **Formats** | EPUB, FB2, FB2.ZIP, MOBI / AZW / PRC, PDF, DOCX, ODT, RTF, TXT, HTML, CBZ |
+| **Import** | Pick files, or add a whole folder with its subfolders. Duplicates are skipped. |
+| **Typography** | Precise pagination, language-aware hyphenation, justified text, epigraphs, poems and images |
+| **Fonts** | Literata, Noto Serif, Roboto and other system fonts, plus your own TTF/OTF |
+| **Page turns** | Book curl (follows your finger), slide, cover, fade, instant, or continuous scroll; volume keys |
+| **Position** | Every book reopens exactly where you left it, down to the pixel |
+| **Quotes** | Select text across pages, save quotes and jump back to the page you came from |
+| **Reading lists** | Your own collections, like playlists. Reorder them by drag and drop |
+| **Genres & series** | Read from EPUB/FB2 metadata, or set them yourself from the book menu |
+| **Sleep timer** | The screen fades and the phone locks when you stop touching it |
+| **PDF & comics** | Paged or vertical scrolling, pinch zoom, night mode |
+
+## 🗂️ Manga & manhwa
+
+Simba includes part of the **Mihon** engine: the source API, the networking layer
+(OkHttp, Cloudflare handling via WebView, rate limiting) and the extension loader. This means
+**the same extensions work in Simba as in Mihon.**
+
+1. Library → **+** → **Find manga & manhwa** → **Extensions** → **Repositories**.
+2. Paste a repository link, for example `https://github.com/keiyoushi/extensions`.
+   You can also tap the ready-made *keiyoushi/extensions* chip.
+3. Install extensions for the sites you like. An extension is accepted only if its signature
+   matches the repository's key. Anything else needs your explicit trust.
+4. Browse **Popular** / **Latest**, search with source filters, search all sources at once,
+   or open the site in a WebView to pass a check.
+
+**Reader modes:** webtoon (continuous strip), right-to-left, left-to-right and vertical pages.
+It supports pinch and double-tap zoom, volume keys and a smooth move to the next chapter.
+
+**Extension settings:** sources that have settings (mirror/domain, language, quality and so on)
+show a ⚙ button, just like in Mihon.
+
+**Downloads:** save chapters for offline reading. Downloads continue while the app is open.
+
+**Import from Mihon:** Settings → *My data* → **Import from Mihon**, then pick a `.tachibk` file.
+Simba brings over your library, read marks and last pages, reading history (it goes into manga
+statistics), the reader mode of each title and your extension repositories. Afterwards it offers to
+install the missing extensions in one tap. Importing again never overwrites your progress.
+
+> **Note.** Some ROMs block network access for newly installed apps. If the catalog doesn't load, open
+> *Settings → Apps → Simba → Mobile data & Wi-Fi* and allow network access.
+
+## 🌍 Languages
+
+English · Українська · Deutsch · Español · Italiano · Français. The app follows your system language by
+default; you can change it in Settings.
+
+## 📥 Installation
+
+1. Download `Simba-x.y.z.apk` from [**Releases**](../../releases/latest).
+2. Open the file on your phone and allow installing from this source if asked.
+
+Requires **Android 8.0** or newer.
+
+## 🛠️ Building from source
+
+```bash
+git clone <this repository>
+cd Simba
+./gradlew assembleRelease   # Windows: gradlew.bat assembleRelease
 ```
-adb shell cmd package compile -m speed -f com.pylypchuk.simba
-```
 
-## Шрифти та ліцензії
+- JDK 17+ (Android Studio's bundled JDK works), Android SDK 35.
+- The release build is signed with the debug key so you can install it right away.
+  Use your own key before publishing to a store.
+- Optional: after installing via `adb`, precompile the app for a faster start:
+  `adb shell cmd package compile -m speed -f com.pylypchuk.simba`
+- Optional font: Bookerly is not included (it belongs to Amazon). If you have the right to use it, put
+  `bookerly_regular/bold/italic/bold_italic.ttf` into `app/src/main/assets/fonts/` and it will
+  appear in the font list.
 
-- **Literata** — Google Fonts, SIL Open Font License 1.1 (`app/src/main/assets/licenses/Literata-OFL.txt`).
-- **Bookerly** — власність Amazon. Підходить для особистого користування; перед публікацією застосунку
-  (Google Play тощо) його потрібно прибрати з `app/src/main/assets/fonts/` або отримати ліцензію.
+**Tech:** Kotlin, Jetpack Compose (Material 3), Coroutines, OkHttp, jsoup, kotlinx.serialization.
+Manga extensions are loaded at runtime with a child-first class loader, as in Mihon.
 
-## Обмеження
+## 🐱 Developers
 
-DRM-захищені книги, DjVu, CBR та AZW3/MOBI зі стисненням HUFF/CDIC не підтримуються.
+<p align="center"><img src="docs/images/cats.png" width="460" alt="Simba, Y. Pylypchuk and Derves" /></p>
+
+<p align="center"><b>Y. Pylypchuk</b> &amp; <b>Derves</b></p>
+
+## ⚖️ Credits & licenses
+
+- **[Mihon](https://github.com/mihonapp/mihon)** / Tachiyomi: Apache License 2.0. Code in the
+  `eu.kanade.tachiyomi.*` and `tachiyomi.core.*` packages is adapted from Mihon. The full notice is in
+  [`app/src/main/assets/licenses/Mihon-NOTICE.txt`](app/src/main/assets/licenses/Mihon-NOTICE.txt).
+- **Literata**: SIL Open Font License 1.1
+  ([`Literata-OFL.txt`](app/src/main/assets/licenses/Literata-OFL.txt)).
+- Simba is not affiliated with Mihon, Tachiyomi or keiyoushi. Simba does not host any content:
+  extensions and the sites they load belong to their respective authors.

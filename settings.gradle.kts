@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // QuickJS (JavaScript для деяких джерел манги)
+        maven(url = "https://www.jitpack.io")
     }
 }
 

@@ -13,8 +13,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
@@ -240,7 +245,10 @@ private fun ReaderScreenBody(bookId: String, jumpTo: Position?, onBack: () -> Un
             }
         }
     }
-    val selectionActions = SelectionActions(
+    // Один і той самий об'єкт на весь час: інакше кожне перескладання читалки (гортання сторінки)
+    // змушувало б перескладатися й сторінки під ним
+    val selectionActions = remember(controller) {
+      SelectionActions(
         onChange = { selection = it },
         onQuote = {
             selection?.let { r ->
@@ -265,7 +273,8 @@ private fun ReaderScreenBody(bookId: String, jumpTo: Position?, onBack: () -> Un
             Toast.makeText(ctx, L.s(R.string.quote_deleted), Toast.LENGTH_SHORT).show()
             clearSelection()
         },
-    )
+      )
+    }
 
     Box(Modifier.fillMaxSize().background(bg)) {
         val book = controller.book
@@ -345,16 +354,19 @@ private fun ReaderScreenBody(bookId: String, jumpTo: Position?, onBack: () -> Un
         // кнопка плавно піднімається над нижньою панеллю
         val density = LocalDensity.current
         val navInset = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
-        val chipBottom by animateDpAsState(
+        // Анімоване значення читається лише при розміщенні (offset { }), тож поки меню
+        // виїжджає, увесь екран читалки не перескладається на кожному кадрі
+        val chipBottom = animateDpAsState(
             if (menuVisible && bottomBarPx > 0) with(density) { bottomBarPx.toDp() } + 12.dp
             else navInset + if (settings.showStatus) 32.dp else 12.dp,
+            animationSpec = tween(260, easing = FastOutSlowInEasing),
             label = "returnChip",
         )
         AnimatedVisibility(
             visible = returnPage != null && selection == null,
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = chipBottom),
+            modifier = Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, -chipBottom.value.roundToPx()) },
         ) {
             ReturnChip(
                 page = (returnPage ?: 0) + 1,
@@ -563,8 +575,10 @@ private fun PagesHost(
     val scrollEnabled = selection == null
 
     val slot: @Composable (Int, Modifier) -> Unit = { i, mod ->
+        // Власний шар (RenderNode) на сторінку: під час перегортання сторінка лише зсувається,
+        // а текст не перемальовується наново на кожному кадрі
         Box(
-            mod.pointerInput(Unit) {
+            mod.graphicsLayer().pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { o -> tap(o.x / size.width) },
                     onLongPress = { o -> longPress(i, o.x - mh, o.y - mv) },
@@ -664,6 +678,7 @@ private fun PagesHost(
                         val gap = gaps[i]
                         Box(
                             Modifier.fillMaxWidth().height(with(density) { itemH(i).toDp() })
+                                .graphicsLayer()
                                 .pointerInput(i, gap) {
                                     detectTapGestures(
                                         onTap = { o -> tap(o.x / size.width) },

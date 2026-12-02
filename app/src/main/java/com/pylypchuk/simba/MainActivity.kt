@@ -11,12 +11,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,19 +40,36 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.IntOffset
 import com.pylypchuk.simba.data.BookEntry
 import com.pylypchuk.simba.data.Position
 import com.pylypchuk.simba.reader.PagedReaderScreen
 import com.pylypchuk.simba.reader.ReaderScreen
 import com.pylypchuk.simba.ui.ImportProgress
+import com.pylypchuk.simba.ui.GroupBy
+import com.pylypchuk.simba.ui.LibraryGroupScreen
 import com.pylypchuk.simba.ui.LibraryScreen
 import com.pylypchuk.simba.ui.QuotesScreen
 import com.pylypchuk.simba.ui.ReadListScreen
 import com.pylypchuk.simba.ui.ReadListsScreen
 import com.pylypchuk.simba.ui.SettingsScreen
 import com.pylypchuk.simba.ui.StatsScreen
+import com.pylypchuk.simba.ui.manga.MangaBrowseScreen
+import com.pylypchuk.simba.ui.manga.MangaDetailsScreen
+import com.pylypchuk.simba.ui.manga.MangaGlobalSearchScreen
+import com.pylypchuk.simba.ui.manga.MangaReaderScreen
+import com.pylypchuk.simba.ui.manga.MangaSourceScreen
+import com.pylypchuk.simba.ui.manga.MangaWebViewScreen
+import com.pylypchuk.simba.ui.manga.SourceSettingsScreen
 import com.pylypchuk.simba.ui.theme.SimbaTheme
 import kotlinx.coroutines.launch
+
+/** Тривалість переходу між екранами та невелика затримка старту (≈2 кадри — на складання нового екрана). */
+private const val NAV_MS = 320
+private const val NAV_DELAY = 34
+/** Різкий старт і довге м'яке гальмування (Material "emphasized decelerate"). */
+private val NavEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
 sealed interface Screen {
     data object Library : Screen
@@ -62,7 +81,22 @@ sealed interface Screen {
 
     /** @param jumpTo відкрити книгу одразу в цьому місці (наприклад, на цитаті) */
     data class Reader(val id: String, val jumpTo: Position? = null) : Screen
+
+    // ---- Манга й манхва (розширення Mihon) ----
+    data class MangaBrowse(val tab: Int = 0) : Screen
+    data class MangaSource(val sourceId: Long, val latest: Boolean = false, val query: String? = null) : Screen
+    data class MangaSearch(val query: String) : Screen
+    data class MangaDetails(val id: String) : Screen
+    data class MangaReader(val id: String, val chapterUrl: String) : Screen
+    data class MangaWeb(val url: String, val sourceId: Long) : Screen
+    data class MangaSourceSettings(val sourceId: Long) : Screen
+    data object MangaStats : Screen
+    /** Автор, жанр, серія… — сторінка групи на полиці книг або манги. */
+    data class LibraryGroup(val manga: Boolean, val by: String, val key: String) : Screen
 }
+
+/** Роздільник полів у збереженому стеку: у посиланнях і запитах може трапитися будь-що, крім нього. */
+private const val SEP = '\u001F'
 
 /** Стек екранів переживає перезапуск активності (наприклад, після зміни мови). */
 private val StackSaver = Saver<MutableList<Screen>, ArrayList<String>>(
@@ -76,11 +110,37 @@ private val StackSaver = Saver<MutableList<Screen>, ArrayList<String>>(
                 Screen.ReadLists -> "RL"
                 is Screen.ReadList -> "R1|${s.id}"
                 is Screen.Reader -> "B|${s.id}" + (s.jumpTo?.let { "|${it.chapter}|${it.block}|${it.offset}" } ?: "")
+                is Screen.MangaBrowse -> "MB$SEP${s.tab}"
+                is Screen.MangaSource -> "MS$SEP${s.sourceId}$SEP${s.latest}$SEP${s.query ?: ""}$SEP${s.query != null}"
+                is Screen.MangaSearch -> "MQ$SEP${s.query}"
+                is Screen.MangaDetails -> "MD$SEP${s.id}"
+                is Screen.MangaReader -> "MR$SEP${s.id}$SEP${s.chapterUrl}"
+                is Screen.MangaWeb -> "MW$SEP${s.url}$SEP${s.sourceId}"
+                is Screen.MangaSourceSettings -> "MP$SEP${s.sourceId}"
+                Screen.MangaStats -> "MT$SEP"
+                is Screen.LibraryGroup -> "MG$SEP${s.manga}$SEP${s.by}$SEP${s.key}"
             }
         })
     },
     restore = { saved ->
         saved.mapNotNull { str ->
+            if (str.startsWith("M") && SEP in str) {
+                val m = str.split(SEP)
+                return@mapNotNull runCatching {
+                    when (m[0]) {
+                        "MB" -> Screen.MangaBrowse(m[1].toInt())
+                        "MS" -> Screen.MangaSource(m[1].toLong(), m[2].toBoolean(), m[3].takeIf { m[4].toBoolean() })
+                        "MQ" -> Screen.MangaSearch(m[1])
+                        "MD" -> Screen.MangaDetails(m[1])
+                        "MR" -> Screen.MangaReader(m[1], m[2])
+                        "MW" -> Screen.MangaWeb(m[1], m[2].toLong())
+                        "MP" -> Screen.MangaSourceSettings(m[1].toLong())
+                        "MT" -> Screen.MangaStats
+                        "MG" -> Screen.LibraryGroup(m[1].toBoolean(), m[2], m[3])
+                        else -> null
+                    }
+                }.getOrNull()
+            }
             val p = str.split('|')
             when (p[0]) {
                 "L" -> Screen.Library
@@ -117,9 +177,19 @@ class MainActivity : ComponentActivity() {
         setContent {
             val app by Graph.settings.app.collectAsState()
             SimbaTheme(app.themeMode, app.darkStyle) {
-                SimbaRoot(incoming.value) { incoming.value = null }
+                // Край прокрутки — "гумкою": вміст зсувається й пружно повертається, а не розтягується
+                // (системне розтягування Android 12+ спотворювало обкладинки)
+                val rubber = remember { com.pylypchuk.simba.ui.components.RubberOverscrollFactory() }
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.foundation.LocalOverscrollFactory provides rubber,
+                ) {
+                    SimbaRoot(incoming.value) { incoming.value = null }
+                }
             }
         }
+        // Фон вікна потрібен лише до першого кадру: далі екрани непрозорі й самі себе зафарбовують.
+        // Без нього GPU не заливає зайвий раз увесь екран на кожному кадрі.
+        window.decorView.post { window.setBackgroundDrawable(null) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -178,10 +248,18 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
     var progress by remember { mutableStateOf<ImportProgress?>(null) }
     val scope = rememberCoroutineScope()
     val holder = rememberSaveableStateHolder()
+    // Напрямок переходу: +1 — новий екран заїжджає справа, -1 — верхній від'їжджає вправо
+    var navDir by remember { mutableIntStateOf(1) }
+
+    fun push(s: Screen) {
+        navDir = 1
+        stack.add(s)
+    }
 
     /** Закриває верхній екран і забуває його стан (прокрутку тощо), щоб наступне відкриття було «з нуля». */
     fun pop() {
         if (stack.size <= 1) return
+        navDir = -1
         val closed = stack.removeAt(stack.lastIndex)
         if (closed !in stack) holder.removeState(closed.toString())
     }
@@ -204,7 +282,7 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
             progress = null
             val opened = last
             when {
-                openAfter && opened != null -> stack.add(Screen.Reader(opened.id))
+                openAfter && opened != null -> push(Screen.Reader(opened.id))
                 errors.isNotEmpty() && added == 0 -> snackbar.showSnackbar(L.s(R.string.import_failed, errors.first()))
                 opened != null && uris.size == 1 -> snackbar.showSnackbar(L.s(R.string.import_added_one, opened.title))
                 added > 0 -> snackbar.showSnackbar(L.p(R.plurals.import_added_many, added))
@@ -234,7 +312,7 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
                     )
                     if (res == SnackbarResult.ActionPerformed) {
                         val list = Graph.readlists.create(r.folderName.ifBlank { L.s(R.string.readlist_new) }, r.books.map { it.id })
-                        stack.add(Screen.ReadList(list.id))
+                        push(Screen.ReadList(list.id))
                     }
                 }
             }
@@ -255,47 +333,94 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
     // Compose знімає його посеред анімації панелей і "застрягає" зі старими відступами.
     WindowInsets.systemBars
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    // Бібліотека — корінь: вона завжди "жива" під іншими екранами (не перескладається при
+    // поверненні), але не малюється й не ловить дотики, поки її повністю закрито.
+    val atRoot = stack.size == 1
+    val rootTransition = updateTransition(atRoot, label = "root")
+    val libShift = rootTransition.animateFloat(
+        transitionSpec = { tween(NAV_MS, delayMillis = if (targetState) 0 else NAV_DELAY, easing = NavEasing) },
+        label = "libShift",
+    ) { root -> if (root) 0f else -0.25f }
+    val libVisible = atRoot || rootTransition.isRunning
+
+    // Без власного фону: кожен екран непрозорий сам, а зайвий шар під ним лише навантажує GPU
+    Box(Modifier.fillMaxSize()) {
+        holder.SaveableStateProvider(Screen.Library.toString()) {
+            Box(
+                Modifier.fillMaxSize().layout { measurable, constraints ->
+                    val p = measurable.measure(constraints)
+                    layout(p.width, p.height) {
+                        // Зсув читається лише тут, при розміщенні, — без перескладання
+                        if (libVisible) p.placeWithLayer(0, 0) { translationX = libShift.value * p.width }
+                    }
+                },
+            ) {
+                LibraryScreen(
+                    importProgress = progress,
+                    snackbar = snackbar,
+                    active = atRoot,
+                    onImportFiles = { importBooks(it, openAfter = false) },
+                    onImportFolder = { importFolder(it) },
+                    onOpen = { push(Screen.Reader(it.id)) },
+                    onSettings = { push(Screen.Settings) },
+                    onStats = { push(Screen.Stats) },
+                    onQuotes = { push(Screen.Quotes) },
+                    onReadLists = { push(Screen.ReadLists) },
+                    onOpenList = { push(Screen.ReadList(it)) },
+                    onManga = { push(Screen.MangaBrowse()) },
+                    onOpenManga = { push(Screen.MangaDetails(it)) },
+                    onMangaStats = { push(Screen.MangaStats) },
+                    onOpenGroup = { manga, by, key -> push(Screen.LibraryGroup(manga, by.name, key)) },
+                )
+            }
+        }
         AnimatedContent(
-            targetState = stack.last(),
+            targetState = stack.drop(1).lastOrNull(),
             transitionSpec = {
-                (fadeIn(tween(240)) + scaleIn(tween(240), initialScale = 0.98f)) togetherWith fadeOut(tween(160))
+                // "Push" як у книжкових застосунках: новий екран заїжджає справа поверх старого,
+                // а старий трохи відсувається вліво (паралакс). Лише зсув — без прозорості й масштабу,
+                // тож GPU не перемальовує екрани в проміжні шари. Якщо новий екран ще треба скласти,
+                // рух стартує трохи пізніше — щоб важкий перший кадр не "з'їв" початок анімації.
+                val dir = navDir
+                val delay = if (targetState == null) 0 else NAV_DELAY
+                val spec = tween<IntOffset>(NAV_MS, delayMillis = delay, easing = NavEasing)
+                if (dir >= 0) {
+                    (slideInHorizontally(spec) { it } togetherWith slideOutHorizontally(spec) { -it / 4 })
+                        .apply { targetContentZIndex = 1f }
+                } else {
+                    (slideInHorizontally(spec) { -it / 4 } togetherWith slideOutHorizontally(spec) { it })
+                        .apply { targetContentZIndex = -1f }
+                }
             },
             label = "nav",
         ) { screen ->
+            if (screen == null) {
+                // Над бібліотекою нічого немає: прозора порожнеча без обробки дотиків
+                Box(Modifier.fillMaxSize())
+                return@AnimatedContent
+            }
             holder.SaveableStateProvider(screen.toString()) {
                 val back: () -> Unit = { pop() }
                 when (screen) {
-                    Screen.Library -> LibraryScreen(
-                        importProgress = progress,
-                        snackbar = snackbar,
-                        onImportFiles = { importBooks(it, openAfter = false) },
-                        onImportFolder = { importFolder(it) },
-                        onOpen = { stack.add(Screen.Reader(it.id)) },
-                        onSettings = { stack.add(Screen.Settings) },
-                        onStats = { stack.add(Screen.Stats) },
-                        onQuotes = { stack.add(Screen.Quotes) },
-                        onReadLists = { stack.add(Screen.ReadLists) },
-                        onOpenList = { stack.add(Screen.ReadList(it)) },
-                    )
+                    Screen.Library -> Unit
 
                     Screen.Settings -> SettingsScreen(
                         onBack = back,
-                        onStats = { stack.add(Screen.Stats) },
-                        onQuotes = { stack.add(Screen.Quotes) },
-                        onReadLists = { stack.add(Screen.ReadLists) },
+                        onStats = { push(Screen.Stats) },
+                        onQuotes = { push(Screen.Quotes) },
+                        onReadLists = { push(Screen.ReadLists) },
                     )
 
                     Screen.Quotes -> QuotesScreen(
                         onBack = back,
-                        onOpenQuote = { bookId, pos -> stack.add(Screen.Reader(bookId, pos)) },
+                        onOpenQuote = { bookId, pos -> push(Screen.Reader(bookId, pos)) },
                     )
 
                     Screen.Stats -> StatsScreen(onBack = back)
 
-                    Screen.ReadLists -> ReadListsScreen(onBack = back, onOpenList = { stack.add(Screen.ReadList(it)) })
+                    Screen.ReadLists -> ReadListsScreen(onBack = back, onOpenList = { push(Screen.ReadList(it)) })
 
-                    is Screen.ReadList -> ReadListScreen(screen.id, onBack = back, onOpenBook = { stack.add(Screen.Reader(it.id)) })
+                    is Screen.ReadList -> ReadListScreen(screen.id, onBack = back, onOpenBook = { push(Screen.Reader(it.id)) })
 
                     is Screen.Reader -> {
                         val entry = remember(screen.id) { Graph.library.get(screen.id) }
@@ -305,6 +430,55 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
                             ReaderScreen(screen.id, screen.jumpTo, onBack = back)
                         }
                     }
+
+                    is Screen.MangaBrowse -> MangaBrowseScreen(
+                        onBack = back,
+                        onOpenSource = { id, latest -> push(Screen.MangaSource(id, latest)) },
+                        onSourceSettings = { push(Screen.MangaSourceSettings(it)) },
+                        onGlobalSearch = { push(Screen.MangaSearch(it)) },
+                        startTab = screen.tab,
+                    )
+
+                    is Screen.MangaSource -> MangaSourceScreen(
+                        sourceId = screen.sourceId,
+                        startLatest = screen.latest,
+                        initialQuery = screen.query,
+                        onBack = back,
+                        onOpenManga = { push(Screen.MangaDetails(it)) },
+                        onWebView = { url, id -> push(Screen.MangaWeb(url, id)) },
+                        onSettings = { push(Screen.MangaSourceSettings(it)) },
+                    )
+
+                    is Screen.MangaSearch -> MangaGlobalSearchScreen(
+                        query = screen.query,
+                        onBack = back,
+                        onOpenManga = { push(Screen.MangaDetails(it)) },
+                        onOpenSource = { id, q -> push(Screen.MangaSource(id, query = q)) },
+                    )
+
+                    is Screen.MangaDetails -> MangaDetailsScreen(
+                        mangaId = screen.id,
+                        onBack = back,
+                        onRead = { id, ch -> push(Screen.MangaReader(id, ch)) },
+                        onWebView = { url, id -> push(Screen.MangaWeb(url, id)) },
+                    )
+
+                    is Screen.MangaReader -> MangaReaderScreen(screen.id, screen.chapterUrl, onBack = back)
+
+                    is Screen.MangaWeb -> MangaWebViewScreen(screen.url, screen.sourceId, onBack = back)
+
+                    is Screen.MangaSourceSettings -> SourceSettingsScreen(screen.sourceId, onBack = back)
+
+                    Screen.MangaStats -> StatsScreen(onBack = back, manga = true)
+
+                    is Screen.LibraryGroup -> LibraryGroupScreen(
+                        manga = screen.manga,
+                        by = runCatching { GroupBy.valueOf(screen.by) }.getOrDefault(GroupBy.AUTHORS),
+                        key = screen.key,
+                        onBack = back,
+                        onOpenBook = { push(Screen.Reader(it.id)) },
+                        onOpenManga = { push(Screen.MangaDetails(it)) },
+                    )
                 }
             }
         }

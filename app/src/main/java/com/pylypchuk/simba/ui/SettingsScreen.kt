@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -114,6 +116,8 @@ fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onQuotes: () -> Unit
                 LinkRow(Icons.Filled.Insights, stringResource(R.string.stats_title), stringResource(R.string.settings_stats_sub), onStats)
                 LinkRow(Icons.Filled.CollectionsBookmark, stringResource(R.string.readlists_title), stringResource(R.string.settings_readlists_sub), onReadLists)
                 LinkRow(Icons.Filled.FormatQuote, stringResource(R.string.quotes_title), stringResource(R.string.settings_quotes_sub), onQuotes)
+                val importMihon = com.pylypchuk.simba.ui.manga.rememberMihonImport()
+                LinkRow(Icons.Filled.Restore, stringResource(R.string.bk_title), stringResource(R.string.bk_sub), importMihon)
             }
 
             SettingsCard(stringResource(R.string.settings_language)) {
@@ -286,12 +290,12 @@ private fun AboutHero() {
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth().shadow(12.dp, RoundedCornerShape(28.dp)),
+        modifier = Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(28.dp)),
     ) {
         Box(
             Modifier.background(Brush.linearGradient(listOf(Color(0xFFD32F3A), Color(0xFF8B1520), Color(0xFF3D0710)))),
         ) {
-            CatLogo(Modifier.size(220.dp).align(Alignment.BottomEnd).offset(x = 70.dp, y = 60.dp).alpha(0.10f))
+            CatLogo(Modifier.size(220.dp).align(Alignment.BottomEnd).offset(x = 70.dp, y = 60.dp), alpha = 0.10f)
             Column(
                 Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -313,7 +317,9 @@ private fun AboutHero() {
                     color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.titleSmall,
                     letterSpacing = 0.6.sp, fontWeight = FontWeight.SemiBold,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Spacer(Modifier.height(4.dp))
+                // Колонки однакової ширини: котики й підписи симетричні відносно центру картки
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     DeveloperCat(
                         look = CatLooks.Ragdoll, name = "Y. Pylypchuk",
                         description = stringResource(R.string.cat_ragdoll_description),
@@ -338,13 +344,15 @@ private fun AboutHero() {
 /** Розробник — живий котик і ім'я під ним. */
 @Composable
 private fun DeveloperCat(look: CatLook, name: String, description: String, say: String, seed: Int) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(136.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         AnimatedCatBadge(74.dp, look = look, description = description, say = say, seed = seed)
+        Spacer(Modifier.height(6.dp))
         Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.16f)) {
             Text(
                 name,
                 color = Color.White, fontWeight = FontWeight.SemiBold,
                 style = MaterialTheme.typography.titleSmall,
+                textAlign = TextAlign.Center, maxLines = 1,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
             )
         }

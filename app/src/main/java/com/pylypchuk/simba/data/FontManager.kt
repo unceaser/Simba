@@ -26,9 +26,15 @@ class FontOption(val id: String, val name: String, val custom: Boolean = false, 
 class FontManager(private val ctx: Context) {
     private val dir = File(ctx.filesDir, "fonts").apply { mkdirs() }
 
-    private val builtIn: List<FontOption> = listOf(
+    /**
+     * Bookerly — власність Amazon, тому в публічному репозиторії його немає. Якщо файли шрифту
+     * покласти в assets/fonts (bookerly_*.ttf), він з'явиться у виборі сам.
+     */
+    private val hasBookerly = runCatching { ctx.assets.open("fonts/bookerly_regular.ttf").close() }.isSuccess
+
+    private val builtIn: List<FontOption> = listOfNotNull(
         FontOption("literata", "Literata") { literata() },
-        FontOption("bookerly", "Bookerly") { bookerly() },
+        if (hasBookerly) FontOption("bookerly", "Bookerly") { bookerly() } else null,
         FontOption("serif", "Noto Serif") { Typeface.SERIF },
         FontOption("sans", "Roboto") { Typeface.SANS_SERIF },
         FontOption("sans-light", "Roboto Light") { Typeface.create("sans-serif-light", Typeface.NORMAL) },

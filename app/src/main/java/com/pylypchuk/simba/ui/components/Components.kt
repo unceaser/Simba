@@ -30,7 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -50,19 +50,24 @@ import com.pylypchuk.simba.data.BookEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Мордочка котика Simba. */
+/**
+ * Мордочка котика Simba. [alpha] застосовується прямо при малюванні (а не через Modifier.alpha),
+ * тож напівпрозорий "водяний знак" не потребує окремого проміжного шару на GPU.
+ */
 @Composable
-fun CatLogo(modifier: Modifier = Modifier, pulse: Boolean = false) {
-    val s = if (pulse) {
+fun CatLogo(modifier: Modifier = Modifier, pulse: Boolean = false, alpha: Float = 1f) {
+    val painter = painterResource(R.drawable.simba_cat)
+    if (pulse) {
         val t = rememberInfiniteTransition(label = "pulse")
         val v by t.animateFloat(
             0.92f, 1.06f,
             infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
             label = "scale",
         )
-        v
-    } else 1f
-    Image(painterResource(R.drawable.ic_cat_logo), contentDescription = "Simba", modifier = modifier.scale(s))
+        Image(painter, contentDescription = "Simba", alpha = alpha, modifier = modifier.graphicsLayer { scaleX = v; scaleY = v })
+    } else {
+        Image(painter, contentDescription = "Simba", alpha = alpha, modifier = modifier)
+    }
 }
 
 /** Логотип у круглому багряному "значку". */
@@ -156,7 +161,7 @@ private fun GeneratedCover(entry: BookEntry, compact: Boolean) {
             }
             Spacer(Modifier.weight(1f))
             if (!compact) {
-                CatLogo(Modifier.size(28.dp).align(Alignment.End).alpha(0.55f))
+                CatLogo(Modifier.size(28.dp).align(Alignment.End), alpha = 0.55f)
             }
         }
     }

@@ -10,3 +10,7 @@
 .cxx/
 *.apk
 *.aab
+.kotlin/
+
+# Шрифт Bookerly — власність Amazon: не публікуємо (застосунок працює й без нього)
+app/src/main/assets/fonts/bookerly_*.ttf
