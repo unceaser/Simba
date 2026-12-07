@@ -116,6 +116,8 @@ data class MangaPrefs(
     val keepScreenOn: Boolean = true,
     /** Вебтун: розділи йдуть суцільною стрічкою, з позначкою між ними. */
     val seamless: Boolean = false,
+    /** Гортати клавішами гучності (окремо від книжкової читалки). */
+    val volumeKeys: Boolean = true,
 )
 
 /**

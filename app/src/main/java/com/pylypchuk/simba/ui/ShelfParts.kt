@@ -66,9 +66,10 @@ import kotlin.math.roundToInt
 
 /**
  * Перемикач полиць "Книги | Манга": червона "пігулка" пружно перекочується під обраною половиною.
+ * Лічильники необов'язкові: без них перемикач служить і статистиці.
  */
 @Composable
-fun ShelfSwitch(manga: Boolean, books: Int, mangas: Int, onChange: (Boolean) -> Unit) {
+fun ShelfSwitch(manga: Boolean, books: Int?, mangas: Int?, onChange: (Boolean) -> Unit) {
     val pos by animateFloatAsState(if (manga) 1f else 0f, spring(dampingRatio = 0.75f, stiffness = 420f), label = "shelf")
     Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth().height(56.dp)) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(5.dp)) {
@@ -92,7 +93,7 @@ fun ShelfSwitch(manga: Boolean, books: Int, mangas: Int, onChange: (Boolean) -> 
 private fun androidx.compose.foundation.layout.RowScope.ShelfHalf(
     icon: ImageVector,
     label: String,
-    count: Int,
+    count: Int?,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -106,6 +107,7 @@ private fun androidx.compose.foundation.layout.RowScope.ShelfHalf(
         Icon(icon, null, tint = color, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(label, color = color, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        if (count == null) return@Row
         Spacer(Modifier.width(6.dp))
         Text(
             "$count", color = color.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium,

@@ -420,8 +420,8 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
 
                     Screen.Settings -> SettingsScreen(
                         onBack = back,
-                        onStats = { push(Screen.Stats) },
-                        onMangaStats = { push(Screen.MangaStats) },
+                        // Одна статистика на дві полиці: відкриваємо ту, що зараз на головній, перемкнути можна всередині
+                        onStats = { push(if (Graph.settings.app.value.shelf == 1) Screen.MangaStats else Screen.Stats) },
                         onQuotes = { push(Screen.Quotes) },
                         onReadLists = { push(Screen.ReadLists) },
                     )
@@ -501,7 +501,7 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
 
                     is Screen.MangaSourceSettings -> SourceSettingsScreen(screen.sourceId, onBack = back)
 
-                    Screen.MangaStats -> StatsScreen(onBack = back, manga = true)
+                    Screen.MangaStats -> StatsScreen(onBack = back, startManga = true)
 
                     is Screen.LibraryGroup -> LibraryGroupScreen(
                         manga = screen.manga,

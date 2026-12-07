@@ -326,7 +326,6 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_my_data">My data</string>
-    <string name="settings_stats_sub">Sessions, charts, day streaks</string>
     <string name="settings_readlists_sub">Your own book collections</string>
     <string name="settings_quotes_sub">All quotes saved from your books</string>
     <string name="settings_language">Language</string>

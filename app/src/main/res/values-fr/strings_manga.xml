@@ -15,7 +15,6 @@
     <string name="lib_by_status">Statut</string>
     <string name="lib_unknown_author">Auteur inconnu</string>
     <string name="m_manga_count">Mangas · %1$s</string>
-    <string name="m_stats_title">Statistiques des mangas</string>
     <string name="m_stats_titles">Titres</string>
     <string name="m_catalog">Catalogue</string>
     <string name="m_chapters_read">%1$d chapitres lus sur %2$d</string>
@@ -101,8 +100,7 @@
     <string name="bk_restore_text">Sauvegarde du %1$s (Simba %2$s). Tous les livres, mangas, collections, statistiques et réglages actuels seront remplacés et Simba redémarrera. Les chapitres téléchargés restent.</string>
     <string name="bk_restore_do">Remplacer et redémarrer</string>
     <string name="bk_restoring">Restauration…</string>
-    <string name="settings_manga_stats">Statistiques manga</string>
-    <string name="settings_manga_stats_sub">Temps de lecture, chapitres et séries pour les mangas</string>
+    <string name="settings_stats_all_sub">Livres et mangas : sessions, graphiques, jours d\'affilée</string>
     <string name="settings_repos_sub">Dépôts d\'extensions pour les sources manga</string>
     <string name="bk_save_failed">Impossible de créer la sauvegarde : %1$s</string>
     <string name="upd_title">Mises à jour</string>

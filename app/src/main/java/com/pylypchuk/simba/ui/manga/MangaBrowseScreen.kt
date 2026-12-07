@@ -772,6 +772,9 @@ fun MangaSettingsSheet(onImport: () -> Unit = {}, onDismiss: () -> Unit) {
             SwitchRow(stringResource(R.string.m_seamless), stringResource(R.string.m_seamless_sub), prefs.seamless) { v ->
                 MangaGraph.library.updatePrefs { it.copy(seamless = v) }
             }
+            SwitchRow(stringResource(R.string.opt_volume_keys), stringResource(R.string.opt_volume_keys_sub), prefs.volumeKeys) { v ->
+                MangaGraph.library.updatePrefs { it.copy(volumeKeys = v) }
+            }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Text(stringResource(R.string.m_default_mode), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp))
             Spacer(Modifier.height(6.dp))

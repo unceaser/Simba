@@ -270,13 +270,12 @@ fun MangaReaderScreen(mangaId: String, startChapterUrl: String, onBack: () -> Un
     val bus = remember { JumpBus() }
 
     ReaderWindowEffects(hideBars = !menuVisible, keepScreenOn = prefs.keepScreenOn, brightness = null, lightBars = false)
-    DisposableEffect(Unit) {
-        VolumeKeys.enabled = true
-        onDispose {
-            VolumeKeys.enabled = false
-            MangaGraph.library.flush()
-        }
+    // Вимкнені клавіші гучності знову змінюють гучність, як у будь-якому застосунку
+    DisposableEffect(prefs.volumeKeys) {
+        VolumeKeys.enabled = prefs.volumeKeys
+        onDispose { VolumeKeys.enabled = false }
     }
+    DisposableEffect(Unit) { onDispose { MangaGraph.library.flush() } }
     BackHandler(menuVisible) { menuVisible = false }
 
     // Сесії читання манги — у власний журнал (окрема статистика)
@@ -381,6 +380,8 @@ fun MangaReaderScreen(mangaId: String, startChapterUrl: String, onBack: () -> Un
             onMode = { MangaGraph.library.setMode(mangaId, it) },
             seamless = prefs.seamless,
             onSeamless = { v -> MangaGraph.library.updatePrefs { it.copy(seamless = v) } },
+            volumeKeys = prefs.volumeKeys,
+            onVolumeKeys = { v -> MangaGraph.library.updatePrefs { it.copy(volumeKeys = v) } },
             onSeek = { p -> scope.launch { bus.jump?.invoke(p) } },
             onPrev = { goChapter(prevChapter) },
             onNext = { goChapter(nextChapter) },
@@ -896,6 +897,8 @@ private fun ReaderMenu(
     onMode: (MangaMode) -> Unit,
     seamless: Boolean,
     onSeamless: (Boolean) -> Unit,
+    volumeKeys: Boolean,
+    onVolumeKeys: (Boolean) -> Unit,
     onSeek: (Int) -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -931,14 +934,19 @@ private fun ReaderMenu(
                                     onClick = { open = false; onMode(m) },
                                 )
                             }
+                            androidx.compose.material3.HorizontalDivider()
                             if (mode == MangaMode.WEBTOON) {
-                                androidx.compose.material3.HorizontalDivider()
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.m_seamless)) },
                                     trailingIcon = { androidx.compose.material3.Checkbox(checked = seamless, onCheckedChange = null) },
                                     onClick = { open = false; onSeamless(!seamless) },
                                 )
                             }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.opt_volume_keys)) },
+                                trailingIcon = { androidx.compose.material3.Checkbox(checked = volumeKeys, onCheckedChange = null) },
+                                onClick = { open = false; onVolumeKeys(!volumeKeys) },
+                            )
                         }
                     }
                 }

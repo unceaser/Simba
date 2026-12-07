@@ -28,7 +28,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CollectionsBookmark
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import com.pylypchuk.simba.manga.MangaGraph
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Restore
@@ -87,7 +93,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onMangaStats: () -> Unit, onQuotes: () -> Unit, onReadLists: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onQuotes: () -> Unit, onReadLists: () -> Unit) {
     var reposOpen by remember { mutableStateOf(false) }
     val app by Graph.settings.app.collectAsState()
     val reader by Graph.settings.reader.collectAsState()
@@ -116,8 +122,7 @@ fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onMangaStats: () -> 
             AboutHero()
 
             SettingsCard(stringResource(R.string.settings_my_data)) {
-                LinkRow(Icons.Filled.Insights, stringResource(R.string.stats_title), stringResource(R.string.settings_stats_sub), onStats)
-                LinkRow(Icons.Filled.Insights, stringResource(R.string.settings_manga_stats), stringResource(R.string.settings_manga_stats_sub), onMangaStats)
+                LinkRow(Icons.Filled.Insights, stringResource(R.string.stats_title), stringResource(R.string.settings_stats_all_sub), onStats)
                 LinkRow(Icons.Filled.CollectionsBookmark, stringResource(R.string.readlists_title), stringResource(R.string.settings_readlists_sub), onReadLists)
                 LinkRow(Icons.Filled.FormatQuote, stringResource(R.string.quotes_title), stringResource(R.string.settings_quotes_sub), onQuotes)
                 val backups = rememberBackupMenu()
@@ -220,9 +225,7 @@ fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onMangaStats: () -> 
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
-                SwitchRow(stringResource(R.string.opt_volume_keys), stringResource(R.string.opt_volume_keys_sub), reader.volumeKeys) { v ->
-                    Graph.settings.updateReader { it.copy(volumeKeys = v) }
-                }
+                VolumeKeysRow(reader.volumeKeys)
                 SwitchRow(stringResource(R.string.opt_keep_screen), null, reader.keepScreenOn) { v ->
                     Graph.settings.updateReader { it.copy(keepScreenOn = v) }
                 }
@@ -269,6 +272,37 @@ fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onMangaStats: () -> 
             )
         }
     }
+}
+
+/** Клавіші гучності — окремо для книг і манги: два чипи замість двох перемикачів. */
+@Composable
+private fun VolumeKeysRow(books: Boolean) {
+    val manga by MangaGraph.library.prefs.collectAsState()
+    Column(Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.opt_volume_keys), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(R.string.opt_volume_keys_sub),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            VolumeChip(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.lib_shelf_books), books) { v ->
+                Graph.settings.updateReader { it.copy(volumeKeys = v) }
+            }
+            VolumeChip(Icons.Filled.AutoStories, stringResource(R.string.lib_shelf_manga), manga.volumeKeys) { v ->
+                MangaGraph.library.updatePrefs { it.copy(volumeKeys = v) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VolumeChip(icon: ImageVector, label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    FilterChip(
+        selected = on,
+        onClick = { onChange(!on) },
+        label = { Text(label) },
+        leadingIcon = { Icon(if (on) Icons.Filled.Check else icon, null, Modifier.size(FilterChipDefaults.IconSize)) },
+    )
 }
 
 /** Кружечок-зразок темної палітри: тло, поверхня й акцент. */

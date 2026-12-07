@@ -12,7 +12,7 @@ repositories that [Mihon](https://github.com/mihonapp/mihon) uses.
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://www.android.com/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
-[![Version](https://img.shields.io/badge/version-1.5.0-B3202F)](../../releases)
+[![Version](https://img.shields.io/badge/version-1.5.1-B3202F)](../../releases)
 
 **English** · [Українська](README.uk.md)
 
@@ -66,7 +66,8 @@ Simba includes part of the **Mihon** engine: the source API, the networking laye
    or open the site in a WebView to pass a check.
 
 **Reader modes:** webtoon (continuous strip), right-to-left, left-to-right and vertical pages.
-It supports pinch and double-tap zoom, volume keys and a smooth move to the next chapter.
+It supports pinch and double-tap zoom, volume keys (switched on and off separately from books) and a smooth
+move to the next chapter.
 In webtoon mode you can turn on **seamless chapters**: the next chapter follows right after the
 current one, with a short marker showing where one ends and the next begins.
 

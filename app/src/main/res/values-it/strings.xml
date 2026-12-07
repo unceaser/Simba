@@ -331,7 +331,6 @@
     <!-- Settings -->
     <string name="settings_title">Impostazioni</string>
     <string name="settings_my_data">I miei dati</string>
-    <string name="settings_stats_sub">Sessioni, grafici, giorni di fila</string>
     <string name="settings_readlists_sub">Le tue raccolte di libri</string>
     <string name="settings_quotes_sub">Tutte le citazioni salvate dai libri</string>
     <string name="settings_language">Lingua</string>

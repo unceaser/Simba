@@ -79,12 +79,16 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
-/** @param manga статистика манги (свій журнал сесій) замість книжкової */
-fun StatsScreen(onBack: () -> Unit, manga: Boolean = false) {
+/**
+ * Статистика книг і манги (у манги свій журнал сесій); перемикач "Книги | Манга" — угорі екрана.
+ * @param startManga з чого почати: з манги чи з книг
+ */
+fun StatsScreen(onBack: () -> Unit, startManga: Boolean = false) {
+    var manga by rememberSaveable { mutableStateOf(startManga) }
     val repo = if (manga) Graph.mangaSessions else Graph.sessions
     val sessions by repo.sessions.collectAsState()
-    var loaded by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    var loaded by remember(manga) { mutableStateOf(false) }
+    LaunchedEffect(manga) {
         withContext(Dispatchers.IO) { repo.ensureLoaded() }
         loaded = true
     }
@@ -95,14 +99,18 @@ fun StatsScreen(onBack: () -> Unit, manga: Boolean = false) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(if (manga) R.string.m_stats_title else R.string.stats_title)) },
+                title = { Text(stringResource(R.string.stats_title)) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
+        val kind: @Composable () -> Unit = { ShelfSwitch(manga, null, null) { manga = it } }
         if (loaded && sessions.isEmpty()) {
-            EmptyStats(Modifier.padding(padding), manga)
+            Column(Modifier.padding(padding).padding(horizontal = 16.dp).padding(top = 4.dp)) {
+                kind()
+                EmptyStats(Modifier.weight(1f), manga)
+            }
             return@Scaffold
         }
         val today = remember { LocalDate.now() }
@@ -115,6 +123,7 @@ fun StatsScreen(onBack: () -> Unit, manga: Boolean = false) {
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            item(key = "kind") { kind() }
             // Один ряд фільтра над усім, що він охоплює
             item(key = "period") {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {

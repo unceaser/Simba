@@ -15,7 +15,6 @@
     <string name="lib_by_status">Статус</string>
     <string name="lib_unknown_author">Невідомий автор</string>
     <string name="m_manga_count">Манга · %1$s</string>
-    <string name="m_stats_title">Статистика манги</string>
     <string name="m_stats_titles">Тайтли</string>
     <string name="m_catalog">Каталог</string>
     <string name="m_chapters_read">Прочитано %1$d з %2$d розділів</string>
@@ -101,8 +100,7 @@
     <string name="bk_restore_text">Копія від %1$s (Simba %2$s). Усі поточні книги, манга, збірки, статистика й налаштування буде замінено даними з копії, а Simba перезапуститься. Завантажені розділи лишаться.</string>
     <string name="bk_restore_do">Замінити й перезапустити</string>
     <string name="bk_restoring">Відновлюю…</string>
-    <string name="settings_manga_stats">Статистика манги</string>
-    <string name="settings_manga_stats_sub">Час читання, розділи й дні поспіль для манги</string>
+    <string name="settings_stats_all_sub">Книги й манга: сесії, графіки, дні поспіль</string>
     <string name="settings_repos_sub">Репозиторії розширень для джерел манги</string>
     <string name="bk_save_failed">Не вдалося створити копію: %1$s</string>
     <string name="upd_title">Оновлення</string>
