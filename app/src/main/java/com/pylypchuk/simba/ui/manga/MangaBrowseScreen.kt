@@ -33,7 +33,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -108,8 +107,6 @@ import eu.kanade.tachiyomi.source.CatalogueSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-private const val KEIYOUSHI = "https://github.com/keiyoushi/extensions"
 
 /** Каталог манги: джерела, розширення (репозиторії) і завантаження. */
 @Composable
@@ -667,14 +664,6 @@ fun ReposContent(snackbar: SnackbarHostState, modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (stores.none { it.name.contains("keiyoushi", true) }) {
-                    FilterChip(
-                        selected = false,
-                        onClick = { url = KEIYOUSHI; add(KEIYOUSHI) },
-                        label = { Text("keiyoushi/extensions") },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(16.dp)) },
-                    )
-                }
                 Spacer(Modifier.weight(1f))
                 Button(onClick = { add(url) }, enabled = url.isNotBlank() && !adding) {
                     if (adding) {

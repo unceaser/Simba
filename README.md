@@ -12,7 +12,7 @@ repositories that [Mihon](https://github.com/mihonapp/mihon) uses.
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://www.android.com/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
-[![Version](https://img.shields.io/badge/version-1.5.1-B3202F)](../../releases)
+[![Version](https://img.shields.io/badge/version-1.5.2-B3202F)](../../releases)
 
 **English** · [Українська](README.uk.md)
 
@@ -27,7 +27,7 @@ repositories that [Mihon](https://github.com/mihonapp/mihon) uses.
 - 📚 **Two shelves, one library.** Books and manga live on separate shelves with their own filters, statistics and "Continue reading" card.
 - 🎧 **Browse like a music app.** Group your shelf by authors, genres, series and formats; for manga, also by sources and status.
 - 📖 **A real book feel.** Pages curl under your finger like paper, or you can use slide, cover, fade, instant or continuous scroll.
-- 🗂️ **Manga from extension repositories.** Add a repo such as [keiyoushi/extensions](https://github.com/keiyoushi/extensions), install sources and read online or offline.
+- 🗂️ **Manga from extension repositories.** Add an extension repository by its link, install sources and read online or offline.
 - ✨ **Smart catalog.** One button, and Simba sorts your manga into collections and names them itself.
 - 🔁 **Backups both ways.** A full Simba backup of everything, or a `.tachibk` for Mihon; restore from either.
 - 📲 **Updates from inside the app.** Simba notices new releases on its own and installs them in a couple of taps.
@@ -58,8 +58,8 @@ Simba includes part of the **Mihon** engine: the source API, the networking laye
 
 1. Library → **+** → **Find manga & manhwa** → **Extensions** → **Repositories**
    (or Settings → *My data* → **Repositories**).
-2. Paste a repository link, for example `https://github.com/keiyoushi/extensions`.
-   You can also tap the ready-made *keiyoushi/extensions* chip.
+2. Paste the link to an extension repository: a GitHub repository or a direct link to its index.
+   Simba does not come with any repository; you choose which ones to add.
 3. Install extensions for the sites you like. An extension is accepted only if its signature
    matches the repository's key. Anything else needs your explicit trust.
 4. Browse **Popular** / **Latest**, search with source filters, search all sources at once,
@@ -145,5 +145,5 @@ Manga extensions are loaded at runtime with a child-first class loader, as in Mi
   [`app/src/main/assets/licenses/Mihon-NOTICE.txt`](app/src/main/assets/licenses/Mihon-NOTICE.txt).
 - **Literata**: SIL Open Font License 1.1
   ([`Literata-OFL.txt`](app/src/main/assets/licenses/Literata-OFL.txt)).
-- Simba is not affiliated with Mihon, Tachiyomi or keiyoushi. Simba does not host any content:
+- Simba is not affiliated with Mihon, Tachiyomi or any extension repository. Simba does not host any content:
   extensions and the sites they load belong to their respective authors.

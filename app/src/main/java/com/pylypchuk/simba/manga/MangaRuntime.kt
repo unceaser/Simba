@@ -17,7 +17,7 @@ import uy.kohesive.injekt.api.TypeReference
 import java.lang.reflect.Type
 
 /**
- * Середовище для розширень Mihon/Tachiyomi. Розширення (APK з репозиторіїв на кшталт keiyoushi)
+ * Середовище для розширень Mihon/Tachiyomi. Розширення (APK з репозиторіїв розширень)
  * беруть усе потрібне через Injekt: застосунок, Json, мережевий клієнт тощо — як у Mihon.
  */
 object MangaRuntime {

@@ -44,7 +44,7 @@ import java.security.MessageDigest
 // Моделі
 // ---------------------------------------------------------------------------------------------
 
-/** Репозиторій розширень (як keiyoushi). [signingKey] — SHA-256 сертифіката, яким підписані його APK. */
+/** Репозиторій розширень.[signingKey] — SHA-256 сертифіката, яким підписані його APK. */
 @Serializable
 data class ExtStore(
     val indexUrl: String,
@@ -269,7 +269,7 @@ object Extensions {
 
     /**
      * Перетворює те, що вставив користувач, на адресу індексу. Підтримує:
-     * `https://github.com/keiyoushi/extensions`, `.../repo.json`, `.../index.min.json`,
+     * `https://github.com/<власник>/<репозиторій>`, `.../repo.json`, `.../index.min.json`,
      * сирі посилання raw.githubusercontent.com і просто адресу каталогу репозиторію.
      */
     fun normalizeRepoUrl(input: String): List<String> {

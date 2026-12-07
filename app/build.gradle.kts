@@ -13,8 +13,8 @@ android {
         applicationId = "com.pylypchuk.simba"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.5.1"
+        versionCode = 12
+        versionName = "1.5.2"
         resourceConfigurations += listOf("en", "uk", "de", "es", "it", "fr")
     }
 
@@ -70,7 +70,7 @@ dependencies {
     // HTML/XML-парсер для EPUB, FB2, MOBI, DOCX (і для джерел манги).
     implementation("org.jsoup:jsoup:1.22.2")
 
-    // ---- Манга/манхва: середовище для розширень Mihon/Tachiyomi (репозиторії на кшталт keiyoushi) ----
+    // ---- Манга/манхва: середовище для розширень Mihon/Tachiyomi (репозиторії розширень) ----
     // Розширення не несуть ці бібліотеки в собі, а беруть їх у застосунку, тож версії мають бути сумісні
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
