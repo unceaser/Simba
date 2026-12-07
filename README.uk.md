@@ -9,10 +9,10 @@
 Книги відкриває власна типографська читалка Simba. Мангу й манхву Simba бере з тих самих
 репозиторіїв розширень, що й [Mihon](https://github.com/mihonapp/mihon).
 
-![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
-![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
-![Версія](https://img.shields.io/badge/версія-1.4.3-B3202F)
+[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://www.android.com/)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
+[![Версія](https://img.shields.io/badge/версія-1.4.3-B3202F)](../../releases)
 
 [English](README.md) · **Українська**
 
