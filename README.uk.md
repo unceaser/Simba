@@ -12,7 +12,7 @@
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://www.android.com/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
-[![Версія](https://img.shields.io/badge/версія-1.5.3-B3202F)](../../releases)
+[![Версія](https://img.shields.io/badge/версія-1.5.4-B3202F)](../../releases)
 
 [English](README.md) · **Українська**
 
@@ -123,8 +123,8 @@ cd Simba
 ```
 
 - JDK 17+ (підійде вбудований в Android Studio) і Android SDK 35.
-- Release-збірку підписано debug-ключем, тож її можна одразу встановити. Перед публікацією в
-  магазині підпишіть власним ключем.
+- Без налаштованого підпису release-збірку підписано локальним debug-ключем, тож її можна одразу
+  встановити. Поверх офіційної Simba вона не встановиться (інший ключ) — спершу видаліть її.
 - За бажанням: після встановлення через `adb` застосунок можна скомпілювати заздалегідь, щоб він
   швидше запускався: `adb shell cmd package compile -m speed -f com.pylypchuk.simba`
 - Оновлення в застосунку читають останній реліз `unceaser/Simba` (`AppUpdater.REPO`). Релізу потрібен тег

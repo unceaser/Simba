@@ -389,10 +389,22 @@ object AppUpdater {
         if (info.packageName != app.packageName) throw UpdateError(R.string.upd_err_package)
         val mine = pm.getPackageInfo(app.packageName, flags)
         if (versionCode(info) < versionCode(mine)) throw UpdateError(R.string.upd_err_older)
-        val a = signers(info)
-        val b = signers(mine)
-        // Інший ключ — Android однаково відмовить, але так людина знатиме чому
-        if (a.isNotEmpty() && b.isNotEmpty() && a != b) throw UpdateError(R.string.upd_err_signature)
+        // Новий APK може бути підписаний наступним ключем із ланцюжком ротації: тоді в його історії підписів
+        // є й наш поточний ключ, і Android встановить оновлення. Інший ключ — Android однаково відмовить,
+        // але так людина знатиме чому.
+        val theirs = history(info)
+        val ours = signers(mine)
+        if (theirs.isNotEmpty() && ours.isNotEmpty() && !theirs.containsAll(ours)) throw UpdateError(R.string.upd_err_signature)
+    }
+
+    /** Усі ключі APK: поточний і попередні з ланцюжка ротації (до Android 9 — лише поточні). */
+    @Suppress("DEPRECATION")
+    private fun history(p: PackageInfo): Set<String> {
+        if (Build.VERSION.SDK_INT < 28) return signers(p)
+        val si = p.signingInfo ?: return emptySet()
+        val sigs = if (si.hasMultipleSigners()) si.apkContentsSigners else si.signingCertificateHistory
+        val md = MessageDigest.getInstance("SHA-256")
+        return sigs.orEmpty().map { s -> md.digest(s.toByteArray()).joinToString("") { "%02x".format(it) } }.toSet()
     }
 
     @Suppress("DEPRECATION")
