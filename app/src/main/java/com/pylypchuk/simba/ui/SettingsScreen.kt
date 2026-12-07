@@ -2,6 +2,8 @@
 
 package com.pylypchuk.simba.ui
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -85,7 +87,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onQuotes: () -> Unit, onReadLists: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onMangaStats: () -> Unit, onQuotes: () -> Unit, onReadLists: () -> Unit) {
+    var reposOpen by remember { mutableStateOf(false) }
     val app by Graph.settings.app.collectAsState()
     val reader by Graph.settings.reader.collectAsState()
     val ctx = LocalContext.current
@@ -114,10 +117,26 @@ fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onQuotes: () -> Unit
 
             SettingsCard(stringResource(R.string.settings_my_data)) {
                 LinkRow(Icons.Filled.Insights, stringResource(R.string.stats_title), stringResource(R.string.settings_stats_sub), onStats)
+                LinkRow(Icons.Filled.Insights, stringResource(R.string.settings_manga_stats), stringResource(R.string.settings_manga_stats_sub), onMangaStats)
                 LinkRow(Icons.Filled.CollectionsBookmark, stringResource(R.string.readlists_title), stringResource(R.string.settings_readlists_sub), onReadLists)
                 LinkRow(Icons.Filled.FormatQuote, stringResource(R.string.quotes_title), stringResource(R.string.settings_quotes_sub), onQuotes)
-                val importMihon = com.pylypchuk.simba.ui.manga.rememberMihonImport()
-                LinkRow(Icons.Filled.Restore, stringResource(R.string.bk_title), stringResource(R.string.bk_sub), importMihon)
+                val backups = rememberBackupMenu()
+                LinkRow(Icons.Filled.Restore, stringResource(R.string.bk_menu_title), stringResource(R.string.bk_menu_sub), backups)
+                LinkRow(Icons.Filled.Extension, stringResource(R.string.m_repos), stringResource(R.string.settings_repos_sub)) { reposOpen = true }
+            }
+            if (reposOpen) {
+                val snack = remember { androidx.compose.material3.SnackbarHostState() }
+                androidx.compose.material3.ModalBottomSheet(
+                    onDismissRequest = { reposOpen = false },
+                    sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                ) {
+                    Box {
+                        com.pylypchuk.simba.ui.manga.ReposContent(
+                            snack, Modifier.padding(bottom = 24.dp).navigationBarsPadding().imePadding(),
+                        )
+                        androidx.compose.material3.SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
+                    }
+                }
             }
 
             SettingsCard(stringResource(R.string.settings_language)) {

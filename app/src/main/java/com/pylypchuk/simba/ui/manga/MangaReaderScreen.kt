@@ -39,7 +39,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -199,6 +199,15 @@ private val decodedCache = object : LruCache<String, Decoded>((Runtime.getRuntim
 
 private const val MAX_STRIP = 2800
 
+private val ratioCache = java.util.concurrent.ConcurrentHashMap<String, Float>()
+
+/** Співвідношення ширини до висоти зображення — лише із заголовка файлу, без декодування. */
+private fun imageRatio(file: File): Float = ratioCache.getOrPut(file.absolutePath) {
+    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    runCatching { BitmapFactory.decodeFile(file.absolutePath, o) }
+    if (o.outWidth > 0 && o.outHeight > 0) o.outWidth.toFloat() / o.outHeight else 0f
+}
+
 private fun decode(file: File, targetW: Int): Decoded? {
     val key = "${file.absolutePath}@$targetW"
     decodedCache.get(key)?.let { return it }
@@ -280,18 +289,27 @@ fun MangaReaderScreen(mangaId: String, startChapterUrl: String, onBack: () -> Un
     }
     LaunchedEffect(tracker) { snapshotFlow { UserActivity.last }.collect { tracker.activity() } }
 
-    val loader = remember(chapterUrl) { ChapterPages(chapter) }
-    LaunchedEffect(loader) { loader.load(mangaId, manga.sourceId) }
+    // Завантажувачі розділів живуть, поки відкрита читалка: у безшовній стрічці кілька розділів показуються
+    // разом, і повернення до попереднього не завантажує його знову
+    val loadScope = rememberCoroutineScope()
+    val loaders = remember { HashMap<String, ChapterPages>() }
+    val loaderFor: (ChapterEntry) -> ChapterPages = { c ->
+        loaders.getOrPut(c.url) { ChapterPages(c).also { l -> loadScope.launch { l.load(mangaId, manga.sourceId) } } }
+    }
+    val loader = loaderFor(chapter)
 
     // Поточна сторінка (у межах розділу); count + 1 — сторінка-перехід до наступного розділу
-    var current by remember(chapterUrl) { mutableIntStateOf(chapter.lastPage.takeIf { !chapter.read } ?: 0) }
+    var current by remember { mutableIntStateOf(chapter.lastPage.takeIf { !chapter.read } ?: 0) }
+    // Явний перехід (кнопки, кінець розділу) перебудовує стрічку; безшовна прокрутка — ні
+    var epoch by remember { mutableIntStateOf(0) }
     val count = loader.states.size
 
     fun goChapter(c: ChapterEntry?) {
         if (c == null) return
         chapterUrl = c.url
+        current = c.lastPage.takeIf { !c.read } ?: 0
+        epoch++
     }
-
     // Зберігаємо місце; остання сторінка — розділ прочитано
     LaunchedEffect(chapterUrl, count) {
         if (count == 0) return@LaunchedEffect
@@ -311,10 +329,19 @@ fun MangaReaderScreen(mangaId: String, startChapterUrl: String, onBack: () -> Un
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.m_loading_pages), color = Color.White.copy(alpha = 0.7f))
             }
-            mode == MangaMode.WEBTOON -> androidx.compose.runtime.key(chapterUrl, mode) {
+            mode == MangaMode.WEBTOON -> androidx.compose.runtime.key(epoch, mode, prefs.seamless) {
                 WebtoonView(
-                    loader, startPage = current, onPage = { current = it },
-                    next = nextChapter, onNext = { goChapter(nextChapter) },
+                    chapters = manga.chapters,
+                    start = chapter,
+                    startPage = current,
+                    seamless = prefs.seamless,
+                    loaderFor = loaderFor,
+                    onPosition = { c, page ->
+                        if (c.url != chapterUrl) chapterUrl = c.url
+                        current = page
+                    },
+                    onChapterDone = { c, n -> if (n > 0) MangaGraph.library.markDone(mangaId, c.url, n) },
+                    onNext = { goChapter(it) },
                     onToggleMenu = { menuVisible = !menuVisible },
                     jump = bus,
                 )
@@ -352,6 +379,8 @@ fun MangaReaderScreen(mangaId: String, startChapterUrl: String, onBack: () -> Un
             hasNext = nextChapter != null,
             onBack = onBack,
             onMode = { MangaGraph.library.setMode(mangaId, it) },
+            seamless = prefs.seamless,
+            onSeamless = { v -> MangaGraph.library.updatePrefs { it.copy(seamless = v) } },
             onSeek = { p -> scope.launch { bus.jump?.invoke(p) } },
             onPrev = { goChapter(prevChapter) },
             onNext = { goChapter(nextChapter) },
@@ -382,26 +411,148 @@ private fun ErrorBox(message: String, onRetry: (() -> Unit)?, modifier: Modifier
 // Вебтун: суцільна стрічка
 // ---------------------------------------------------------------------------------------------
 
+/** Рядок стрічки: сторінка розділу, роздільник між розділами, кінець, завантаження чи помилка розділу. */
+private sealed interface Row_ {
+    val key: String
+    data class Page(val ch: ChapterEntry, val loader: ChapterPages, val i: Int) : Row_ { override val key get() = "p|${ch.url}|$i" }
+    data class Divider(val done: ChapterEntry, val next: ChapterEntry) : Row_ { override val key get() = "d|${done.url}" }
+    data class End(val ch: ChapterEntry, val next: ChapterEntry?) : Row_ { override val key get() = "e|${ch.url}" }
+    data class Loading(val ch: ChapterEntry) : Row_ { override val key get() = "l|${ch.url}" }
+    data class Error(val ch: ChapterEntry, val message: String) : Row_ { override val key get() = "x|${ch.url}" }
+}
+
 @Composable
 private fun WebtoonView(
-    loader: ChapterPages,
+    chapters: List<ChapterEntry>,
+    start: ChapterEntry,
     startPage: Int,
-    onPage: (Int) -> Unit,
-    next: ChapterEntry?,
-    onNext: () -> Unit,
+    seamless: Boolean,
+    loaderFor: (ChapterEntry) -> ChapterPages,
+    onPosition: (ChapterEntry, Int) -> Unit,
+    onChapterDone: (ChapterEntry, Int) -> Unit,
+    onNext: (ChapterEntry) -> Unit,
     onToggleMenu: () -> Unit,
     jump: JumpBus,
 ) {
-    val list = rememberLazyListState(initialFirstVisibleItemIndex = startPage.coerceIn(0, maxOf(0, loader.states.size - 1)))
+    // У списку джерела новіші розділи вище: наступний за читанням має менший індекс
+    val byUrl = remember(chapters) { chapters.withIndex().associate { it.value.url to it.index } }
+    fun nextOf(c: ChapterEntry) = byUrl[c.url]?.let { chapters.getOrNull(it - 1) }
+    fun prevOf(c: ChapterEntry) = byUrl[c.url]?.let { chapters.getOrNull(it + 1) }
+
+    // Розділи, що зараз у стрічці (у безшовному режимі їх стає більше під час читання)
+    val segments = remember { mutableStateListOf(start) }
+    val rows: List<Row_> = segments.flatMapIndexed { si, ch ->
+        val l = loaderFor(ch)
+        val out = ArrayList<Row_>()
+        when {
+            l.error != null -> out += Row_.Error(ch, l.error!!)
+            !l.ready -> out += Row_.Loading(ch)
+            else -> l.states.indices.forEach { out += Row_.Page(ch, l, it) }
+        }
+        val next = nextOf(ch)
+        if (si < segments.lastIndex) {
+            out += Row_.Divider(ch, segments[si + 1])
+        } else if (!seamless || next == null) {
+            out += Row_.End(ch, next)
+        } else if (l.ready) {
+            out += Row_.Divider(ch, next)
+        }
+        out
+    }
+
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = startPage.coerceIn(0, maxOf(0, rows.size - 1)))
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val screenH = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
     var scale by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
+    var targetW by remember { mutableIntStateOf(0) }
+    val latestRows by androidx.compose.runtime.rememberUpdatedState(rows)
 
-    jump.jump = { p -> list.scrollToItem(p) }
+    jump.jump = { p ->
+        val url = (latestRows.getOrNull(list.firstVisibleItemIndex) as? Row_.Page)?.ch?.url ?: segments.first().url
+        val idx = latestRows.indexOfFirst { it is Row_.Page && it.ch.url == url && it.i == p }
+        if (idx >= 0) list.scrollToItem(idx)
+    }
+
+    // Де читач: перша видима сторінка
     LaunchedEffect(list) {
-        snapshotFlow { list.firstVisibleItemIndex }.collect { i -> if (i < loader.states.size) onPage(i) else onPage(loader.states.size - 1) }
+        var lastUrl: String? = null
+        snapshotFlow {
+            val first = list.layoutInfo.visibleItemsInfo.firstOrNull { (it.key as? String)?.startsWith("p|") == true }
+            first?.let { latestRows.getOrNull(it.index) as? Row_.Page }
+        }.distinctUntilChanged().collect { r ->
+            if (r == null) return@collect
+            val was = lastUrl
+            if (was != null && was != r.ch.url) {
+                // Перейшли вниз до наступного розділу — попередні, що були вище, прочитані повністю
+                val from = segments.indexOfFirst { it.url == was }
+                val to = segments.indexOfFirst { it.url == r.ch.url }
+                if (from in 0 until to) for (k in from until to) segments[k].let { onChapterDone(it, loaderFor(it).states.size) }
+            }
+            lastUrl = r.ch.url
+            onPosition(r.ch, r.i)
+        }
+    }
+
+    // Розділ прочитано, щойно на екрані з'явився його кінець (позначка "далі" чи роздільник). Перша видима
+    // сторінка до останньої часто не доходить: остання сторінка коротша за екран і не стає "першою".
+    LaunchedEffect(list) {
+        snapshotFlow {
+            list.layoutInfo.visibleItemsInfo.mapNotNull { info ->
+                when (val r = latestRows.getOrNull(info.index)) {
+                    is Row_.End -> r.ch
+                    is Row_.Divider -> r.done
+                    else -> null
+                }
+            }.map { it.url }.toSet()
+        }.distinctUntilChanged().collect { urls ->
+            for (u in urls) segments.firstOrNull { it.url == u }?.let { c ->
+                val n = loaderFor(c).states.size
+                if (n > 0) onChapterDone(c, n)
+            }
+        }
+    }
+
+    // Безшовно: наближаємось до кінця — дочіплюємо наступний розділ; тягнемо вгору на самому початку — попередній
+    if (seamless) {
+        LaunchedEffect(list) {
+            snapshotFlow {
+                val info = list.layoutInfo
+                val last = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+                val nearEnd = last >= info.totalItemsCount - 4
+                val atTop = !list.canScrollBackward && list.isScrollInProgress
+                nearEnd to atTop
+            }.distinctUntilChanged().collect { (nearEnd, atTop) ->
+                if (nearEnd) {
+                    val tail = segments.last()
+                    val next = nextOf(tail)
+                    if (next != null && loaderFor(tail).ready) segments.add(next)
+                }
+                if (atTop) {
+                    val head = segments.first()
+                    val prev = prevOf(head)
+                    if (prev != null) {
+                        loaderFor(prev)
+                        segments.add(0, prev)
+                    }
+                }
+            }
+        }
+    }
+
+    // Наперед декодуємо сусідні сторінки, щоб під час прокрутки вони не з'являлися порожніми
+    LaunchedEffect(list, targetW) {
+        if (targetW <= 0) return@LaunchedEffect
+        snapshotFlow { list.firstVisibleItemIndex }.distinctUntilChanged().collect { i ->
+            withContext(Dispatchers.IO) {
+                for (k in listOf(i + 1, i + 2, i + 3, i - 1, i - 2)) {
+                    val r = latestRows.getOrNull(k) as? Row_.Page ?: continue
+                    val st = r.loader.states.getOrNull(r.i) as? PageState.Ready ?: continue
+                    runCatching { decode(st.file, targetW) }
+                }
+            }
+        }
     }
     LaunchedEffect(Unit) {
         VolumeKeys.events.collect { d -> list.animateScrollBy(d * screenH * 0.75f) }
@@ -448,7 +599,8 @@ private fun WebtoonView(
                 )
             },
     ) {
-        val targetW = constraints.maxWidth
+        targetW = constraints.maxWidth
+        val w = constraints.maxWidth
         LazyColumn(
             state = list,
             modifier = Modifier.fillMaxSize().graphicsLayer {
@@ -457,14 +609,43 @@ private fun WebtoonView(
                 translationX = offsetX
             },
         ) {
-            itemsIndexed(loader.states, key = { i, _ -> i }) { i, st ->
-                PageImage(st, targetW, fit = false, onRetry = { scope.launch { loader.retry(i) } })
+            items(rows, key = { it.key }, contentType = { it::class }) { r ->
+                when (r) {
+                    is Row_.Page -> PageImage(r.loader.states[r.i], w, fit = false, onRetry = { scope.launch { r.loader.retry(r.i) } })
+                    is Row_.Divider -> ChapterDivider(r.done, r.next)
+                    is Row_.End -> ChapterEnd(r.ch, r.next) { r.next?.let(onNext) }
+                    is Row_.Loading -> Box(Modifier.fillMaxWidth().height(with(density) { (screenH * 0.6f).toDp() }), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    }
+                    is Row_.Error -> ErrorBox(r.message, onRetry = null, Modifier.fillMaxWidth())
+                }
             }
-            item(key = "end") { ChapterEnd(loader.chapter, next, onNext) }
         }
     }
 }
 
+/** Позначка між розділами в безшовній стрічці. */
+@Composable
+private fun ChapterDivider(done: ChapterEntry, next: ChapterEntry) {
+    Column(
+        Modifier.fillMaxWidth().background(Color(0xFF120A0C)).padding(horizontal = 32.dp, vertical = 36.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.width(56.dp).height(3.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)))
+        Spacer(Modifier.height(14.dp))
+        Text(
+            stringResource(R.string.m_chapter_done, done.name), color = Color.White.copy(alpha = 0.6f),
+            style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(R.string.m_next_up, next.name), color = Color.White,
+            style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.width(56.dp).height(3.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)))
+    }
+}
 // ---------------------------------------------------------------------------------------------
 // Посторінковий режим
 // ---------------------------------------------------------------------------------------------
@@ -634,11 +815,22 @@ private fun PageImage(st: PageState, targetW: Int, fit: Boolean, onRetry: () -> 
             contentAlignment = Alignment.Center,
         ) { ErrorBox(st.message, onRetry, Modifier) }
         is PageState.Ready -> {
-            val decoded by produceState<Decoded?>(null, st.file, targetW) {
-                value = withContext(Dispatchers.IO) { runCatching { decode(st.file, targetW) }.getOrNull() }
+            // Готове зображення з кешу — одразу, без порожнього кадру
+            val decoded by produceState(decodedCache.get("${st.file.absolutePath}@$targetW"), st.file, targetW) {
+                if (value == null) value = withContext(Dispatchers.IO) { runCatching { decode(st.file, targetW) }.getOrNull() }
             }
             val d = decoded
-            if (d == null) {
+            // У стрічці сторінка одразу займає свою справжню висоту (розмір читаємо із заголовка файлу).
+            // Інакше сторінка, що повертається на екран, спершу була б заглушкою іншої висоти, і стрічка
+            // відскакувала б на початок цієї сторінки
+            val ratio = if (fit) 0f else remember(st.file) { imageRatio(st.file) }
+            if (!fit && ratio > 0f) {
+                Column(Modifier.fillMaxWidth().aspectRatio(ratio)) {
+                    d?.strips?.forEach { s ->
+                        Image(s, null, Modifier.fillMaxWidth().weight(s.height.toFloat()), contentScale = ContentScale.FillBounds)
+                    }
+                }
+            } else if (d == null) {
                 Box(if (fit) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(0.7f))
             } else if (fit && d.strips.size == 1) {
                 Image(d.strips[0], null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
@@ -702,6 +894,8 @@ private fun ReaderMenu(
     hasNext: Boolean,
     onBack: () -> Unit,
     onMode: (MangaMode) -> Unit,
+    seamless: Boolean,
+    onSeamless: (Boolean) -> Unit,
     onSeek: (Int) -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -735,6 +929,14 @@ private fun ReaderMenu(
                                         )
                                     },
                                     onClick = { open = false; onMode(m) },
+                                )
+                            }
+                            if (mode == MangaMode.WEBTOON) {
+                                androidx.compose.material3.HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.m_seamless)) },
+                                    trailingIcon = { androidx.compose.material3.Checkbox(checked = seamless, onCheckedChange = null) },
+                                    onClick = { open = false; onSeamless(!seamless) },
                                 )
                             }
                         }

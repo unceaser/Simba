@@ -360,6 +360,7 @@ private fun OtherTab(s: ReaderSettings) {
             SegmentedButton(
                 selected = s.pageMode == m, onClick = { update { it.copy(pageMode = m) } },
                 shape = SegmentedButtonDefaults.itemShape(i, PageMode.entries.size),
+                icon = {},
             ) { Text(stringResource(m.label), maxLines = 1) }
         }
     }
@@ -385,6 +386,7 @@ private fun OtherTab(s: ReaderSettings) {
                         selected = s.turnSpeed == sp,
                         onClick = { update { it.copy(turnSpeed = sp) } },
                         shape = SegmentedButtonDefaults.itemShape(i, TurnSpeed.entries.size),
+                        icon = {},
                     ) { Text(stringResource(sp.label), maxLines = 1) }
                 }
             }

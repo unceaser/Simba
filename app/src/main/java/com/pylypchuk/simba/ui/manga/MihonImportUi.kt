@@ -42,18 +42,24 @@ private sealed interface ImportState {
  */
 @Composable
 fun rememberMihonImport(): () -> Unit {
+    val importer = rememberMihonImporter()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) importer(uri) }
+    return { picker.launch(arrayOf("*/*")) }
+}
+
+/** Імпорт уже вибраного файлу Mihon (з діалогами прогресу й підсумку). */
+@Composable
+fun rememberMihonImporter(): (android.net.Uri) -> Unit {
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf<ImportState?>(null) }
     var installing by remember { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            state = ImportState.Working
-            scope.launch {
-                state = runCatching { MihonBackup.import(uri) }.fold(
-                    onSuccess = { ImportState.Done(it) },
-                    onFailure = { ImportState.Failed(errorText(it)) },
-                )
-            }
+    val start: (android.net.Uri) -> Unit = { uri ->
+        state = ImportState.Working
+        scope.launch {
+            state = runCatching { MihonBackup.import(uri) }.fold(
+                onSuccess = { ImportState.Done(it) },
+                onFailure = { ImportState.Failed(errorText(it)) },
+            )
         }
     }
 
@@ -133,5 +139,5 @@ fun rememberMihonImport(): () -> Unit {
         null -> Unit
     }
 
-    return { picker.launch(arrayOf("*/*")) }
+    return start
 }

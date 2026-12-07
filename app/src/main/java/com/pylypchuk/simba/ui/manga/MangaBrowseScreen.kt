@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -585,6 +586,17 @@ private fun AvailableRow(e: AvailableExt, busy: Boolean, onInstall: () -> Unit) 
 
 @Composable
 private fun ReposSheet(snackbar: SnackbarHostState, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        ReposContent(snackbar, Modifier.padding(bottom = 24.dp).navigationBarsPadding().imePadding())
+    }
+}
+
+/**
+ * Список репозиторіїв і поле "додати". Список прокручується окремо, а поле вводу завжди лишається
+ * видимим — і коли репозиторіїв багато, і коли відкрита клавіатура.
+ */
+@Composable
+fun ReposContent(snackbar: SnackbarHostState, modifier: Modifier = Modifier) {
     val stores by Extensions.stores.collectAsState()
     val scope = rememberCoroutineScope()
     var url by rememberSaveable { mutableStateOf("") }
@@ -604,9 +616,8 @@ private fun ReposSheet(snackbar: SnackbarHostState, onDismiss: () -> Unit) {
             }.onFailure { error = L.s(R.string.m_repo_failed, errorText(it)) }
         }
     }
-
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding()) {
+    run {
+        Column(modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
             Text(stringResource(R.string.m_repos), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -614,6 +625,7 @@ private fun ReposSheet(snackbar: SnackbarHostState, onDismiss: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(12.dp))
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             stores.forEach { s ->
                 ListItem(
                     headlineContent = { Text(s.name) },
@@ -638,6 +650,7 @@ private fun ReposSheet(snackbar: SnackbarHostState, onDismiss: () -> Unit) {
                     modifier = Modifier.clip(RoundedCornerShape(16.dp)),
                 )
                 Spacer(Modifier.height(8.dp))
+            }
             }
             Spacer(Modifier.height(4.dp))
             OutlinedTextField(
@@ -755,6 +768,9 @@ fun MangaSettingsSheet(onImport: () -> Unit = {}, onDismiss: () -> Unit) {
             }
             SwitchRow(stringResource(R.string.m_keep_screen), null, prefs.keepScreenOn) { v ->
                 MangaGraph.library.updatePrefs { it.copy(keepScreenOn = v) }
+            }
+            SwitchRow(stringResource(R.string.m_seamless), stringResource(R.string.m_seamless_sub), prefs.seamless) { v ->
+                MangaGraph.library.updatePrefs { it.copy(seamless = v) }
             }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Text(stringResource(R.string.m_default_mode), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp))

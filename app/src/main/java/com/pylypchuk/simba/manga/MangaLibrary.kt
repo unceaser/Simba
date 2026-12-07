@@ -114,6 +114,8 @@ data class MangaPrefs(
     val languages: Set<String> = emptySet(),
     val defaultMode: MangaMode = MangaMode.WEBTOON,
     val keepScreenOn: Boolean = true,
+    /** Вебтун: розділи йдуть суцільною стрічкою, з позначкою між ними. */
+    val seamless: Boolean = false,
 )
 
 /**
@@ -218,13 +220,27 @@ class MangaLibrary(private val context: Context, scope: CoroutineScope) {
     }
 
     fun setProgress(id: String, chapterUrl: String, page: Int, pages: Int, read: Boolean) = update(id) { e ->
+        // Розділи нижче поточного (старіші), дочитані до передостанньої сторінки, — прочитані: у вебтуні
+        // остання сторінка часто коротша за екран і не стає "поточною"
+        val at = e.chapters.indexOfFirst { it.url == chapterUrl }
         e.copy(
             lastRead = System.currentTimeMillis(),
             lastChapterUrl = chapterUrl,
-            chapters = e.chapters.map { c ->
-                if (c.url == chapterUrl) c.copy(lastPage = page, pages = pages, read = c.read || read) else c
+            chapters = e.chapters.mapIndexed { i, c ->
+                when {
+                    c.url == chapterUrl -> c.copy(lastPage = page, pages = pages, read = c.read || read)
+                    at >= 0 && i > at && !c.read && c.pages > 1 && c.lastPage >= c.pages - 2 -> c.copy(read = true)
+                    else -> c
+                }
             },
         )
+    }
+
+    /** Позначити розділ дочитаним, не змінюючи "де я зараз" (lastChapterUrl). */
+    fun markDone(id: String, chapterUrl: String, pages: Int) = update(id) { e ->
+        e.copy(chapters = e.chapters.map { c ->
+            if (c.url == chapterUrl) c.copy(lastPage = maxOf(0, pages - 1), pages = pages, read = true) else c
+        })
     }
 
     fun setRead(id: String, urls: Set<String>, read: Boolean) = update(id) { e ->

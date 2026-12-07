@@ -18,15 +18,23 @@ data class ReadList(
     val name: String,
     val bookIds: List<String>,
     val created: Long,
+    /** Збірку склав "розумний каталог" (перестворюється при наступному запуску). */
+    val auto: Boolean = false,
+    /** Чому тайтли разом — показується під назвою. */
+    val note: String = "",
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("created", created)
         .put("books", JSONArray().apply { bookIds.forEach { put(it) } })
+        .put("auto", auto).put("note", note)
 
     companion object {
         fun fromJson(o: JSONObject): ReadList? = runCatching {
             val arr = o.optJSONArray("books") ?: JSONArray()
-            ReadList(o.getString("id"), o.optString("name"), List(arr.length()) { arr.getString(it) }, o.optLong("created"))
+            ReadList(
+                o.getString("id"), o.optString("name"), List(arr.length()) { arr.getString(it) }, o.optLong("created"),
+                auto = o.optBoolean("auto"), note = o.optString("note"),
+            )
         }.getOrNull()
     }
 }
@@ -41,8 +49,8 @@ enum class ListSort(@StringRes val label: Int) {
 }
 
 /** Збірки зберігаються у readlists.json; порядок у файлі = порядок, який задав користувач. */
-class ReadListRepository(ctx: Context) {
-    private val file = File(ctx.filesDir, "readlists.json")
+class ReadListRepository(ctx: Context, fileName: String = "readlists.json") {
+    private val file = File(ctx.filesDir, fileName)
     private val _lists = MutableStateFlow(load())
     val lists: StateFlow<List<ReadList>> = _lists.asStateFlow()
 
@@ -81,7 +89,16 @@ class ReadListRepository(ctx: Context) {
         return l
     }
 
-    fun rename(id: String, name: String) = changeList(id) { it.copy(name = name.trim()) }
+    /** Перейменована вручну збірка стає звичайною — розумний каталог її більше не чіпає. */
+    fun rename(id: String, name: String) = changeList(id) { it.copy(name = name.trim(), auto = false) }
+
+    /** Замінює всі автоматичні збірки новими (власні збірки користувача лишаються). */
+    fun replaceAuto(lists: List<Pair<String, Pair<String, List<String>>>>) = change { all ->
+        val now = System.currentTimeMillis()
+        lists.mapIndexed { i, (name, p) ->
+            ReadList(UUID.randomUUID().toString(), name, p.second, now - i, auto = true, note = p.first)
+        } + all.filterNot { it.auto }
+    }
 
     fun delete(id: String) = change { all -> all.filterNot { it.id == id } }
 

@@ -168,6 +168,118 @@ object MihonBackup {
         Result(backup.manga.size, library, chapters, read, sessions, storesAdded, missing)
     }
 
+    // ---- Експорт у формат Mihon (поля й номери — як у моделях резервної копії Mihon) ----
+
+    @Serializable
+    class OutBackup(
+        @ProtoNumber(1) val manga: List<OutManga>,
+        @ProtoNumber(101) val sources: List<OutSource>,
+        @ProtoNumber(106) val repos: List<OutRepo>,
+    )
+
+    @Serializable
+    class OutManga(
+        @ProtoNumber(1) val source: Long,
+        @ProtoNumber(2) val url: String,
+        @ProtoNumber(3) val title: String,
+        @ProtoNumber(4) val artist: String? = null,
+        @ProtoNumber(5) val author: String? = null,
+        @ProtoNumber(6) val description: String? = null,
+        @ProtoNumber(7) val genre: List<String>,
+        @ProtoNumber(8) val status: Int,
+        @ProtoNumber(9) val thumbnailUrl: String? = null,
+        @ProtoNumber(13) val dateAdded: Long,
+        @ProtoNumber(14) val viewer: Int,
+        @ProtoNumber(16) val chapters: List<OutChapter>,
+        @ProtoNumber(100) val favorite: Boolean,
+        @ProtoNumber(103) val viewerFlags: Int,
+        @ProtoNumber(104) val history: List<OutHistory>,
+        @ProtoNumber(111) val initialized: Boolean,
+    )
+
+    @Serializable
+    class OutChapter(
+        @ProtoNumber(1) val url: String,
+        @ProtoNumber(2) val name: String,
+        @ProtoNumber(3) val scanlator: String? = null,
+        @ProtoNumber(4) val read: Boolean,
+        @ProtoNumber(5) val bookmark: Boolean,
+        @ProtoNumber(6) val lastPageRead: Long,
+        @ProtoNumber(7) val dateFetch: Long,
+        @ProtoNumber(8) val dateUpload: Long,
+        @ProtoNumber(9) val chapterNumber: Float,
+        @ProtoNumber(10) val sourceOrder: Long,
+    )
+
+    @Serializable
+    class OutHistory(@ProtoNumber(1) val url: String, @ProtoNumber(2) val lastRead: Long, @ProtoNumber(3) val readDuration: Long)
+
+    @Serializable
+    class OutSource(@ProtoNumber(1) val name: String, @ProtoNumber(2) val sourceId: Long)
+
+    @Serializable
+    class OutRepo(
+        @ProtoNumber(1) val baseUrl: String,
+        @ProtoNumber(2) val name: String,
+        @ProtoNumber(3) val shortName: String? = null,
+        @ProtoNumber(4) val website: String,
+        @ProtoNumber(5) val signingKeyFingerprint: String,
+    )
+
+    // Обов'язкові поля не мають значень за замовчуванням і пишуться завжди; порожні (null) — пропускаються
+    private val outProto = kotlinx.serialization.protobuf.ProtoBuf
+
+    /**
+     * Резервна копія для Mihon / Tachiyomi (.tachibk): бібліотека манги, розділи з позначками й сторінками,
+     * останнє читання з часом читання, режим читалки, назви джерел і репозиторії розширень.
+     * Повертає кількість тайтлів.
+     */
+    suspend fun export(uri: Uri): Int = withContext(Dispatchers.IO) {
+        val ctx = MangaRuntime.app
+        Graph.mangaSessions.ensureLoaded()
+        val time = Graph.mangaSessions.sessions.value.groupBy { it.bookId }.mapValues { (_, s) -> s.sumOf { it.activeMs } }
+        val list = MangaGraph.library.entries.value.values.filter { it.favorite || it.lastRead > 0 }
+        val manga = list.map { m ->
+            val viewer = when (m.mode) {
+                MangaMode.LTR -> 1
+                MangaMode.RTL -> 2
+                MangaMode.VERTICAL -> 3
+                MangaMode.WEBTOON -> 4
+                null -> 0
+            }
+            OutManga(
+                source = m.sourceId, url = m.url, title = m.title, artist = m.artist, author = m.author,
+                description = m.description, genre = m.genres, status = m.status, thumbnailUrl = m.thumbnail,
+                dateAdded = m.added, viewer = viewer,
+                chapters = m.chapters.mapIndexed { i, c ->
+                    OutChapter(
+                        url = c.url, name = c.name, scanlator = c.scanlator, read = c.read, bookmark = false,
+                        lastPageRead = c.lastPage.toLong(), dateFetch = m.added, dateUpload = c.date,
+                        chapterNumber = c.number, sourceOrder = i.toLong(),
+                    )
+                },
+                favorite = m.favorite, viewerFlags = viewer,
+                history = listOfNotNull(
+                    m.lastChapterUrl?.takeIf { m.lastRead > 0 }?.let { OutHistory(it, m.lastRead, time[m.id] ?: 0L) },
+                ),
+                initialized = m.initialized,
+            )
+        }
+        val sources = list.map { it.sourceId }.distinct().map { id ->
+            OutSource(Extensions.source(id)?.name ?: Extensions.extensionOf(id)?.name ?: id.toString(), id)
+        }
+        val repos = Extensions.stores.value.map { s ->
+            OutRepo(
+                baseUrl = s.indexUrl.substringBeforeLast('/'), name = s.name, shortName = s.badge.takeIf { it != s.name },
+                website = s.website.ifBlank { s.indexUrl.substringBeforeLast('/') }, signingKeyFingerprint = s.signingKey,
+            )
+        }
+        val bytes = outProto.encodeToByteArray(OutBackup.serializer(), OutBackup(manga, sources, repos))
+        val out = ctx.contentResolver.openOutputStream(uri, "w") ?: throw IOException("Can't write the file")
+        java.util.zip.GZIPOutputStream(out).use { it.write(bytes) }
+        manga.size
+    }
+
     /** Доступні розширення, що містять джерела з [ids]. */
     fun extensionsFor(ids: Collection<Long>): List<AvailableExt> {
         val set = ids.toSet()

@@ -93,6 +93,7 @@ sealed interface Screen {
     data class MangaSourceSettings(val sourceId: Long) : Screen
     data object MangaStats : Screen
     data class MangaMigrate(val id: String) : Screen
+    data class MangaList(val id: String) : Screen
     /** Автор, жанр, серія… — сторінка групи на полиці книг або манги. */
     data class LibraryGroup(val manga: Boolean, val by: String, val key: String) : Screen
 }
@@ -121,6 +122,7 @@ private val StackSaver = Saver<MutableList<Screen>, ArrayList<String>>(
                 is Screen.MangaSourceSettings -> "MP$SEP${s.sourceId}"
                 Screen.MangaStats -> "MT$SEP"
                 is Screen.MangaMigrate -> "MM$SEP${s.id}"
+                is Screen.MangaList -> "ML$SEP${s.id}"
                 is Screen.LibraryGroup -> "MG$SEP${s.manga}$SEP${s.by}$SEP${s.key}"
             }
         })
@@ -140,6 +142,7 @@ private val StackSaver = Saver<MutableList<Screen>, ArrayList<String>>(
                         "MP" -> Screen.MangaSourceSettings(m[1].toLong())
                         "MT" -> Screen.MangaStats
                         "MM" -> Screen.MangaMigrate(m[1])
+                        "ML" -> Screen.MangaList(m[1])
                         "MG" -> Screen.LibraryGroup(m[1].toBoolean(), m[2], m[3])
                         else -> null
                     }
@@ -375,6 +378,7 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
                     onOpenManga = { push(Screen.MangaDetails(it)) },
                     onMangaStats = { push(Screen.MangaStats) },
                     onOpenGroup = { manga, by, key -> push(Screen.LibraryGroup(manga, by.name, key)) },
+                    onOpenMangaList = { push(Screen.MangaList(it)) },
                 )
             }
         }
@@ -411,6 +415,7 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
                     Screen.Settings -> SettingsScreen(
                         onBack = back,
                         onStats = { push(Screen.Stats) },
+                        onMangaStats = { push(Screen.MangaStats) },
                         onQuotes = { push(Screen.Quotes) },
                         onReadLists = { push(Screen.ReadLists) },
                     )
@@ -466,6 +471,12 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
                         onRead = { id, ch -> push(Screen.MangaReader(id, ch)) },
                         onWebView = { url, id -> push(Screen.MangaWeb(url, id)) },
                         onMigrate = { push(Screen.MangaMigrate(it)) },
+                    )
+
+                    is Screen.MangaList -> com.pylypchuk.simba.ui.manga.MangaCollectionScreen(
+                        listId = screen.id,
+                        onBack = back,
+                        onOpenManga = { push(Screen.MangaDetails(it)) },
                     )
 
                     is Screen.MangaMigrate -> MangaMigrateScreen(

@@ -12,7 +12,7 @@ repositories that [Mihon](https://github.com/mihonapp/mihon) uses.
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.4.1-B3202F)
+![Version](https://img.shields.io/badge/version-1.4.3-B3202F)
 
 **English** · [Українська](README.uk.md)
 
@@ -28,7 +28,8 @@ repositories that [Mihon](https://github.com/mihonapp/mihon) uses.
 - 🎧 **Browse like a music app.** Group your shelf by authors, genres, series and formats; for manga, also by sources and status.
 - 📖 **A real book feel.** Pages curl under your finger like paper, or you can use slide, cover, fade, instant or continuous scroll.
 - 🗂️ **Manga from extension repositories.** Add a repo such as [keiyoushi/extensions](https://github.com/keiyoushi/extensions), install sources and read online or offline.
-- 🔁 **Move over from Mihon.** Import a `.tachibk` backup with your library, read chapters, last pages, history and repositories.
+- ✨ **Smart catalog.** One button, and Simba sorts your manga into collections and names them itself.
+- 🔁 **Backups both ways.** A full Simba backup of everything, or a `.tachibk` for Mihon; restore from either.
 - 📊 **Reading statistics** for books and manga separately: weekly, monthly and yearly charts, hours of the day, a reading calendar and streaks.
 - 🐱 **Three living cats** that blink, twitch their ears and meow when you tap them.
 
@@ -54,7 +55,8 @@ Simba includes part of the **Mihon** engine: the source API, the networking laye
 (OkHttp, Cloudflare handling via WebView, rate limiting) and the extension loader. This means
 **the same extensions work in Simba as in Mihon.**
 
-1. Library → **+** → **Find manga & manhwa** → **Extensions** → **Repositories**.
+1. Library → **+** → **Find manga & manhwa** → **Extensions** → **Repositories**
+   (or Settings → *My data* → **Repositories**).
 2. Paste a repository link, for example `https://github.com/keiyoushi/extensions`.
    You can also tap the ready-made *keiyoushi/extensions* chip.
 3. Install extensions for the sites you like. An extension is accepted only if its signature
@@ -64,14 +66,27 @@ Simba includes part of the **Mihon** engine: the source API, the networking laye
 
 **Reader modes:** webtoon (continuous strip), right-to-left, left-to-right and vertical pages.
 It supports pinch and double-tap zoom, volume keys and a smooth move to the next chapter.
+In webtoon mode you can turn on **seamless chapters**: the next chapter follows right after the
+current one, with a short marker showing where one ends and the next begins.
 
 **Extension settings:** sources that have settings (mirror/domain, language, quality and so on)
 show a ⚙ button, just like in Mihon.
 
+**Collections & smart catalog:** your own manga collections, like playlists (title menu ⋮ → Add to collection).
+The **Smart catalog** button sorts your library into collections in one tap — by genre and genre pairs,
+format (manga / manhwa / manhua), author, reading progress, length, publishing status, source and
+language — and names each one, with a note on why the titles belong together. Your own collections stay untouched.
+
 **Downloads:** save chapters for offline reading. Downloads continue while the app is open.
 
-**Import from Mihon:** Settings → *My data* → **Import from Mihon**, then pick a `.tachibk` file.
-Simba brings over your library, read marks and last pages, reading history (it goes into manga
+**Backups:** Settings → *My data* → **Backups**.
+- **Simba backup** (`.simba`) holds everything: books with covers, manga library, collections, quotes,
+  statistics, settings, repositories and extensions. Downloaded chapters are left out.
+- **Backup for Mihon** (`.tachibk`) holds your manga library, read chapters, last pages, reading
+  history, reader modes and repositories, so you can open it in Mihon or Tachiyomi forks.
+- **Restore** accepts either file. A Simba backup replaces the current data and restarts the app.
+
+When you restore a Mihon / Tachiyomi `.tachibk`, Simba brings over your library, read marks and last pages, reading history (it goes into manga
 statistics), the reader mode of each title and your extension repositories. Afterwards it offers to
 install the missing extensions in one tap. Importing again never overwrites your progress.
 
@@ -103,9 +118,6 @@ cd Simba
   Use your own key before publishing to a store.
 - Optional: after installing via `adb`, precompile the app for a faster start:
   `adb shell cmd package compile -m speed -f com.pylypchuk.simba`
-- Optional font: Extra is not included (it is proprietary). If you have the right to use it, put
-  `extra_regular/bold/italic/bold_italic.ttf` into `app/src/main/assets/fonts/` and it will
-  appear in the font list.
 
 **Tech:** Kotlin, Jetpack Compose (Material 3), Coroutines, OkHttp, jsoup, kotlinx.serialization.
 Manga extensions are loaded at runtime with a child-first class loader, as in Mihon.

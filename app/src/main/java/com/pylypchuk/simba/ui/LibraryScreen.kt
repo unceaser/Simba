@@ -81,6 +81,11 @@ import com.pylypchuk.simba.manga.MangaGraph
 import com.pylypchuk.simba.manga.Extensions
 import com.pylypchuk.simba.ui.manga.MangaCard
 import com.pylypchuk.simba.ui.manga.MangaListItem
+import com.pylypchuk.simba.ui.manga.MangaListsRow
+import com.pylypchuk.simba.ui.manga.AddToMangaListSheet
+import com.pylypchuk.simba.manga.SmartCatalog
+import com.pylypchuk.simba.L
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.State
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -107,6 +112,7 @@ fun LibraryScreen(
     onOpenManga: (String) -> Unit,
     onMangaStats: () -> Unit,
     onOpenGroup: (manga: Boolean, by: GroupBy, key: String) -> Unit,
+    onOpenMangaList: (String) -> Unit,
 ) {
     // Поки бібліотека схована (читаєте книгу), не стежимо за змінами — інакше кожне збереження
     // місця читання перескладало б її у фоні просто під час гортання
@@ -118,6 +124,11 @@ fun LibraryScreen(
     val installed by Extensions.installed.collectWhile(active)
     val mangas = remember(mangaMap) { mangaMap.values.filter { it.favorite } }
     var removeManga by remember { mutableStateOf<MangaEntry?>(null) }
+    val mangaLists by Graph.mangaLists.lists.collectWhile(active)
+    var smartBusy by remember { mutableStateOf(false) }
+    var creatingMangaList by remember { mutableStateOf(false) }
+    var addToMangaList by remember { mutableStateOf<String?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             Graph.sessions.ensureLoaded()
@@ -362,6 +373,29 @@ fun LibraryScreen(
                                 }
                             }
                         }
+                        if (dash && app.homeReadLists && mangaShelf) {
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "manga_lists") {
+                                Box(Modifier.animateItem()) {
+                                    MangaListsRow(
+                                        lists = mangaLists,
+                                        mangas = mangaMap,
+                                        smartBusy = smartBusy,
+                                        onSmart = {
+                                            smartBusy = true
+                                            scope.launch {
+                                                val n = withContext(Dispatchers.Default) { SmartCatalog.rebuild() }
+                                                smartBusy = false
+                                                snackbar.showSnackbar(
+                                                    if (n > 0) L.p(R.plurals.sc_done, n) else L.s(R.string.sc_none),
+                                                )
+                                            }
+                                        },
+                                        onCreate = { creatingMangaList = true },
+                                        onOpen = { onOpenMangaList(it.id) },
+                                    )
+                                }
+                            }
+                        }
                         item(span = { GridItemSpan(maxLineSpan) }, key = "groupby") {
                             Box(Modifier.animateItem()) { GroupByRow(groupBy, mangaShelf) { groupBy = it } }
                         }
@@ -510,9 +544,23 @@ fun LibraryScreen(
                 }) { Text(stringResource(R.string.m_remove_library)) }
             },
             dismissButton = {
-                TextButton(onClick = { removeManga = null; onOpenManga(m.id) }) { Text(stringResource(R.string.m_open)) }
+                Row {
+                    TextButton(onClick = { removeManga = null; addToMangaList = m.id }) { Text(stringResource(R.string.m_add_to_list)) }
+                    TextButton(onClick = { removeManga = null; onOpenManga(m.id) }) { Text(stringResource(R.string.m_open)) }
+                }
             },
         )
+    }
+    addToMangaList?.let { id -> AddToMangaListSheet(id) { addToMangaList = null } }
+    if (creatingMangaList) {
+        ReadListNameDialog(
+            title = stringResource(R.string.readlist_new),
+            initial = "",
+            onDismiss = { creatingMangaList = false },
+        ) { name ->
+            creatingMangaList = false
+            onOpenMangaList(Graph.mangaLists.create(name).id)
+        }
     }
     confirmDelete?.let { b ->
         AlertDialog(

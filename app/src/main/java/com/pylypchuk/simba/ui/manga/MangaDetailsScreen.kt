@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.CheckCircle
@@ -129,6 +130,7 @@ fun MangaDetailsScreen(
     var ascending by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var chapterMenu by remember { mutableStateOf<ChapterEntry?>(null) }
+    var addToList by remember { mutableStateOf(false) }
 
     suspend fun refresh(force: Boolean) {
         val src = source ?: return
@@ -211,6 +213,14 @@ fun MangaDetailsScreen(
                             menu = false
                             MangaGraph.downloads.deleteManga(manga.id)
                         })
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.m_add_to_list)) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null) },
+                            onClick = {
+                                menu = false
+                                addToList = true
+                            },
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.m_migrate)) },
                             leadingIcon = { Icon(Icons.Filled.SwapHoriz, null) },
@@ -380,6 +390,7 @@ fun MangaDetailsScreen(
         }
     }
     }
+    if (addToList) AddToMangaListSheet(manga.id) { addToList = false }
     coverFrom?.let { from ->
         CoverViewer(
             url = manga.thumbnail, sourceId = manga.sourceId, from = from, open = coverOpen,

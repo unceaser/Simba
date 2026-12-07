@@ -42,6 +42,9 @@ object Graph {
     /** Сесії читання манги — окремо від книжкових, зі своєю статистикою. */
     lateinit var mangaSessions: SessionRepository
         private set
+    /** Збірки манги (окремо від книжкових). */
+    lateinit var mangaLists: ReadListRepository
+        private set
 
     fun init(app: Application) {
         library = LibraryRepository(app)
@@ -50,6 +53,7 @@ object Graph {
         sessions = SessionRepository(app, io)
         readlists = ReadListRepository(app)
         mangaSessions = SessionRepository(app, io, "manga_sessions.jsonl")
+        mangaLists = ReadListRepository(app, "manga_readlists.json")
         // Жанри й серії для книг, доданих до версії 1.4 — дочитуємо метадані у фоні
         io.launch { library.scanMetadata() }
         // Манга: середовище розширень Mihon, бібліотека манги, завантаження
