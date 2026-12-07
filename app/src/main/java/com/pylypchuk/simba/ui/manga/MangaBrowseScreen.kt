@@ -515,7 +515,11 @@ private fun InstalledRow(e: InstalledExt, busy: Boolean, update: AvailableExt?, 
             ExtIcon(e)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(e.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // Довга назва скорочується трикрапкою, а мітка 18+ завжди лишається цілою
+                    Text(
+                        e.name, style = MaterialTheme.typography.titleSmall, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                    )
                     if (e.nsfw) {
                         Spacer(Modifier.width(6.dp))
                         NsfwBadge()
@@ -560,7 +564,10 @@ private fun AvailableRow(e: AvailableExt, busy: Boolean, onInstall: () -> Unit) 
             RemoteImage(e.iconUrl, null, Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)), targetW = 96)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(e.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        e.name, style = MaterialTheme.typography.titleSmall, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                    )
                     if (e.nsfw) {
                         Spacer(Modifier.width(6.dp))
                         NsfwBadge()

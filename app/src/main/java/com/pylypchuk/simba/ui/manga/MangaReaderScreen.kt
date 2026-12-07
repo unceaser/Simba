@@ -92,12 +92,14 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.pylypchuk.simba.R
@@ -113,6 +115,8 @@ import com.pylypchuk.simba.reader.ReaderWindowEffects
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -120,6 +124,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Стан однієї сторінки розділу. */
 private sealed interface PageState {
@@ -199,13 +204,75 @@ private val decodedCache = object : LruCache<String, Decoded>((Runtime.getRuntim
 
 private const val MAX_STRIP = 2800
 
-private val ratioCache = java.util.concurrent.ConcurrentHashMap<String, Float>()
+private val sizeCache = java.util.concurrent.ConcurrentHashMap<String, IntArray>()
 
-/** Співвідношення ширини до висоти зображення — лише із заголовка файлу, без декодування. */
-private fun imageRatio(file: File): Float = ratioCache.getOrPut(file.absolutePath) {
+/** Ширина й висота зображення — лише із заголовка файлу, без декодування. */
+private fun imageSize(file: File): IntArray? = sizeCache[file.absolutePath] ?: run {
     val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     runCatching { BitmapFactory.decodeFile(file.absolutePath, o) }
-    if (o.outWidth > 0 && o.outHeight > 0) o.outWidth.toFloat() / o.outHeight else 0f
+    if (o.outWidth > 0 && o.outHeight > 0) intArrayOf(o.outWidth, o.outHeight).also { sizeCache[file.absolutePath] = it } else null
+}
+
+/** Співвідношення ширини до висоти зображення (0 — невідомо). */
+private fun imageRatio(file: File): Float = imageSize(file)?.let { it[0].toFloat() / it[1] } ?: 0f
+
+// ---- Вебтун: довгу сторінку ріжемо на смуги, і кожна смуга — окремий рядок стрічки ----
+// Декодуються лише смуги на екрані й поруч. Раніше сторінка декодувалася цілою (вебтун — це 40+ МБ),
+// кеш вміщав одну-дві, і сторінка, що поверталася на екран, до секунди лишалася чорною.
+
+/** Найбільша висота смуги, у ширинах сторінки: на телефоні це трохи більше пів екрана. */
+private const val STRIP_ASPECT = 1.5f
+
+/** Скільки смуг у сторінці; звичайна сторінка манги — одна. */
+private fun stripCount(w: Int, h: Int): Int = maxOf(1, kotlin.math.ceil(h / (w * STRIP_ASPECT)).toInt())
+
+/** Верхня межа смуги [j] з [n] у пікселях файлу (межа [n] — висота сторінки). */
+private fun stripTop(h: Int, n: Int, j: Int): Int = (h.toLong() * j / n).toInt()
+
+private val stripCache = object : LruCache<String, ImageBitmap>((Runtime.getRuntime().maxMemory() / 4).toInt()) {
+    override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+}
+private val stripLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
+
+private fun stripKey(file: File, top: Int, bottom: Int, targetW: Int) = "${file.absolutePath}#$top-$bottom@$targetW"
+
+/** Декодує смугу [top, bottom) файлу під ширину стрічки [targetW]. Ту саму смугу двічі одночасно не декодуємо. */
+private fun decodeStrip(file: File, w: Int, h: Int, top: Int, bottom: Int, targetW: Int): ImageBitmap? {
+    val key = stripKey(file, top, bottom, targetW)
+    stripCache.get(key)?.let { return it }
+    val lock = stripLocks.getOrPut(key) { Any() }
+    try {
+        synchronized(lock) {
+            stripCache.get(key)?.let { return it }
+            var sample = 1
+            while (w / (sample * 2) >= targetW) sample *= 2
+            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+            val bmp = if (top == 0 && bottom >= h) {
+                BitmapFactory.decodeFile(file.absolutePath, opts)
+            } else {
+                runCatching {
+                    val dec = if (Build.VERSION.SDK_INT >= 31) {
+                        BitmapRegionDecoder.newInstance(file.absolutePath)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        BitmapRegionDecoder.newInstance(file.absolutePath, false)
+                    }
+                    try { dec?.decodeRegion(Rect(0, top, w, bottom), opts) } finally { dec?.recycle() }
+                }.getOrNull() ?: cropStrip(file, opts, sample, top, bottom)
+            } ?: return null
+            return bmp.asImageBitmap().also { stripCache.put(key, it) }
+        }
+    } finally {
+        stripLocks.remove(key, lock)
+    }
+}
+
+/** Для форматів, які не декодуються частинами (як-от GIF): декодуємо цілим і вирізаємо смугу. */
+private fun cropStrip(file: File, opts: BitmapFactory.Options, sample: Int, top: Int, bottom: Int): Bitmap? {
+    val full = BitmapFactory.decodeFile(file.absolutePath, opts) ?: return null
+    val y = (top / sample).coerceIn(0, full.height - 1)
+    val sh = ((bottom - top) / sample).coerceIn(1, full.height - y)
+    return Bitmap.createBitmap(full, 0, y, full.width, sh).also { if (it !== full) full.recycle() }
 }
 
 private fun decode(file: File, targetW: Int): Decoded? {
@@ -415,7 +482,10 @@ private fun ErrorBox(message: String, onRetry: (() -> Unit)?, modifier: Modifier
 /** Рядок стрічки: сторінка розділу, роздільник між розділами, кінець, завантаження чи помилка розділу. */
 private sealed interface Row_ {
     val key: String
-    data class Page(val ch: ChapterEntry, val loader: ChapterPages, val i: Int) : Row_ { override val key get() = "p|${ch.url}|$i" }
+    /** Смуга [strip] сторінки [i]; перша смуга має той самий ключ, що й заглушка сторінки, поки та вантажиться. */
+    data class Page(val ch: ChapterEntry, val loader: ChapterPages, val i: Int, val strip: Int = 0) : Row_ {
+        override val key get() = if (strip == 0) "p|${ch.url}|$i" else "p|${ch.url}|$i|$strip"
+    }
     data class Divider(val done: ChapterEntry, val next: ChapterEntry) : Row_ { override val key get() = "d|${done.url}" }
     data class End(val ch: ChapterEntry, val next: ChapterEntry?) : Row_ { override val key get() = "e|${ch.url}" }
     data class Loading(val ch: ChapterEntry) : Row_ { override val key get() = "l|${ch.url}" }
@@ -448,7 +518,11 @@ private fun WebtoonView(
         when {
             l.error != null -> out += Row_.Error(ch, l.error!!)
             !l.ready -> out += Row_.Loading(ch)
-            else -> l.states.indices.forEach { out += Row_.Page(ch, l, it) }
+            else -> l.states.forEachIndexed { i, st ->
+                // Довга сторінка — кілька смуг; розмір відомий із заголовка, щойно файл завантажено
+                val n = (st as? PageState.Ready)?.let { r -> imageSize(r.file)?.let { stripCount(it[0], it[1]) } } ?: 1
+                for (j in 0 until n) out += Row_.Page(ch, l, i, j)
+            }
         }
         val next = nextOf(ch)
         if (si < segments.lastIndex) {
@@ -461,7 +535,10 @@ private fun WebtoonView(
         out
     }
 
-    val list = rememberLazyListState(initialFirstVisibleItemIndex = startPage.coerceIn(0, maxOf(0, rows.size - 1)))
+    val list = rememberLazyListState(
+        initialFirstVisibleItemIndex = rows.indexOfFirst { it is Row_.Page && it.ch.url == start.url && it.i == startPage }
+            .takeIf { it >= 0 } ?: startPage.coerceIn(0, maxOf(0, rows.size - 1)),
+    )
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val screenH = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
@@ -521,7 +598,11 @@ private fun WebtoonView(
             snapshotFlow {
                 val info = list.layoutInfo
                 val last = info.visibleItemsInfo.lastOrNull()?.index ?: 0
-                val nearEnd = last >= info.totalItemsCount - 4
+                // "Близько до кінця" рахуємо в сторінках: довга сторінка займає кілька рядків стрічки
+                val nearEnd = when (val r = latestRows.getOrNull(last)) {
+                    is Row_.Page -> r.ch.url == segments.last().url && r.i >= r.loader.states.size - 4
+                    else -> last >= info.totalItemsCount - 4
+                }
                 val atTop = !list.canScrollBackward && list.isScrollInProgress
                 nearEnd to atTop
             }.distinctUntilChanged().collect { (nearEnd, atTop) ->
@@ -542,15 +623,20 @@ private fun WebtoonView(
         }
     }
 
-    // Наперед декодуємо сусідні сторінки, щоб під час прокрутки вони не з'являлися порожніми
+    // Наперед декодуємо сусідні смуги (близько трьох екранів униз і одного вгору), щоб під час прокрутки
+    // вони не з'являлися порожніми. Нова позиція скасовує застарілий список.
     LaunchedEffect(list, targetW) {
         if (targetW <= 0) return@LaunchedEffect
-        snapshotFlow { list.firstVisibleItemIndex }.distinctUntilChanged().collect { i ->
+        snapshotFlow { list.firstVisibleItemIndex }.distinctUntilChanged().collectLatest { i ->
             withContext(Dispatchers.IO) {
-                for (k in listOf(i + 1, i + 2, i + 3, i - 1, i - 2)) {
+                for (k in listOf(i + 1, i + 2, i + 3, i + 4, i + 5, i - 1, i - 2)) {
+                    ensureActive()
                     val r = latestRows.getOrNull(k) as? Row_.Page ?: continue
                     val st = r.loader.states.getOrNull(r.i) as? PageState.Ready ?: continue
-                    runCatching { decode(st.file, targetW) }
+                    val sz = imageSize(st.file) ?: continue
+                    val n = stripCount(sz[0], sz[1])
+                    if (r.strip >= n) continue
+                    runCatching { decodeStrip(st.file, sz[0], sz[1], stripTop(sz[1], n, r.strip), stripTop(sz[1], n, r.strip + 1), targetW) }
                 }
             }
         }
@@ -612,7 +698,15 @@ private fun WebtoonView(
         ) {
             items(rows, key = { it.key }, contentType = { it::class }) { r ->
                 when (r) {
-                    is Row_.Page -> PageImage(r.loader.states[r.i], w, fit = false, onRetry = { scope.launch { r.loader.retry(r.i) } })
+                    is Row_.Page -> {
+                        val st = r.loader.states[r.i]
+                        val sz = (st as? PageState.Ready)?.let { imageSize(it.file) }
+                        if (st is PageState.Ready && sz != null) {
+                            PageStrip(st.file, sz[0], sz[1], r.strip, w)
+                        } else {
+                            PageImage(st, w, fit = false, onRetry = { scope.launch { r.loader.retry(r.i) } })
+                        }
+                    }
                     is Row_.Divider -> ChapterDivider(r.done, r.next)
                     is Row_.End -> ChapterEnd(r.ch, r.next) { r.next?.let(onNext) }
                     is Row_.Loading -> Box(Modifier.fillMaxWidth().height(with(density) { (screenH * 0.6f).toDp() }), contentAlignment = Alignment.Center) {
@@ -622,6 +716,33 @@ private fun WebtoonView(
                 }
             }
         }
+    }
+}
+
+/**
+ * Смуга сторінки вебтуна. Висота відома одразу (із заголовка файлу), тож стрічка не відскакує, а декодується
+ * лише ця смуга. Межі смуг округлюємо від початку сторінки, щоб сусідні смуги стикувалися без щілин.
+ */
+@Composable
+private fun PageStrip(file: File, w: Int, h: Int, strip: Int, targetW: Int) {
+    val n = stripCount(w, h)
+    val top = stripTop(h, n, strip.coerceIn(0, n - 1))
+    val bottom = stripTop(h, n, strip.coerceIn(0, n - 1) + 1)
+    val key = stripKey(file, top, bottom, targetW)
+    // Готова смуга з кешу — одразу, без порожнього кадру
+    val bmp by produceState(stripCache.get(key), key) {
+        if (value == null) value = withContext(Dispatchers.IO) { runCatching { decodeStrip(file, w, h, top, bottom, targetW) }.getOrNull() }
+    }
+    Box(
+        Modifier.fillMaxWidth().layout { m, c ->
+            val width = c.maxWidth
+            val y0 = (top.toDouble() * width / w).roundToInt()
+            val y1 = (bottom.toDouble() * width / w).roundToInt()
+            val p = m.measure(Constraints.fixed(width, maxOf(1, y1 - y0)))
+            layout(width, p.height) { p.place(0, 0) }
+        },
+    ) {
+        bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
     }
 }
 
@@ -935,17 +1056,18 @@ private fun ReaderMenu(
                                 )
                             }
                             androidx.compose.material3.HorizontalDivider()
+                            // Пункти з галочкою меню не закривають: видно, що галочка змінилась, і можна змінити ще одну
                             if (mode == MangaMode.WEBTOON) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.m_seamless)) },
                                     trailingIcon = { androidx.compose.material3.Checkbox(checked = seamless, onCheckedChange = null) },
-                                    onClick = { open = false; onSeamless(!seamless) },
+                                    onClick = { onSeamless(!seamless) },
                                 )
                             }
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.opt_volume_keys)) },
                                 trailingIcon = { androidx.compose.material3.Checkbox(checked = volumeKeys, onCheckedChange = null) },
-                                onClick = { open = false; onVolumeKeys(!volumeKeys) },
+                                onClick = { onVolumeKeys(!volumeKeys) },
                             )
                         }
                     }

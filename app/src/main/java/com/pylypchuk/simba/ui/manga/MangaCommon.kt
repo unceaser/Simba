@@ -181,7 +181,7 @@ fun NsfwBadge(modifier: Modifier = Modifier) {
             .background(Brush.linearGradient(listOf(Color(0xFFE5483D), Color(0xFF9E1A28))))
             .padding(horizontal = 5.dp, vertical = 1.dp),
     ) {
-        Text("18+", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text("18+", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
     }
 }
 
