@@ -1,0 +1,41 @@
+---
+import { languages, localePath, ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+  class?: string;
+}
+
+const { lang, class: cls } = Astro.props;
+const label = lang === 'uk' ? 'Мова' : 'Language';
+---
+
+<div class:list={['segmented', 'lang-switch', cls]} role="group" aria-label={label}>
+  {
+    (Object.keys(languages) as Lang[]).map((l) => (
+      <a
+        href={localePath(l)}
+        hreflang={l}
+        lang={l}
+        data-lang={l}
+        aria-current={l === lang ? 'page' : undefined}
+        title={languages[l]}
+      >
+        {ui[l].short}
+      </a>
+    ))
+  }
+</div>
+
+<script>
+  // Remember an explicit choice, so the English page doesn't send a Ukrainian browser to /uk/ again
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('.lang-switch a[data-lang]')) {
+    a.addEventListener('click', () => {
+      try {
+        localStorage.setItem('simba-lang', a.dataset.lang!);
+      } catch {}
+      // Stay in the same section of the page
+      if (location.hash.length > 1) a.hash = location.hash;
+    });
+  }
+</script>

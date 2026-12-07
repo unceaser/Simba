@@ -181,6 +181,11 @@
     <string name="m_lang_multi">Multilingual</string>
     <string name="m_lang_other">Other</string>
     <string name="m_downloads_empty">Chapters you download for offline reading will show up here.</string>
+    <string name="m_dl_channel">Chapter downloads</string>
+    <string name="m_dl_queued">%1$d more in queue</string>
+    <string name="m_dl_done_title">Downloads finished</string>
+    <string name="m_dl_done_text">Downloaded chapters: %1$d</string>
+    <string name="m_dl_done_failed">Downloaded: %1$d, failed: %2$d</string>
     <string name="m_cancel_all">Cancel all</string>
     <string name="m_retry">Retry</string>
     <string name="m_settings">Manga settings</string>

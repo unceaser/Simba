@@ -1,0 +1,130 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
+import Icon from './Icon.astro';
+import LangSwitch from './LangSwitch.astro';
+import { localePath, ui, type Lang } from '../i18n/ui';
+import { REPO_URL } from '../lib/release';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang].footer;
+const readme = lang === 'uk' ? `${REPO_URL}/blob/main/README.uk.md` : `${REPO_URL}#readme`;
+const links = [
+  { href: REPO_URL, label: t.links.github, icon: 'github' as const },
+  { href: `${REPO_URL}/releases`, label: t.links.releases, icon: 'download' as const },
+  { href: readme, label: t.links.readme, icon: 'notes' as const },
+];
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="top">
+      <div class="brand-block">
+        <a class="brand" href={localePath(lang)}>
+          <Image src={logo} alt="" width={44} height={44} densities={[1, 2]} class="brand__logo" />
+          <span>Simba</span>
+        </a>
+        <p class="tagline">{t.tagline}</p>
+      </div>
+      <ul class="links" role="list">
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href} rel="noopener">
+                <Icon name={l.icon} />
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <LangSwitch lang={lang} />
+    </div>
+    <div class="small">
+      <p>{t.credits}</p>
+      <p>{t.demo}</p>
+      <p class="made">{t.made} · 2026</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: clamp(3rem, 8vw, 6rem);
+    padding-block: clamp(2.5rem, 6vw, 4rem) 2.5rem;
+    background: var(--surface-low);
+    border-top: 1px solid var(--outline-variant);
+  }
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem 2rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--outline-variant);
+  }
+  .brand-block {
+    display: grid;
+    gap: .4rem;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .7rem;
+    font-family: var(--font-serif);
+    font-size: 1.75rem;
+    font-weight: 900;
+    text-decoration: none;
+  }
+  .brand :global(.brand__logo) {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+  .tagline {
+    color: var(--on-variant);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: 0;
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+      min-height: 2.75rem;
+      padding-inline: 1rem;
+      border-radius: 999px;
+      font-weight: 650;
+      text-decoration: none;
+      border: 1.5px solid var(--outline-variant);
+      transition: border-color .2s, color .2s;
+      &:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+    }
+    :global(svg) {
+      width: 1.1rem;
+      height: 1.1rem;
+    }
+  }
+  .small {
+    display: grid;
+    gap: .6rem;
+    padding-top: 1.75rem;
+    font-size: .8125rem;
+    color: var(--on-variant);
+    max-width: 90ch;
+  }
+  .made {
+    margin-top: .4rem;
+    font-weight: 650;
+  }
+</style>

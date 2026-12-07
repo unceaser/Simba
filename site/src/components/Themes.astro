@@ -1,0 +1,221 @@
+---
+import { Picture } from 'astro:assets';
+import SectionHead from './SectionHead.astro';
+import Icon from './Icon.astro';
+import { fill, ui, type Lang } from '../i18n/ui';
+import { shot, type ShotName } from '../lib/shots';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang].themes;
+
+/** The app's palettes (Theme.kt): background, surface, primary, and the library screenshot in that palette. */
+const palettes: { id: keyof typeof t.names; bg: string; surface: string; primary: string; container: string; shot: ShotName }[] = [
+  { id: 'light', bg: '#FFF8F6', surface: '#FCEAE7', primary: '#B3261E', container: '#FFDAD5', shot: 'lib-light' },
+  { id: 'cabernet', bg: '#160F10', surface: '#251A1C', primary: '#FF6F61', container: '#BB2649', shot: 'lib-dark' },
+  { id: 'mocha', bg: '#15110F', surface: '#241E1A', primary: '#F08A70', container: '#7A5444', shot: 'palette-mocha' },
+  { id: 'graphite', bg: '#121214', surface: '#212125', primary: '#FF6F61', container: '#9B1B30', shot: 'palette-graphite' },
+  { id: 'amoled', bg: '#000000', surface: '#111113', primary: '#FF6F61', container: '#8E1022', shot: 'palette-amoled' },
+];
+---
+
+<section id="themes" class="section themes" aria-labelledby="themes-title">
+  <div class="container split">
+    <div class="stack">
+      <SectionHead id="themes-title" kicker={t.kicker} title={t.title} text={t.text} />
+
+      <fieldset class="palettes reveal" data-palettes>
+        <legend class="visually-hidden">{t.title}</legend>
+        {
+          palettes.map((p) => (
+            <label
+              class="pal"
+              style={`--p-bg:${p.bg};--p-surface:${p.surface};--p-primary:${p.primary};--p-container:${p.container}`}
+            >
+              <input type="radio" name="palette" value={p.id} checked={p.id === 'cabernet'} />
+              <span class="pal__preview" aria-hidden="true">
+                <i class="pal__bar" />
+                <i class="pal__card" />
+                <i class="pal__dot" />
+                <span class="pal__check">
+                  <Icon name="check" />
+                </span>
+              </span>
+              <span class="pal__name">{t.names[p.id]}</span>
+            </label>
+          ))
+        }
+      </fieldset>
+    </div>
+
+    <div class="phones reveal-phones">
+      <div class="phone themes__phone">
+        <div class="phone__screen">
+          {
+            palettes.map((p) => (
+              <Picture
+                src={shot(lang, p.shot)}
+                alt={fill(t.alt, { name: t.names[p.id] })}
+                widths={[240, 360, 480, 640, 860]}
+                sizes="(width < 720px) 72vw, 320px"
+                formats={['avif']}
+                fallbackFormat="webp"
+                quality={80}
+                loading="lazy"
+                decoding="async"
+                pictureAttributes={{ class: `pal-shot pal-shot--${p.id}`, 'data-palette': p.id }}
+              />
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { switchTheme, type Palette } from '../scripts/theme';
+
+  const set = document.querySelector<HTMLFieldSetElement>('[data-palettes]')!;
+  const inputs = [...set.querySelectorAll<HTMLInputElement>('input')];
+
+  const sync = () => {
+    const s = window.simba;
+    const id = s.mode === 'light' ? 'light' : s.palette;
+    for (const i of inputs) i.checked = i.value === id;
+  };
+  sync();
+  addEventListener('simba:theme', sync);
+
+  for (const input of inputs) {
+    input.addEventListener('change', () => {
+      const from = input.closest('label')!;
+      if (input.value === 'light') switchTheme({ theme: 'light' }, from);
+      else switchTheme({ theme: 'dark', palette: input.value as Palette }, from);
+    });
+  }
+</script>
+
+<style>
+  .themes .stack {
+    gap: 2rem;
+  }
+
+  .palettes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: .9rem;
+    padding: 0;
+    border: 0;
+  }
+
+  .pal {
+    display: grid;
+    gap: .6rem;
+    cursor: pointer;
+    input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+  .pal__preview {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-m);
+    background: var(--p-bg);
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--on-bg) 14%, transparent);
+    overflow: clip;
+    transition: box-shadow .25s, translate .3s var(--ease-out);
+  }
+  .pal:hover .pal__preview {
+    translate: 0 -3px;
+  }
+  .pal__bar,
+  .pal__card,
+  .pal__dot {
+    position: absolute;
+    display: block;
+  }
+  .pal__bar {
+    inset: 14% 40% auto 12%;
+    height: 9%;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--p-primary) 55%, var(--p-surface));
+  }
+  .pal__card {
+    inset: 34% 12% 14% 12%;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--p-container), color-mix(in oklab, var(--p-container) 55%, #000));
+  }
+  .pal__dot {
+    right: 12%;
+    top: 11%;
+    width: 15%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--p-primary);
+  }
+  .pal__check {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    color: #fff;
+    background: var(--tab-gradient);
+    opacity: 0;
+    scale: .5;
+    transition: opacity .2s, scale .3s var(--ease-spring);
+    :global(svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+  .pal input:checked + .pal__preview {
+    box-shadow:
+      0 0 0 3px var(--bg),
+      0 0 0 5.5px var(--primary);
+  }
+  .pal input:checked + .pal__preview .pal__check {
+    opacity: 1;
+    scale: 1;
+  }
+  .pal input:focus-visible + .pal__preview {
+    outline: 3px solid var(--primary);
+    outline-offset: 8px;
+  }
+  .pal__name {
+    font-size: .9375rem;
+    font-weight: 650;
+    text-align: center;
+  }
+
+  .themes__phone {
+    --w: clamp(250px, 26vw, 320px);
+    rotate: 3deg;
+  }
+  .themes__phone .phone__screen {
+    position: relative;
+  }
+  .themes__phone :global(.pal-shot) {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity .5s var(--ease-out);
+  }
+  .themes:has(input[value='light']:checked) :global(.pal-shot--light),
+  .themes:has(input[value='cabernet']:checked) :global(.pal-shot--cabernet),
+  .themes:has(input[value='mocha']:checked) :global(.pal-shot--mocha),
+  .themes:has(input[value='graphite']:checked) :global(.pal-shot--graphite),
+  .themes:has(input[value='amoled']:checked) :global(.pal-shot--amoled) {
+    opacity: 1;
+  }
+</style>

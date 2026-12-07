@@ -12,7 +12,7 @@ repositories that [Mihon](https://github.com/mihonapp/mihon) uses.
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://www.android.com/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
-[![Version](https://img.shields.io/badge/version-1.5.4-B3202F)](../../releases)
+[![Version](https://img.shields.io/badge/version-1.5.7-B3202F)](../../releases)
 
 **English** · [Українська](README.uk.md)
 
@@ -41,7 +41,7 @@ repositories that [Mihon](https://github.com/mihonapp/mihon) uses.
 | **Formats** | EPUB, FB2, FB2.ZIP, MOBI / AZW / PRC, PDF, DOCX, ODT, RTF, TXT, HTML, CBZ |
 | **Import** | Pick files, or add a whole folder with its subfolders. Duplicates are skipped. |
 | **Typography** | Precise pagination, language-aware hyphenation, justified text, epigraphs, poems and images |
-| **Fonts** | Literata, Noto Serif, Roboto and other system fonts, plus your own TTF/OTF |
+| **Fonts** | Literata, Noto Serif, Roboto and other system fonts, plus your own TTF/OTF — add a whole family at once (regular, bold, italic) |
 | **Page turns** | Book curl (follows your finger), slide, cover, fade, instant, or continuous scroll; volume keys |
 | **Position** | Every book reopens exactly where you left it, down to the pixel |
 | **Quotes** | Select text across pages, save quotes and jump back to the page you came from |
@@ -79,7 +79,7 @@ The **Smart catalog** button sorts your library into collections in one tap — 
 format (manga / manhwa / manhua), author, reading progress, length, publishing status, source and
 language — and names each one, with a note on why the titles belong together. Your own collections stay untouched.
 
-**Downloads:** save chapters for offline reading. Downloads continue while the app is open.
+**Downloads:** save chapters for offline reading. Downloads keep going in the background after you close the app, with progress in a notification, and pick up where they left off if Android stops Simba.
 
 **Backups:** Settings → *My data* → **Backups**.
 - **Simba backup** (`.simba`) holds everything: books with covers, manga library, collections, quotes,

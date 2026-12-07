@@ -32,8 +32,9 @@ import java.io.IOException
  */
 object MangaImages {
     private val ctx get() = MangaRuntime.app
-    private val coverDir by lazy { File(ctx.cacheDir, "manga_covers").apply { mkdirs() } }
-    private val pageDir by lazy { File(ctx.cacheDir, "manga_pages").apply { mkdirs() } }
+    // Android може очистити кеш, поки Simba працює, — тож папки перевіряємо щоразу, а не один раз
+    private val coverDir get() = File(ctx.cacheDir, "manga_covers").apply { if (!isDirectory) mkdirs() }
+    private val pageDir get() = File(ctx.cacheDir, "manga_pages").apply { if (!isDirectory) mkdirs() }
     private val netLimit = Semaphore(6)
 
     private val mem = object : LruCache<String, ImageBitmap>((Runtime.getRuntime().maxMemory() / 10).toInt()) {

@@ -1,0 +1,360 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
+import Icon from './Icon.astro';
+import LangSwitch from './LangSwitch.astro';
+import { localePath, ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang];
+const links = [
+  ['reading', t.nav.reading],
+  ['library', t.nav.library],
+  ['manga', t.nav.manga],
+  ['stats', t.nav.stats],
+  ['themes', t.nav.themes],
+] as const;
+---
+
+<a class="skip-link" href="#main">{t.nav.skip}</a>
+
+<header class="site-header">
+  <div class="container bar">
+    <a class="brand" href={localePath(lang)}>
+      <Image src={logo} alt="" width={38} height={38} densities={[1, 2]} loading="eager" class="brand__logo" />
+      <span>Simba</span>
+    </a>
+
+    <nav class="nav" aria-label={t.nav.menu}>
+      <ul role="list">
+        {
+          links.map(([id, label]) => (
+            <li>
+              <a href={`#${id}`}>{label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="actions">
+      <LangSwitch lang={lang} class="actions__lang" />
+      <button
+        type="button"
+        class="icon-btn theme-toggle"
+        data-theme-toggle
+        data-labels={JSON.stringify(t.nav.theme)}
+        aria-label={t.nav.theme.auto}
+        title={t.nav.theme.auto}
+      >
+        <Icon name="auto" class="ti ti--auto" />
+        <Icon name="sun" class="ti ti--light" />
+        <Icon name="dark" class="ti ti--dark" />
+      </button>
+      <a class="btn btn--primary btn--sm header-cta" href="#download">
+        <Icon name="download" />
+        {t.nav.download}
+      </a>
+      <button type="button" class="icon-btn menu-btn" popovertarget="site-menu" aria-label={t.nav.menu}>
+        <Icon name="menu" />
+      </button>
+    </div>
+  </div>
+  <div class="scroll-progress" aria-hidden="true"></div>
+</header>
+
+<div id="site-menu" class="menu" popover>
+  <nav aria-label={t.nav.menu}>
+    <ul role="list">
+      {
+        links.map(([id, label]) => (
+          <li>
+            <a href={`#${id}`}>{label}</a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+  <div class="menu__foot">
+    <LangSwitch lang={lang} />
+    <a class="btn btn--primary btn--sm" href="#download">
+      <Icon name="download" />
+      {t.nav.download}
+    </a>
+  </div>
+</div>
+
+<script>
+  import { switchTheme, warmOtherTheme, type ThemeChoice } from '../scripts/theme';
+
+  const btn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
+  const labels = JSON.parse(btn.dataset.labels!) as Record<ThemeChoice, string>;
+  const order: ThemeChoice[] = ['auto', 'light', 'dark'];
+
+  const sync = () => {
+    const label = labels[window.simba.theme];
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+  };
+  sync();
+  addEventListener('simba:theme', sync);
+
+  btn.addEventListener('click', () => {
+    const next = order[(order.indexOf(window.simba.theme) + 1) % order.length];
+    switchTheme({ theme: next }, btn);
+  });
+  // Load the screenshots of the other theme as soon as someone reaches for the switch
+  for (const type of ['pointerenter', 'focus', 'touchstart']) btn.addEventListener(type, warmOtherTheme, { once: true, passive: true });
+
+  const menu = document.getElementById('site-menu')!;
+  menu.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('a')) menu.hidePopover();
+  });
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: var(--header-h);
+    background: color-mix(in oklab, var(--bg) 78%, transparent);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    border-bottom: 1px solid color-mix(in oklab, var(--outline-variant) 60%, transparent);
+    transition: background-color .4s;
+  }
+
+  /* Transparent at the very top, glassy once the page scrolls */
+  @supports (animation-timeline: scroll()) {
+    .site-header {
+      animation: header-glass linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 140px;
+    }
+  }
+  @keyframes header-glass {
+    from {
+      background-color: transparent;
+      border-bottom-color: transparent;
+      backdrop-filter: none;
+    }
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 100%;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .65rem;
+    margin-inline-end: auto;
+    font-family: var(--font-serif);
+    font-size: 1.6rem;
+    font-weight: 900;
+    letter-spacing: -.01em;
+    text-decoration: none;
+    color: var(--on-bg);
+  }
+  .brand__logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    box-shadow: 0 4px 12px -4px rgb(122 17 27 / .6);
+    transition: rotate .5s var(--ease-spring);
+  }
+  .brand:hover .brand__logo {
+    rotate: -12deg;
+  }
+
+  .nav ul {
+    display: flex;
+    gap: .25rem;
+    padding: 0;
+  }
+  .nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding-inline: .9rem;
+    border-radius: 999px;
+    font-size: .9375rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--on-variant);
+    transition: color .2s, background-color .2s;
+    &:hover {
+      color: var(--on-bg);
+      background: var(--surface-low);
+    }
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    color: var(--on-variant);
+    transition: color .2s, background-color .2s;
+    &:hover {
+      color: var(--on-bg);
+      background: var(--surface-low);
+    }
+    :global(svg) {
+      width: 1.4rem;
+      height: 1.4rem;
+    }
+  }
+
+  .theme-toggle :global(.ti) {
+    display: none;
+  }
+  :global(:root[data-theme='auto']) .theme-toggle :global(.ti--auto),
+  :global(:root:not([data-theme])) .theme-toggle :global(.ti--auto),
+  :global(:root[data-theme='light']) .theme-toggle :global(.ti--light),
+  :global(:root[data-theme='dark']) .theme-toggle :global(.ti--dark) {
+    display: block;
+  }
+
+  :global(.btn--sm) {
+    min-height: 2.5rem;
+    padding: .4rem 1.1rem;
+    font-size: .9375rem;
+  }
+
+  .menu-btn {
+    display: none;
+    anchor-name: --site-menu;
+  }
+
+  .scroll-progress {
+    position: absolute;
+    inset: auto 0 -1px 0;
+    height: 2px;
+    background: var(--tab-gradient);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+  }
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress {
+      animation: progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+  @keyframes progress {
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @media (width < 1040px) {
+    .nav {
+      display: none;
+    }
+    .menu-btn {
+      display: grid;
+    }
+  }
+  @media (width < 640px) {
+    .header-cta,
+    .actions :global(.actions__lang) {
+      display: none;
+    }
+    .actions {
+      gap: .25rem;
+    }
+  }
+
+  /* Mobile menu: a popover anchored to its button */
+  .menu {
+    position: fixed;
+    inset: auto;
+    top: calc(var(--header-h) + .25rem);
+    right: var(--gutter);
+    width: min(19rem, calc(100vw - 2 * var(--gutter)));
+    margin: 0;
+    padding: .75rem;
+    border: 1px solid var(--outline-variant);
+    border-radius: var(--radius-l);
+    background: color-mix(in oklab, var(--surface-lowest) 92%, transparent);
+    backdrop-filter: blur(20px);
+    color: var(--on-bg);
+    box-shadow: 0 24px 60px -20px rgb(0 0 0 / .4);
+    opacity: 0;
+    translate: 0 -10px;
+    scale: .97;
+    transform-origin: top right;
+    transition:
+      opacity .2s,
+      translate .3s var(--ease-out),
+      scale .3s var(--ease-out),
+      overlay .3s allow-discrete,
+      display .3s allow-discrete;
+
+    &:popover-open {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+    }
+
+    ul {
+      display: grid;
+      padding: 0;
+    }
+    a:not(.btn) {
+      display: flex;
+      align-items: center;
+      min-height: 3rem;
+      padding-inline: 1rem;
+      border-radius: var(--radius-m);
+      font-weight: 600;
+      text-decoration: none;
+      &:hover {
+        background: var(--surface-low);
+      }
+    }
+  }
+  @starting-style {
+    .menu:popover-open {
+      opacity: 0;
+      translate: 0 -10px;
+      scale: .97;
+    }
+  }
+  @supports (position-area: bottom) {
+    .menu {
+      position-anchor: --site-menu;
+      position-area: bottom span-left;
+      top: auto;
+      right: auto;
+      margin-top: .75rem;
+    }
+  }
+  .menu__foot {
+    display: grid;
+    justify-items: start;
+    gap: .75rem;
+    margin-top: .5rem;
+    padding: .75rem .25rem .25rem;
+    border-top: 1px solid var(--outline-variant);
+    :global(.btn) {
+      justify-self: stretch;
+      justify-content: center;
+    }
+  }
+</style>

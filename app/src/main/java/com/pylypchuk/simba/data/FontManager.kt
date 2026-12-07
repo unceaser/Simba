@@ -17,24 +17,30 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Шрифт для читання. Сам Typeface створюється ліниво — запуск програми не сповільнюється. */
-class FontOption(val id: String, val name: String, val custom: Boolean = false, loader: () -> Typeface) {
+/**
+ * Шрифт для читання. Сам Typeface створюється ліниво — запуск програми не сповільнюється.
+ * [files] — файли власного шрифту (усі накреслення родини).
+ */
+class FontOption(
+    val id: String,
+    val name: String,
+    val custom: Boolean = false,
+    val files: List<File> = emptyList(),
+    loader: () -> Typeface,
+) {
     val typeface: Typeface by lazy { runCatching(loader).getOrDefault(Typeface.SERIF) }
 }
 
-/** Вбудовані шрифти (Literata, Extra, системні) + шрифти TTF/OTF, які користувач додав сам. */
+/**
+ * Вбудовані шрифти (Literata, системні) + шрифти TTF/OTF, які користувач додав сам.
+ * Файли однієї родини (Name-Regular, Name-Bold, Name-Italic, Name-BoldItalic…) стають одним шрифтом
+ * зі справжніми жирним і курсивом — так можна додати й будь-який шрифт, якого немає серед вбудованих.
+ */
 class FontManager(private val ctx: Context) {
     private val dir = File(ctx.filesDir, "fonts").apply { mkdirs() }
 
-    /**
-     * Extra — чужа власність, тому в публічному репозиторії його немає. Якщо файли шрифту
-     * покласти в assets/fonts (extra_*.ttf), він з'явиться у виборі сам.
-     */
-    private val hasExtra = runCatching { ctx.assets.open("fonts/extra_regular.ttf").close() }.isSuccess
-
-    private val builtIn: List<FontOption> = listOfNotNull(
+    private val builtIn: List<FontOption> = listOf(
         FontOption("literata", "Literata") { literata() },
-        if (hasExtra) FontOption("extra", "Extra") { extra() } else null,
         FontOption("serif", "Noto Serif") { Typeface.SERIF },
         FontOption("sans", "Roboto") { Typeface.SANS_SERIF },
         FontOption("sans-light", "Roboto Light") { Typeface.create("sans-serif-light", Typeface.NORMAL) },
@@ -73,30 +79,89 @@ class FontManager(private val ctx: Context) {
         return Typeface.Builder(ctx.assets, up).setFontVariationSettings("'wght' 400").build()
     }
 
-    private fun extra(): Typeface {
-        if (Build.VERSION.SDK_INT >= 29) {
-            fun font(name: String, weight: Int, italic: Boolean) = Font.Builder(ctx.assets, "fonts/$name.ttf")
-                .setWeight(weight)
-                .setSlant(if (italic) FontStyle.FONT_SLANT_ITALIC else FontStyle.FONT_SLANT_UPRIGHT)
-                .build()
-            val family = FontFamily.Builder(font("extra_regular", 400, false))
-                .addFont(font("extra_bold", 700, false))
-                .addFont(font("extra_italic", 400, true))
-                .addFont(font("extra_bold_italic", 700, true))
-                .build()
-            return Typeface.CustomFallbackBuilder(family).setSystemFallback("serif").build()
+    /** Файл власного шрифту, розібраний за назвою: "Merriweather_Bold_Italic" → родина Merriweather, жирний курсив. */
+    private class Face(val file: File, val key: String, val family: String, val bold: Boolean, val italic: Boolean)
+
+    private fun face(f: File): Face {
+        val words = f.nameWithoutExtension.split(SEPARATORS).flatMap { it.split(CAMEL) }.filter { it.isNotEmpty() }
+        var end = words.size
+        var bold = false
+        var italic = false
+        while (end > 1) {
+            when (words[end - 1].lowercase()) {
+                "regular", "normal" -> Unit
+                "bold" -> bold = true
+                "italic", "oblique" -> italic = true
+                "bolditalic", "boldoblique" -> { bold = true; italic = true }
+                else -> break
+            }
+            end--
         }
-        return Typeface.createFromAsset(ctx.assets, "fonts/extra_regular.ttf")
+        if (end == words.size) return Face(f, f.nameWithoutExtension.lowercase(), f.nameWithoutExtension, false, false)
+        val base = words.subList(0, end)
+        return Face(
+            f, base.joinToString("") { it.lowercase() },
+            base.joinToString(" ").replaceFirstChar { it.titlecase() }, bold, italic,
+        )
     }
 
     private fun loadCustom(): List<FontOption> =
-        (dir.listFiles() ?: emptyArray()).sortedBy { it.name.lowercase() }.map { f ->
-            FontOption("file:${f.name}", f.nameWithoutExtension, custom = true) { Typeface.createFromFile(f) }
+        (dir.listFiles() ?: emptyArray()).filter { it.isFile }.map(::face).groupBy { it.key }.values
+            .map { group ->
+                // Звичайне накреслення — головне: за ним шрифт і впізнається (id лишається тим самим, що й до родин)
+                val faces = group.sortedWith(compareBy({ it.bold }, { it.italic }, { it.file.name.lowercase() }))
+                val main = faces.first()
+                FontOption("file:${main.file.name}", main.family, custom = true, files = faces.map { it.file }) { family(faces) }
+            }
+            .sortedBy { it.name.lowercase() }
+
+    private fun family(faces: List<Face>): Typeface {
+        if (faces.size == 1 || Build.VERSION.SDK_INT < 29) return Typeface.createFromFile(faces.first().file)
+        var builder: FontFamily.Builder? = null
+        val seen = HashSet<Pair<Boolean, Boolean>>()
+        for (f in faces) {
+            if (!seen.add(f.bold to f.italic)) continue
+            val font = Font.Builder(f.file)
+                .setWeight(if (f.bold) 700 else 400)
+                .setSlant(if (f.italic) FontStyle.FONT_SLANT_ITALIC else FontStyle.FONT_SLANT_UPRIGHT)
+                .build()
+            builder = builder?.addFont(font) ?: FontFamily.Builder(font)
         }
+        return Typeface.CustomFallbackBuilder(builder!!.build()).setSystemFallback("serif").build()
+    }
 
-    fun typeface(id: String): Typeface = _fonts.value.firstOrNull { it.id == id }?.typeface ?: Typeface.SERIF
+    /**
+     * Шрифт, яким насправді читаємо. Невідомий id (видалений шрифт або колишній вбудований) —
+     * беремо власний шрифт з тією ж назвою, якщо людина його додала, інакше Literata.
+     */
+    fun resolve(id: String): String {
+        val list = _fonts.value
+        if (list.any { it.id == id }) return id
+        return list.firstOrNull { it.custom && it.name.equals(id, ignoreCase = true) }?.id ?: builtIn.first().id
+    }
 
-    suspend fun import(uri: Uri): FontOption = withContext(Dispatchers.IO) {
+    fun typeface(id: String): Typeface {
+        val real = resolve(id)
+        return _fonts.value.firstOrNull { it.id == real }?.typeface ?: Typeface.SERIF
+    }
+
+    /** Додає один або кілька файлів (наприклад, усі накреслення родини); повертає шрифт, до якого вони увійшли. */
+    suspend fun import(uris: List<Uri>): FontOption = withContext(Dispatchers.IO) {
+        var last: File? = null
+        var error: Throwable? = null
+        for (uri in uris) {
+            try {
+                last = copy(uri)
+            } catch (t: Throwable) {
+                error = t
+            }
+        }
+        _fonts.value = builtIn + loadCustom()
+        val target = last ?: throw (error ?: IllegalArgumentException(L.s(R.string.font_error_read)))
+        _fonts.value.first { o -> o.files.any { it.name == target.name } }
+    }
+
+    private fun copy(uri: Uri): File {
         var name = "font.ttf"
         runCatching {
             ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
@@ -114,14 +179,17 @@ class FontManager(private val ctx: Context) {
         if (tf == Typeface.DEFAULT) {
             target.delete(); throw IllegalArgumentException(L.s(R.string.font_error_read))
         }
-        val option = FontOption("file:${target.name}", target.nameWithoutExtension, custom = true) { tf }
-        _fonts.value = _fonts.value.filterNot { it.id == option.id } + option
-        option
+        return target
     }
 
     fun delete(option: FontOption) {
         if (!option.custom) return
-        File(dir, option.id.removePrefix("file:")).delete()
-        _fonts.value = _fonts.value.filterNot { it.id == option.id }
+        option.files.forEach { it.delete() }
+        _fonts.value = builtIn + loadCustom()
+    }
+
+    private companion object {
+        val SEPARATORS = Regex("[ _.-]+")
+        val CAMEL = Regex("(?<=[a-z])(?=[A-Z])")
     }
 }

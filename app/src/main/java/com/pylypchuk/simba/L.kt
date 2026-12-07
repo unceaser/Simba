@@ -39,7 +39,10 @@ object L {
     /** Контекст із ресурсами потрібною мовою. */
     fun wrap(base: Context, lang: String): Context {
         val loc = Locale.forLanguageTag(effective(lang))
-        val cfg = Configuration(base.resources.configuration)
+        // Порожня конфігурація, у якій задано лише мову. Копія поточної "заморозила" б у контексті орієнтацію,
+        // розмір екрана й нічний режим на момент запуску: активність сама обробляє поворот (configChanges),
+        // і без цього Compose так і не дізнався б, що екран повернули
+        val cfg = Configuration()
         cfg.setLocale(loc)
         cfg.setLayoutDirection(loc)
         return base.createConfigurationContext(cfg)

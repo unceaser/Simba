@@ -1,0 +1,53 @@
+---
+import { Picture } from 'astro:assets';
+import type { Lang } from '../i18n/ui';
+import { shot, type ShotName } from '../lib/shots';
+
+interface Props {
+  lang: Lang;
+  /** Screenshot for the light theme (or the only one). */
+  src: ShotName;
+  /** Screenshot for the dark theme; the page shows the one that matches its theme. */
+  dark?: ShotName;
+  alt: string;
+  /** Rendered width of the screen, for the browser to pick a file. */
+  sizes?: string;
+  class?: string;
+  style?: string;
+  /** Opens a large copy in the lightbox when tapped. */
+  zoom?: boolean;
+}
+
+const { lang, src, dark, alt, sizes = '(width < 720px) 68vw, 300px', class: cls, style, zoom = true } = Astro.props;
+
+const light = shot(lang, src);
+const darkImg = dark ? shot(lang, dark) : undefined;
+const widths = [240, 360, 480, 640, 860];
+const common = {
+  widths,
+  sizes,
+  fallbackFormat: 'webp' as const,
+  quality: 80,
+  loading: 'lazy' as const,
+  decoding: 'async' as const,
+  alt,
+};
+const Screen = zoom ? 'button' : 'div';
+---
+
+<div class:list={['phone', cls]} style={style}>
+  <Screen class="phone__screen" type={zoom ? 'button' : undefined} data-zoom={zoom ? '' : undefined}>
+    <Picture
+      src={light}
+      {...common}
+      formats={['avif']}
+      pictureAttributes={{ class: darkImg ? 'pic--light' : undefined }}
+      data-full={light.src}
+    />
+    {
+      darkImg && (
+        <Picture src={darkImg} {...common} formats={['avif']} pictureAttributes={{ class: 'pic--dark' }} data-full={darkImg.src} />
+      )
+    }
+  </Screen>
+</div>

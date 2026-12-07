@@ -9,6 +9,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -34,6 +35,9 @@ class MangaDownloads(private val scope: CoroutineScope) {
 
     private val root by lazy { File(MangaRuntime.app.filesDir, "manga_dl").apply { mkdirs() } }
 
+    /** Черга на диску: якщо Android закриє Simba посеред завантаження, наступний запуск продовжить. */
+    private val queueFile by lazy { File(MangaRuntime.app.filesDir, "manga_dl_queue.json") }
+
     private val _queue = MutableStateFlow<List<Task>>(emptyList())
     val queue: StateFlow<List<Task>> = _queue.asStateFlow()
 
@@ -50,6 +54,35 @@ class MangaDownloads(private val scope: CoroutineScope) {
                 m.listFiles()?.forEach { c -> if (File(c, ".done").isFile) set += "${m.name}/${c.name}" }
             }
             _downloaded.value = set
+            val saved = runCatching {
+                val arr = org.json.JSONArray(queueFile.readText())
+                (0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    Task(o.getString("m"), o.getString("c"), o.getString("mt"), o.getString("cn"))
+                }
+            }.getOrDefault(emptyList()).filter { it.key !in set }
+            if (saved.isNotEmpty()) {
+                _queue.value = saved + _queue.value.filter { q -> saved.none { it.key == q.key } }
+                start()
+            }
+        }
+    }
+
+    /** Повернулися в застосунок: якщо черга чекає (сервіс не вдалося запустити з фону) — запускаємо. */
+    fun resume() {
+        if (_queue.value.any { it.error == null }) {
+            MangaDownloadService.start(MangaRuntime.app)
+            start()
+        }
+    }
+
+    private fun persist() {
+        val arr = org.json.JSONArray()
+        _queue.value.forEach { t ->
+            arr.put(org.json.JSONObject().put("m", t.mangaId).put("c", t.chapterUrl).put("mt", t.mangaTitle).put("cn", t.chapterName))
+        }
+        synchronized(queueFile) {
+            runCatching { if (arr.length() == 0) queueFile.delete() else queueFile.writeText(arr.toString()) }
         }
     }
 
@@ -71,6 +104,10 @@ class MangaDownloads(private val scope: CoroutineScope) {
             .filter { it.key !in queued }
         if (add.isEmpty()) return
         _queue.value += add
+        scope.launch(Dispatchers.IO) {
+            persist()
+            MangaGraph.library.flush()
+        }
         start()
     }
 
@@ -78,6 +115,7 @@ class MangaDownloads(private val scope: CoroutineScope) {
         val key = "$mangaId/${mangaKey(chapterUrl)}"
         val first = _queue.value.firstOrNull()
         _queue.value = _queue.value.filterNot { it.key == key }
+        scope.launch(Dispatchers.IO) { persist() }
         if (first?.key == key) {
             worker?.cancel()
             worker = null
@@ -89,6 +127,7 @@ class MangaDownloads(private val scope: CoroutineScope) {
     fun cancelAll() {
         val q = _queue.value
         _queue.value = emptyList()
+        scope.launch(Dispatchers.IO) { persist() }
         worker?.cancel()
         worker = null
         q.firstOrNull()?.let { t -> scope.launch(Dispatchers.IO) { dir(t.mangaId, t.chapterUrl).let { if (!File(it, ".done").isFile) it.deleteRecursively() } } }
@@ -115,14 +154,20 @@ class MangaDownloads(private val scope: CoroutineScope) {
 
     private fun start() {
         if (worker?.isActive == true) return
+        if (_queue.value.none { it.error == null }) return
+        MangaDownloadService.start(MangaRuntime.app)
         worker = scope.launch(Dispatchers.IO) {
+            // Черга з минулого запуску стартує одразу з застосунком — чекаємо, поки розширення прочитаються
+            Extensions.loaded.first { it }
             while (isActive) {
                 val task = _queue.value.firstOrNull { it.error == null } ?: break
                 val err = runCatching { download(task) }.exceptionOrNull()
                 if (!isActive) break
                 if (err == null) {
-                    _queue.value = _queue.value.filterNot { it.key == task.key }
+                    // Спершу позначаємо завантаженим, потім прибираємо з черги: сервіс рахує готові розділи
                     _downloaded.value += task.key
+                    _queue.value = _queue.value.filterNot { it.key == task.key }
+                    persist()
                 } else {
                     _queue.value = _queue.value.map {
                         if (it.key == task.key) it.copy(error = err.message ?: err.javaClass.simpleName) else it

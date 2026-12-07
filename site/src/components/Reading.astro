@@ -1,0 +1,106 @@
+---
+import Features from './Features.astro';
+import Phone from './Phone.astro';
+import ReaderDemo from './ReaderDemo.astro';
+import SectionHead from './SectionHead.astro';
+import { ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang].reading;
+---
+
+<section id="reading" class="section reading" aria-labelledby="reading-title">
+  <div class="container">
+    <SectionHead id="reading-title" kicker={t.kicker} title={t.title} text={t.text} />
+
+    <div class="split reading__main">
+      <Features items={t.features} />
+      <div class="card demo reveal">
+        <h3 class="demo__title">{t.demoTitle}</h3>
+        <ReaderDemo lang={lang} />
+      </div>
+    </div>
+
+    <div class="deck reveal-phones">
+      <Phone lang={lang} src="reader-paper" alt={t.altPaper} sizes="(width < 720px) 68vw, 240px" />
+      <Phone lang={lang} src="look-font" alt={t.altFont} sizes="(width < 720px) 68vw, 240px" />
+      <Phone lang={lang} src="look-theme" dark="look-theme-dark" alt={t.altLook} sizes="(width < 720px) 68vw, 260px" />
+      <Phone lang={lang} src="reader-controls" alt={t.altControls} sizes="(width < 720px) 68vw, 240px" />
+      <Phone lang={lang} src="reader-crimson" alt={t.altCrimson} sizes="(width < 720px) 68vw, 240px" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .reading__main {
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+    align-items: start;
+  }
+  .demo {
+    display: grid;
+    gap: 1.5rem;
+    padding-block: 2rem 2.25rem;
+    @media (width < 520px) {
+      padding-inline: .75rem;
+    }
+    background:
+      radial-gradient(90% 60% at 50% 0%, color-mix(in oklab, var(--primary) 9%, transparent), transparent 70%),
+      var(--surface-low);
+  }
+  .demo__title {
+    text-align: center;
+    font-size: clamp(1.35rem, 1.1rem + 1vw, 1.75rem);
+    font-weight: 800;
+  }
+
+  /* A fan of phones */
+  .deck {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    margin-top: clamp(3.5rem, 7vw, 6rem);
+    padding-bottom: 2rem;
+  }
+  .deck :global(.phone) {
+    --w: clamp(190px, 19vw, 240px);
+    margin-inline: calc(var(--w) * -.12);
+    transition: translate .45s var(--ease-out), rotate .45s var(--ease-out), scale .45s var(--ease-out);
+  }
+  .deck :global(.phone:nth-child(1)) { rotate: -9deg; translate: 0 3.2rem; z-index: 1; }
+  .deck :global(.phone:nth-child(2)) { rotate: -4.5deg; translate: 0 1rem; z-index: 2; }
+  .deck :global(.phone:nth-child(3)) { --w: clamp(210px, 21vw, 260px); z-index: 3; }
+  .deck :global(.phone:nth-child(4)) { rotate: 4.5deg; translate: 0 1rem; z-index: 2; }
+  .deck :global(.phone:nth-child(5)) { rotate: 9deg; translate: 0 3.2rem; z-index: 1; }
+  @media (hover: hover) {
+    .deck :global(.phone:hover) {
+      z-index: 5;
+      scale: 1.04;
+      translate: 0 -.75rem;
+    }
+  }
+
+  @media (width < 720px) {
+    .deck {
+      justify-content: flex-start;
+      gap: 1rem;
+      margin-inline: calc(-1 * var(--gutter));
+      padding: 1rem var(--gutter) 2rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+    .deck :global(.phone),
+    .deck :global(.phone:nth-child(n)) {
+      --w: min(64vw, 260px);
+      margin: 0;
+      rotate: none;
+      translate: none;
+      scroll-snap-align: center;
+    }
+  }
+</style>

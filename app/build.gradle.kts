@@ -28,8 +28,8 @@ android {
         applicationId = "com.pylypchuk.simba"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "1.5.4"
+        versionCode = 17
+        versionName = "1.5.7"
         resourceConfigurations += listOf("en", "uk", "de", "es", "it", "fr")
     }
 

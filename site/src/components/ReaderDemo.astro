@@ -1,0 +1,539 @@
+---
+import hyphenEn from 'hyphen/en-gb';
+import hyphenUk from 'hyphen/uk';
+import Icon from './Icon.astro';
+import { fill, ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang];
+const d = t.demo;
+
+// Soft hyphens at the break points, like Simba's own reader: justified text stays even in every browser
+const hyphenator = lang === 'uk' ? hyphenUk : hyphenEn;
+const paragraphs = d.paragraphs.map((p) => hyphenator.hyphenateSync(p));
+
+/** The ten reader themes of the app (SettingsRepository.kt): background, text, accent. */
+const themes = [
+  ['day', '#FFFFFF', '#1F1B1B', '#B3261E'],
+  ['paper', '#FBF7F0', '#2D2A26', '#A4262C'],
+  ['sepia', '#F3E7D3', '#5B4636', '#8E3B2E'],
+  ['rose', '#FFF0EE', '#3D2325', '#C62828'],
+  ['mint', '#E6F0E8', '#22332A', '#2E6B4F'],
+  ['sky', '#E9F0F7', '#1E2A36', '#2F5C8A'],
+  ['dusk', '#2B2D31', '#D5D2CC', '#F28B82'],
+  ['night', '#161214', '#C9BFC0', '#E57373'],
+  ['crimson', '#230A0E', '#EAC8C8', '#FF8A80'],
+  ['amoled', '#000000', '#A8A8A8', '#EF5350'],
+] as const;
+
+const pageText = fill(d.page, { n: '1', total: '1' });
+---
+
+<div class="reader" data-reader data-page-label={d.page}>
+  <div class="reader__stage">
+    <div
+      class="book"
+      tabindex="0"
+      role="group"
+      aria-roledescription={lang === 'uk' ? 'книга' : 'book'}
+      aria-label={`${d.author}. ${d.title}`}
+    >
+      {
+        ['under', 'top'].map((layer) => (
+          <div class:list={['sheet', `sheet--${layer}`]} aria-hidden={layer === 'top' ? 'true' : undefined} hidden={layer === 'top'}>
+            <div class="page">
+              <p class="page__head">{d.title}</p>
+              <div class="page__window">
+                <div class="page__flow" lang={lang}>
+                  <p class="page__author">{d.author}</p>
+                  <p class="page__title">{d.title}</p>
+                  {d.chapter && <p class="page__chapter">{d.chapter}</p>}
+                  <p class="page__ornament" aria-hidden="true">
+                    ❦
+                  </p>
+                  {paragraphs.map((p) => (
+                    <p class="page__p">{p}</p>
+                  ))}
+                </div>
+              </div>
+              <div class="page__foot">
+                <span class="page__num">1 / 1</span>
+                <span class="page__bar">
+                  <i />
+                </span>
+                <span class="page__pct">0%</span>
+              </div>
+            </div>
+            {layer === 'top' && <div class="sheet__shade" />}
+          </div>
+        ))
+      }
+      <div class="book__shade" aria-hidden="true"></div>
+    </div>
+
+    <div class="reader__nav">
+      <button type="button" class="nav-btn" data-turn="-1" aria-label={d.prev}><Icon name="left" /></button>
+      <p class="reader__count" aria-live="polite">{pageText}</p>
+      <button type="button" class="nav-btn" data-turn="1" aria-label={d.next}><Icon name="right" /></button>
+    </div>
+    <p class="reader__hint"><Icon name="touch" />{t.reading.demoHint}</p>
+  </div>
+
+  <fieldset class="swatches">
+    <legend>{d.themeLabel}</legend>
+    {
+      themes.map(([id, bg, fg, ac]) => (
+        <label class="swatch" style={`--sw-bg:${bg};--sw-fg:${fg};--sw-ac:${ac}`}>
+          <input type="radio" name="reader-theme" value={id} checked={id === 'paper'} />
+          <span class="swatch__dot" aria-hidden="true">
+            Aa
+          </span>
+          <span class="swatch__name">{d.themes[id]}</span>
+        </label>
+      ))
+    }
+  </fieldset>
+</div>
+
+<script>
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-reader]')) {
+    const book = root.querySelector<HTMLElement>('.book')!;
+    const under = root.querySelector<HTMLElement>('.sheet--under')!;
+    const top = root.querySelector<HTMLElement>('.sheet--top')!;
+    const shade = top.querySelector<HTMLElement>('.sheet__shade')!;
+    const bookShade = root.querySelector<HTMLElement>('.book__shade')!;
+    const count = root.querySelector<HTMLElement>('.reader__count')!;
+    const label = root.dataset.pageLabel!;
+    const GAP = 48;
+
+    let cur = 0;
+    let total = 1;
+    let busy = false;
+
+    const flowOf = (sheet: HTMLElement) => sheet.querySelector<HTMLElement>('.page__flow')!;
+
+    const show = (sheet: HTMLElement, page: number) => {
+      sheet.style.setProperty('--page', String(page));
+      sheet.querySelector('.page__num')!.textContent = `${page + 1} / ${total}`;
+      const pct = total > 1 ? Math.round((page / (total - 1)) * 100) : 100;
+      sheet.querySelector('.page__pct')!.textContent = `${pct}%`;
+      sheet.style.setProperty('--progress', `${pct}%`);
+      sheet.classList.toggle('is-first', page === 0);
+    };
+
+    const measure = () => {
+      const flow = flowOf(under);
+      const w = flow.clientWidth;
+      if (!w) return;
+      total = Math.max(1, Math.round((flow.scrollWidth + GAP) / (w + GAP)));
+      cur = Math.min(cur, total - 1);
+      show(under, cur);
+      show(top, cur);
+      count.textContent = label.replace('{n}', String(cur + 1)).replace('{total}', String(total));
+      root.querySelector<HTMLButtonElement>('[data-turn="-1"]')!.disabled = cur === 0;
+      root.querySelector<HTMLButtonElement>('[data-turn="1"]')!.disabled = cur === total - 1;
+    };
+
+    const nudge = (dir: number) => {
+      if (reduced.matches) return;
+      book.animate(
+        [{ transform: 'translateX(0)' }, { transform: `translateX(${-dir * 10}px)` }, { transform: 'translateX(0)' }],
+        { duration: 300, easing: 'cubic-bezier(.3,.7,.4,1)' },
+      );
+    };
+
+    const turn = async (dir: 1 | -1) => {
+      if (busy) return;
+      const target = cur + dir;
+      if (target < 0 || target >= total) return nudge(dir);
+      busy = true;
+      if (!reduced.matches) {
+        const timing = { duration: 820, easing: 'cubic-bezier(.45,.05,.25,1)' };
+        const away = [
+          { transform: 'rotateY(0deg)', opacity: 1 },
+          { transform: 'rotateY(-95deg)', opacity: 1, offset: 0.72 },
+          { transform: 'rotateY(-140deg)', opacity: 0 },
+        ];
+        const shadeKeys = [{ opacity: 0 }, { opacity: 0.55, offset: 0.72 }, { opacity: 0 }];
+        const underKeys = [{ opacity: 0.5 }, { opacity: 0 }];
+        if (dir === 1) {
+          show(top, cur);
+          show(under, target);
+          top.hidden = false;
+          await Promise.all([
+            top.animate(away, timing).finished,
+            shade.animate(shadeKeys, timing).finished,
+            bookShade.animate(underKeys, timing).finished,
+          ]);
+        } else {
+          show(top, target);
+          top.hidden = false;
+          await Promise.all([
+            top.animate([...away].reverse().map((k, i, a) => ({ ...k, offset: i === 0 ? 0 : i === a.length - 1 ? 1 : 0.28 })), timing).finished,
+            shade.animate([...shadeKeys].reverse(), timing).finished,
+            bookShade.animate([...underKeys].reverse(), timing).finished,
+          ]);
+        }
+      }
+      cur = target;
+      show(under, cur);
+      show(top, cur);
+      top.hidden = true;
+      measure();
+      busy = false;
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-turn]').forEach((b) =>
+      b.addEventListener('click', () => turn(Number(b.dataset.turn) as 1 | -1)),
+    );
+
+    // Tap the left third to go back, the rest to go forward; or swipe
+    let downX = 0;
+    let downY = 0;
+    book.addEventListener('pointerdown', (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+    });
+    book.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - downX;
+      const dy = e.clientY - downY;
+      if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) return turn(dx < 0 ? 1 : -1);
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && !getSelection()?.toString()) {
+        const r = book.getBoundingClientRect();
+        turn(e.clientX - r.left < r.width / 3 ? -1 : 1);
+      }
+    });
+    book.addEventListener('keydown', (e) => {
+      if (['ArrowRight', 'PageDown', ' '].includes(e.key)) {
+        e.preventDefault();
+        turn(1);
+      } else if (['ArrowLeft', 'PageUp'].includes(e.key)) {
+        e.preventDefault();
+        turn(-1);
+      }
+    });
+
+    new ResizeObserver(() => !busy && measure()).observe(flowOf(under));
+    document.fonts.ready.then(measure);
+    measure();
+  }
+</script>
+
+<style>
+  .reader {
+    display: grid;
+    gap: 1.5rem;
+    justify-items: center;
+    --pg-bg: #fbf7f0;
+    --pg-fg: #2d2a26;
+    --pg-ac: #a4262c;
+  }
+  .reader:has(input[value='day']:checked) { --pg-bg: #ffffff; --pg-fg: #1f1b1b; --pg-ac: #b3261e; }
+  .reader:has(input[value='paper']:checked) { --pg-bg: #fbf7f0; --pg-fg: #2d2a26; --pg-ac: #a4262c; }
+  .reader:has(input[value='sepia']:checked) { --pg-bg: #f3e7d3; --pg-fg: #5b4636; --pg-ac: #8e3b2e; }
+  .reader:has(input[value='rose']:checked) { --pg-bg: #fff0ee; --pg-fg: #3d2325; --pg-ac: #c62828; }
+  .reader:has(input[value='mint']:checked) { --pg-bg: #e6f0e8; --pg-fg: #22332a; --pg-ac: #2e6b4f; }
+  .reader:has(input[value='sky']:checked) { --pg-bg: #e9f0f7; --pg-fg: #1e2a36; --pg-ac: #2f5c8a; }
+  .reader:has(input[value='dusk']:checked) { --pg-bg: #2b2d31; --pg-fg: #d5d2cc; --pg-ac: #f28b82; }
+  .reader:has(input[value='night']:checked) { --pg-bg: #161214; --pg-fg: #c9bfc0; --pg-ac: #e57373; }
+  .reader:has(input[value='crimson']:checked) { --pg-bg: #230a0e; --pg-fg: #eac8c8; --pg-ac: #ff8a80; }
+  .reader:has(input[value='amoled']:checked) { --pg-bg: #000000; --pg-fg: #a8a8a8; --pg-ac: #ef5350; }
+
+  .reader__stage {
+    display: grid;
+    gap: 1rem;
+    justify-items: center;
+    width: 100%;
+  }
+
+  .book {
+    position: relative;
+    width: min(100%, 430px);
+    aspect-ratio: 5 / 7.2;
+    perspective: 2200px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: pan-y;
+    border-radius: 22px;
+    outline-offset: 6px;
+  }
+
+  .sheet {
+    position: absolute;
+    inset: 0;
+    border-radius: 22px;
+    background: var(--pg-bg);
+    color: var(--pg-fg);
+    box-shadow:
+      0 1px 0 rgb(0 0 0 / .04),
+      0 30px 60px -30px rgb(35 25 24 / .45),
+      inset 0 0 0 1px color-mix(in oklab, var(--pg-fg) 8%, transparent);
+    transition: background-color .5s, color .5s;
+    overflow: clip;
+  }
+  .sheet[hidden] {
+    display: block;
+    visibility: hidden;
+  }
+  .sheet--top {
+    transform-origin: left center;
+    backface-visibility: hidden;
+    will-change: transform;
+    z-index: 2;
+  }
+  .sheet__shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgb(0 0 0 / .35), transparent 70%);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .book__shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: 22px;
+    background: linear-gradient(90deg, transparent, rgb(0 0 0 / .25));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .page {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: 1.1rem clamp(1.1rem, 4vw, 1.75rem) 1rem;
+    font-family: var(--font-book);
+  }
+  .page__head {
+    text-align: center;
+    font-size: .75rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    opacity: .5;
+    padding-bottom: .9rem;
+    visibility: visible;
+  }
+  .sheet.is-first .page__head {
+    visibility: hidden;
+  }
+
+  .page__window {
+    position: relative;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .page__flow {
+    --gap: 48px;
+    height: 100%;
+    columns: 1;
+    column-gap: var(--gap);
+    column-fill: auto;
+    font-size: clamp(.95rem, .9rem + .25vw, 1.0625rem);
+    line-height: 1.6;
+    text-align: justify;
+    hyphens: manual;
+    -webkit-hyphens: manual;
+    hanging-punctuation: first;
+    transform: translateX(calc(var(--page, 0) * -1 * (100% + var(--gap))));
+  }
+  .page__p {
+    text-indent: 1.4em;
+    orphans: 2;
+    widows: 2;
+  }
+  .page__ornament + .page__p {
+    text-indent: 0;
+  }
+  .page__ornament + .page__p::first-letter {
+    float: left;
+    margin: .08em .1em 0 0;
+    font-size: 3.4em;
+    line-height: .8;
+    font-weight: 700;
+    color: var(--pg-ac);
+  }
+  .page__author {
+    margin-top: 1.2rem;
+    text-align: center;
+    font-size: .8rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--pg-ac);
+  }
+  .page__title {
+    margin-top: .35rem;
+    text-align: center;
+    font-size: 1.65em;
+    font-weight: 700;
+    line-height: 1.15;
+    text-wrap: balance;
+    hyphens: manual;
+  }
+  .page__chapter {
+    margin-top: .8rem;
+    text-align: center;
+    font-size: .8em;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    opacity: .7;
+  }
+  .page__ornament {
+    margin: .6rem 0 1rem;
+    text-align: center;
+    color: var(--pg-ac);
+    font-size: 1.1em;
+  }
+
+  .page__foot {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: .75rem;
+    padding-top: .8rem;
+    font-family: var(--font-sans);
+    font-size: .72rem;
+    font-variant-numeric: tabular-nums;
+    opacity: .6;
+  }
+  .page__bar {
+    height: 3px;
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--pg-fg) 18%, transparent);
+    overflow: hidden;
+    i {
+      display: block;
+      height: 100%;
+      width: var(--progress, 0%);
+      background: var(--pg-ac);
+      transition: width .4s;
+    }
+  }
+
+  .reader__nav {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .nav-btn {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--outline-variant);
+    color: var(--on-bg);
+    transition: border-color .2s, background-color .2s, opacity .2s;
+    &:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    &:disabled {
+      opacity: .35;
+      cursor: default;
+    }
+    :global(svg) {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+  }
+  .reader__count {
+    min-width: 9rem;
+    text-align: center;
+    font-size: .9375rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--on-variant);
+  }
+  .reader__hint {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .8125rem;
+    color: var(--on-variant);
+    :global(svg) {
+      width: 1.1rem;
+      height: 1.1rem;
+    }
+  }
+  @media (hover: hover) {
+    .reader__hint {
+      display: none;
+    }
+  }
+
+  /* Theme swatches, like the Look panel of the app */
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: .9rem .5rem;
+    width: min(100%, 430px);
+    padding: 0;
+    border: 0;
+    legend {
+      margin-bottom: .9rem;
+      font-size: .8125rem;
+      font-weight: 650;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--on-variant);
+    }
+  }
+  .swatch {
+    display: grid;
+    justify-items: center;
+    gap: .35rem;
+    cursor: pointer;
+    input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+  .swatch__dot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 3.1rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    font-family: var(--font-book);
+    font-size: .95rem;
+    font-weight: 600;
+    color: var(--sw-fg);
+    background: var(--sw-bg);
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--on-bg) 16%, transparent);
+    transition: box-shadow .25s, scale .25s var(--ease-spring);
+  }
+  .swatch:hover .swatch__dot {
+    scale: 1.06;
+  }
+  .swatch input:checked + .swatch__dot {
+    box-shadow:
+      inset 0 0 0 2px var(--sw-ac),
+      0 0 0 3px var(--bg),
+      0 0 0 5px var(--sw-ac);
+  }
+  .swatch input:focus-visible + .swatch__dot {
+    outline: 3px solid var(--primary);
+    outline-offset: 7px;
+  }
+  .swatch__name {
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--on-variant);
+    text-align: center;
+    line-height: 1.2;
+  }
+  .swatch input:checked ~ .swatch__name {
+    color: var(--on-bg);
+  }
+</style>

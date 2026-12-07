@@ -1,0 +1,145 @@
+---
+import { ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang];
+---
+
+<section class="highlights" aria-label={lang === 'uk' ? 'Коротко про Simba' : 'Simba at a glance'}>
+  <div class="container">
+    <ul class="grid" role="list">
+      {
+        t.highlights.map((h) => (
+          <li class="card stat reveal">
+            <p class="stat__value">
+              <span class="stat__num" style={`--to: ${h.value}`} aria-hidden="true" />
+              <span class="stat__plain">{h.value}</span>
+            </p>
+            <p class="stat__label">{h.label}</p>
+            <p class="stat__text">{h.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<script>
+  // Typed custom properties (@property) make the number roll; without them it would just jump
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'registerProperty' in CSS) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add('is-counting');
+          io.unobserve(e.target);
+        }
+      },
+      { threshold: 0.6 },
+    );
+    document.querySelectorAll<HTMLElement>('.highlights .stat').forEach((el, i) => {
+      el.style.setProperty('--delay', `${i * 90}ms`);
+      io.observe(el);
+    });
+  }
+</script>
+
+<style>
+  .highlights {
+    padding-bottom: clamp(2rem, 5vw, 3rem);
+  }
+  .grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    @media (width >= 960px) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .stat {
+    display: grid;
+    align-content: start;
+    gap: .15rem;
+    position: relative;
+    overflow: clip;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto -30% -60% auto;
+      width: 70%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle, color-mix(in oklab, var(--primary) 18%, transparent), transparent 70%);
+      pointer-events: none;
+    }
+  }
+
+  .stat__value {
+    font-family: var(--font-serif);
+    font-size: clamp(3rem, 2.2rem + 3vw, 4.75rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -.03em;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(135deg, #e5483d, var(--crimson-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding-bottom: .1em;
+  }
+  :global(:root[data-mode='dark']) .stat__value {
+    background-image: linear-gradient(135deg, #ff8a7a, var(--primary));
+  }
+
+  .stat__num {
+    display: none;
+  }
+
+  /* Numbers count up when the cards come into view (a typed custom property, animated) */
+  @property --n {
+    syntax: '<integer>';
+    inherits: false;
+    initial-value: 0;
+  }
+  .stat.is-counting {
+    .stat__num {
+      display: inline;
+      counter-reset: n var(--n);
+      animation: count 1.3s cubic-bezier(.2, .8, .2, 1) var(--delay, 0ms) both;
+      &::after {
+        content: counter(n);
+      }
+    }
+    .stat__plain {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  @keyframes count {
+    from {
+      --n: 0;
+    }
+    to {
+      --n: var(--to);
+    }
+  }
+
+  .stat__label {
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+  .stat__text {
+    font-size: .9375rem;
+    color: var(--on-variant);
+    line-height: 1.5;
+  }
+</style>

@@ -1,0 +1,23 @@
+---
+import { icons, iconViewBox, type IconName } from '../lib/icons';
+
+interface Props {
+  name: IconName;
+  class?: string;
+  /** Accessible label; without it the icon is decorative. */
+  label?: string;
+}
+
+const { name, class: cls, label } = Astro.props;
+---
+
+<svg
+  class:list={['icon', cls]}
+  viewBox={iconViewBox(name)}
+  fill="currentColor"
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+  focusable="false"
+  set:html={icons[name]}
+/>

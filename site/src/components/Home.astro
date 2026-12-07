@@ -1,0 +1,61 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from './Header.astro';
+import Hero from './Hero.astro';
+import Highlights from './Highlights.astro';
+import Reading from './Reading.astro';
+import Library from './Library.astro';
+import Manga from './Manga.astro';
+import Stats from './Stats.astro';
+import Themes from './Themes.astro';
+import Cats from './Cats.astro';
+import Download from './Download.astro';
+import Faq from './Faq.astro';
+import Footer from './Footer.astro';
+import Lightbox from './Lightbox.astro';
+import type { Lang } from '../i18n/ui';
+import { latestRelease } from '../lib/release';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const release = await latestRelease();
+---
+
+<Base lang={lang} release={release}>
+  <Header lang={lang} />
+  <main id="main">
+    <Hero lang={lang} release={release} />
+    <Highlights lang={lang} />
+    <Reading lang={lang} />
+    <Library lang={lang} />
+    <Manga lang={lang} />
+    <Stats lang={lang} />
+    <Themes lang={lang} />
+    <Cats lang={lang} />
+    <Download lang={lang} release={release} />
+    <Faq lang={lang} />
+  </main>
+  <Footer lang={lang} />
+  <Lightbox lang={lang} />
+</Base>
+
+<script>
+  // On phones the groups of screenshots become swipeable rows: start each one at its middle screenshot
+  const narrow = matchMedia('(width < 720px)');
+  const centerRows = () => {
+    if (!narrow.matches) return;
+    for (const row of document.querySelectorAll<HTMLElement>('.phones--trio, .deck')) {
+      const kids = row.querySelectorAll<HTMLElement>(':scope > .phone');
+      const mid = kids[Math.floor(kids.length / 2)];
+      if (!mid) continue;
+      const r = row.getBoundingClientRect();
+      const m = mid.getBoundingClientRect();
+      row.scrollLeft += m.left + m.width / 2 - (r.left + r.width / 2);
+    }
+  };
+  centerRows();
+  narrow.addEventListener('change', centerRows);
+</script>

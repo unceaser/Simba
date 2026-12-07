@@ -1,0 +1,368 @@
+---
+import { Image } from 'astro:assets';
+import simba from '../assets/cats/simba-cat.webp';
+import simbaBlink from '../assets/cats/simba-cat-blink.webp';
+import ragdoll from '../assets/cats/cat-ragdoll.webp';
+import ragdollBlink from '../assets/cats/cat-ragdoll-blink.webp';
+import black from '../assets/cats/cat-black.webp';
+import blackBlink from '../assets/cats/cat-black-blink.webp';
+import Icon from './Icon.astro';
+import Phone from './Phone.astro';
+import { ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang].cats;
+
+/** The three cats of the About screen (AnimatedCat.kt): badge gradient, heart and bubble colors. */
+const cats = [
+  { id: 'simba', img: simba, blink: simbaBlink, name: t.simba, label: t.labels.simba, badge: ['#B3202F', '#7A111B'], heart: '#FF8A80', bubble: '#8B1520', size: 168 },
+  { id: 'ragdoll', img: ragdoll, blink: ragdollBlink, name: 'Y. Pylypchuk', label: t.labels.ragdoll, badge: ['#9DB6E0', '#4C6AA3'], heart: '#FFB3C7', bubble: '#2F4F8A', size: 116 },
+  { id: 'black', img: black, blink: blackBlink, name: 'Derves', label: t.labels.black, badge: ['#F7C95C', '#CF8A1E'], heart: '#FFD166', bubble: '#6B4A0E', size: 116 },
+] as const;
+---
+
+<section id="cats" class="section cats" aria-labelledby="cats-title">
+  <div class="container">
+    <div class="about">
+      <Image src={simba} alt="" width={440} class="about__watermark" aria-hidden="true" />
+
+      <div class="about__body">
+        <div class="about__text reveal">
+          <p class="about__kicker">{t.kicker}</p>
+          <h2 id="cats-title" class="about__title">{t.title}</h2>
+          <p class="about__lead">{t.text}</p>
+        </div>
+
+        <div class="about__cats" data-meow={t.meow}>
+          {
+            cats.map((c, i) => (
+              <>
+                {i === 1 && <p class="about__friends">{t.friends}</p>}
+                <figure
+                  class:list={['cat', `cat--${c.id}`]}
+                  style={`--seed:${i};--size:${c.size}px;--b1:${c.badge[0]};--b2:${c.badge[1]};--heart:${c.heart};--bubble:${c.bubble}`}
+                >
+                  <button type="button" class="cat__badge" aria-label={c.label}>
+                    <span class="cat__face">
+                      <Image src={c.img} alt="" width={c.size} densities={[1, 2]} loading="lazy" />
+                      <Image src={c.blink} alt="" width={c.size} densities={[1, 2]} loading="lazy" class="cat__blink" />
+                    </span>
+                  </button>
+                  <figcaption class="cat__name">{c.name}</figcaption>
+                </figure>
+              </>
+            ))
+          }
+        </div>
+        <p class="about__hint">
+          <Icon name="paw" />
+          {t.hint}
+        </p>
+      </div>
+
+      <div class="about__phone">
+        <Phone lang={lang} src="about-light" dark="about-dark" alt={t.alt} sizes="300px" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const box = document.querySelector<HTMLElement>('.about__cats');
+  const meow = box?.dataset.meow ?? 'Meow!';
+  const heart =
+    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+
+  for (const badge of document.querySelectorAll<HTMLButtonElement>('.cat__badge')) {
+    const cat = badge.closest<HTMLElement>('.cat')!;
+    badge.addEventListener('click', () => {
+      navigator.vibrate?.(12);
+
+      // "Meow!" bubble
+      cat.querySelector('.cat__bubble')?.remove();
+      const bubble = document.createElement('span');
+      bubble.className = 'cat__bubble';
+      bubble.textContent = meow;
+      bubble.setAttribute('aria-hidden', 'true');
+      cat.append(bubble);
+      setTimeout(() => bubble.classList.add('is-leaving'), 1100);
+      setTimeout(() => bubble.remove(), 1500);
+
+      if (reduced.matches) return;
+
+      // Squash, jump and land, like in the app
+      badge.animate(
+        [
+          { transform: 'translateY(0) scale(1, 1)' },
+          { transform: 'translateY(0) scale(1.14, .86)', offset: 0.13 },
+          { transform: 'translateY(-32%) scale(.96, 1.04)', offset: 0.42 },
+          { transform: 'translateY(0) scale(1.08, .92)', offset: 0.7 },
+          { transform: 'translateY(-4%) scale(.98, 1.02)', offset: 0.85 },
+          { transform: 'translateY(0) scale(1, 1)' },
+        ],
+        { duration: 760, easing: 'ease-out' },
+      );
+
+      // Three hearts float up
+      for (let i = 0; i < 3; i++) {
+        const h = document.createElement('span');
+        h.className = 'cat__heart';
+        h.innerHTML = heart;
+        const dx = Math.random() * 1.2 - 0.6;
+        const s = 0.16 + Math.random() * 0.1;
+        h.style.setProperty('--hs', String(s));
+        cat.append(h);
+        h.animate(
+          [
+            { transform: `translate(-50%, 0) rotate(0deg)`, opacity: 1 },
+            { transform: `translate(calc(-50% + ${dx * 50}%), -220%) rotate(${dx * 25}deg)`, opacity: 0 },
+          ],
+          { duration: 1300, delay: i * 70, easing: 'linear', fill: 'backwards' },
+        ).finished.then(() => h.remove());
+      }
+    });
+  }
+</script>
+
+<style>
+  .about {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: 2rem;
+    padding: clamp(2rem, 5vw, 4.5rem);
+    border-radius: var(--radius-xl);
+    color: #fff;
+    background:
+      radial-gradient(90% 70% at 0% 0%, rgb(255 255 255 / .14), transparent 55%),
+      linear-gradient(135deg, #d32f3a, #8b1520 55%, #3d0710);
+    overflow: clip;
+    box-shadow: 0 50px 90px -50px rgb(139 21 32 / .7);
+  }
+  @supports (corner-shape: squircle) {
+    .about {
+      corner-shape: squircle;
+      border-radius: 72px;
+    }
+  }
+  .about__watermark {
+    position: absolute;
+    z-index: -1;
+    right: -4%;
+    bottom: -12%;
+    width: clamp(260px, 34vw, 440px);
+    opacity: .1;
+    pointer-events: none;
+  }
+
+  .about__body {
+    display: grid;
+    gap: 2rem;
+    justify-items: center;
+    text-align: center;
+  }
+  .about__text {
+    display: grid;
+    gap: .9rem;
+    justify-items: center;
+    max-width: 36rem;
+  }
+  .about__kicker {
+    font-size: .8125rem;
+    font-weight: 650;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: #ffbe98;
+  }
+  .about__title {
+    font-size: clamp(2.25rem, 1.3rem + 3.4vw, 3.75rem);
+    font-weight: 800;
+  }
+  .about__lead {
+    font-size: clamp(1.0625rem, 1rem + .3vw, 1.25rem);
+    color: rgb(255 255 255 / .86);
+  }
+
+  .about__cats {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-content: center;
+    justify-items: center;
+    gap: .5rem 2.5rem;
+  }
+  .cat--simba {
+    grid-column: 1 / -1;
+  }
+  .about__friends {
+    grid-column: 1 / -1;
+    margin-top: .5rem;
+    font-size: .875rem;
+    font-weight: 650;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / .75);
+  }
+
+  .cat {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: .75rem;
+    padding-top: calc(var(--size) * .25);
+  }
+  .cat__badge {
+    position: relative;
+    width: var(--size);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--b1), var(--b2));
+    box-shadow:
+      0 10px 24px -10px rgb(0 0 0 / .55),
+      inset 0 0 0 2px rgb(255 255 255 / .18);
+    transform-origin: 50% 100%;
+    -webkit-tap-highlight-color: transparent;
+    transition: box-shadow .3s;
+    &:hover {
+      box-shadow:
+        0 14px 30px -10px rgb(0 0 0 / .6),
+        inset 0 0 0 2px rgb(255 255 255 / .3);
+    }
+    &:focus-visible {
+      outline-color: #fff;
+      outline-offset: 5px;
+      border-radius: 50%;
+    }
+  }
+  .cat__face {
+    position: absolute;
+    inset: 7%;
+    display: block;
+    animation: tilt calc(9000ms + var(--seed) * 900ms) infinite;
+    :global(img) {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    :global(.cat__blink) {
+      opacity: 0;
+      animation: blink calc(4200ms + var(--seed) * 730ms) infinite;
+    }
+  }
+  .cat__name {
+    padding: .3rem .85rem;
+    border-radius: 999px;
+    font-size: .875rem;
+    font-weight: 700;
+    background: rgb(255 255 255 / .14);
+  }
+  .cat--simba .cat__name {
+    font-family: var(--font-serif);
+    font-size: 1.6rem;
+    font-weight: 900;
+    padding: 0;
+    background: none;
+  }
+
+  /* Soft blinks with a double blink, and a slow head tilt (the rhythm of the app) */
+  @keyframes blink {
+    0%, 69% { opacity: 0; }
+    72.5%, 75.2% { opacity: 1; }
+    80% { opacity: 0; }
+    86% { opacity: 0; }
+    89%, 90.5% { opacity: 1; }
+    95%, 100% { opacity: 0; }
+  }
+  @keyframes tilt {
+    0%, 64% { rotate: 0deg; }
+    74%, 81% { rotate: calc(3deg * (1 - 2 * mod(var(--seed), 2))); }
+    91% { rotate: calc(-2deg * (1 - 2 * mod(var(--seed), 2))); }
+    99%, 100% { rotate: 0deg; }
+  }
+
+  :global(.cat__bubble) {
+    position: absolute;
+    top: 0;
+    left: calc(50% + var(--size) * .3);
+    padding: .3rem .8rem;
+    border-radius: 14px 14px 14px 4px;
+    font-weight: 800;
+    font-size: .95rem;
+    white-space: nowrap;
+    color: var(--bubble);
+    background: #fff;
+    box-shadow: 0 8px 20px -8px rgb(0 0 0 / .4);
+    transform-origin: 0 100%;
+    transition: opacity .3s, scale .3s;
+    z-index: 3;
+  }
+  :global(.cat__bubble.is-leaving) {
+    opacity: 0;
+    scale: .85;
+  }
+  @starting-style {
+    :global(.cat__bubble) {
+      opacity: 0;
+      scale: .6;
+    }
+  }
+  :global(.cat__heart) {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--size) * .3);
+    width: calc(var(--size) * var(--hs, .2));
+    color: var(--heart);
+    pointer-events: none;
+    z-index: 2;
+    filter: drop-shadow(0 2px 4px rgb(0 0 0 / .25));
+    :global(svg) {
+      width: 100%;
+      height: auto;
+    }
+  }
+
+  .about__hint {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    font-size: .9375rem;
+    font-weight: 600;
+    color: rgb(255 255 255 / .8);
+    :global(svg) {
+      width: 1.2rem;
+      height: 1.2rem;
+    }
+  }
+
+  .about__phone {
+    display: none;
+  }
+  @media (width >= 1040px) {
+    .about {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding-bottom: 0;
+      min-height: 640px;
+    }
+    .about__body {
+      padding-bottom: clamp(2rem, 5vw, 4.5rem);
+      align-content: center;
+    }
+    .about__phone {
+      display: block;
+      align-self: end;
+      margin-bottom: -170px;
+      :global(.phone) {
+        --w: 290px;
+        rotate: 5deg;
+      }
+    }
+  }
+</style>

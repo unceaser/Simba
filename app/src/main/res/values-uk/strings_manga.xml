@@ -181,6 +181,11 @@
     <string name="m_lang_multi">Кілька мов</string>
     <string name="m_lang_other">Інше</string>
     <string name="m_downloads_empty">Тут з\'являться розділи, які ви завантажуєте для читання без мережі.</string>
+    <string name="m_dl_channel">Завантаження розділів</string>
+    <string name="m_dl_queued">Ще в черзі: %1$d</string>
+    <string name="m_dl_done_title">Завантаження завершено</string>
+    <string name="m_dl_done_text">Завантажено розділів: %1$d</string>
+    <string name="m_dl_done_failed">Завантажено: %1$d, з помилкою: %2$d</string>
     <string name="m_cancel_all">Скасувати всі</string>
     <string name="m_retry">Повторити</string>
     <string name="m_settings">Налаштування манги</string>

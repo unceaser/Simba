@@ -1,0 +1,31 @@
+---
+interface Props {
+  kicker: string;
+  title: string;
+  text?: string;
+  id?: string;
+  center?: boolean;
+}
+
+const { kicker, title, text, id, center = false } = Astro.props;
+---
+
+<header class:list={['section-head', 'reveal', { 'section-head--center': center }]}>
+  <p class="kicker">{kicker}</p>
+  <h2 class="title" id={id}>{title}</h2>
+  {text && <p class="lead">{text}</p>}
+  <slot />
+</header>
+
+<style>
+  .section-head {
+    display: grid;
+    gap: 1rem;
+    max-width: 44rem;
+  }
+  .section-head--center {
+    margin-inline: auto;
+    text-align: center;
+    justify-items: center;
+  }
+</style>

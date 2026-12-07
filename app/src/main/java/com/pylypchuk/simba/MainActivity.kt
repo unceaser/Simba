@@ -64,6 +64,8 @@ import com.pylypchuk.simba.ui.manga.MangaSourceScreen
 import com.pylypchuk.simba.ui.manga.MangaWebViewScreen
 import com.pylypchuk.simba.ui.manga.SourceSettingsScreen
 import com.pylypchuk.simba.ui.theme.SimbaTheme
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Тривалість переходу між екранами та невелика затримка старту (≈2 кадри — на складання нового екрана). */
@@ -201,6 +203,16 @@ class MainActivity : ComponentActivity() {
         // Фон вікна потрібен лише до першого кадру: далі екрани непрозорі й самі себе зафарбовують.
         // Без нього GPU не заливає зайвий раз увесь екран на кожному кадрі.
         window.decorView.post { window.setBackgroundDrawable(null) }
+        // Перше завантаження розділів — просимо дозвіл на сповіщення (Android 13+), щоб поступ
+        // було видно, коли Simba закрита. Завантаження працюють і без нього, лише без сповіщення.
+        if (Build.VERSION.SDK_INT >= 33) {
+            lifecycleScope.launch {
+                com.pylypchuk.simba.manga.MangaGraph.downloads.queue.first { it.isNotEmpty() }
+                if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 41)
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -236,6 +248,8 @@ class MainActivity : ComponentActivity() {
         UserActivity.poke()
         // Застосунок довго відкритий — раз на добу знову перевіряємо оновлення
         com.pylypchuk.simba.update.AppUpdater.onResume()
+        // Черга завантажень, що лишилась із минулого разу, — продовжуємо
+        com.pylypchuk.simba.manga.MangaGraph.downloads.resume()
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {

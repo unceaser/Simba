@@ -49,7 +49,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -157,8 +158,18 @@ fun MangaDetailsScreen(
     val chapters = remember(manga.chapters, ascending) { if (ascending) manga.chapters.reversed() else manga.chapters }
     val queuedKeys = remember(queue) { queue.associateBy { it.key } }
     val next = manga.nextChapter
+    // "Почати читати" можна, якщо є джерело або розділ уже завантажено
+    val canRead = next != null && (source != null || "${manga.id}/${mangaKey(next.url)}" in downloaded)
+    val readText = when {
+        next == null -> ""
+        manga.started -> stringResource(R.string.m_continue, next.name)
+        else -> stringResource(R.string.m_start_reading)
+    }
+    val readNext: () -> Unit = { next?.let { onRead(manga.id, it.url) } }
+    // Телефон в альбомній орієнтації: висоти мало, і смуга внизу сховала б кнопки під шапкою. Тоді кнопка
+    // читання стає в один ряд із "До бібліотеки" й "Завантажити", а коли шапка відʼїде — ▶ у верхній панелі
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 520
     val list = rememberLazyListState()
-    val fabExpanded by remember { derivedStateOf { list.firstVisibleItemIndex < 2 } }
     // Над шапкою панель прозора; коли шапка відʼїхала — панель набуває кольору й показує назву
     val density = androidx.compose.ui.platform.LocalDensity.current
     val solid by remember {
@@ -195,6 +206,9 @@ fun MangaDetailsScreen(
     Scaffold(
         topBar = {
             MangaTopBar(manga.title, onBack, subtitle = source?.name, container = barColor, titleAlpha = { titleAlpha.value }) {
+                if (compact && canRead && solid) {
+                    IconButton(onClick = readNext) { Icon(Icons.Filled.PlayArrow, readText, tint = MaterialTheme.colorScheme.primary) }
+                }
                 IconButton(onClick = { scope.launch { refresh(force = true) } }, enabled = source != null && !refreshing) {
                     Icon(Icons.Filled.Refresh, stringResource(R.string.m_refresh))
                 }
@@ -253,25 +267,7 @@ fun MangaDetailsScreen(
                 }
             }
         },
-        floatingActionButton = {
-            if (next != null && source != null || next != null && next.let { MangaGraph.downloads.isDownloaded(manga.id, it.url) }) {
-                ExtendedFloatingActionButton(
-                    onClick = { onRead(manga.id, next!!.url) },
-                    expanded = fabExpanded,
-                    icon = { Icon(Icons.Filled.PlayArrow, null) },
-                    text = {
-                        Text(
-                            if (manga.started) stringResource(R.string.m_continue, next!!.name) else stringResource(R.string.m_start_reading),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 230.dp),
-                        )
-                    },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.navigationBarsPadding(),
-                )
-            }
-        },
+        bottomBar = { if (canRead && !compact) ReadBar(readText, readNext) },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         // Тло шапки — окремий шар позаду списку: їде разом зі шапкою, а коли список тягнуть униз,
@@ -289,7 +285,8 @@ fun MangaDetailsScreen(
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.LocalOverscrollFactory provides rubberFactory) {
         LazyColumn(
             state = list,
-            contentPadding = PaddingValues(bottom = 120.dp),
+            // Знизу — панель "Почати читати" (або системна панель навігації): останній розділ стає над нею
+            contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 8.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") {
@@ -326,6 +323,20 @@ fun MangaDetailsScreen(
                         Icon(Icons.Filled.Download, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.m_download_unread), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (compact && canRead) {
+                        Button(
+                            onClick = readNext,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(Icons.Filled.PlayArrow, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(readText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
@@ -397,6 +408,40 @@ fun MangaDetailsScreen(
             onClose = { coverOpen = false }, onClosed = { coverFrom = null },
         )
     }
+    }
+}
+
+/**
+ * "Почати читати" / "Продовжити": закріплена внизу смуга, а не кнопка поверх списку — так вона не закриває
+ * значки завантаження розділів. Лише коли висоти досить; в альбомній орієнтації кнопка стоїть у ряду під шапкою.
+ */
+@Composable
+private fun ReadBar(text: String, onClick: () -> Unit) {
+    val bg = MaterialTheme.colorScheme.background
+    Column(Modifier.fillMaxWidth()) {
+        // Список м'яко зникає під смугою, а не обривається рівною лінією. Дотики тут проходять до списку
+        Box(Modifier.fillMaxWidth().height(14.dp).background(Brush.verticalGradient(listOf(bg.copy(alpha = 0f), bg))))
+        // Surface не пропускає дотики: натискання поруч із кнопкою не відкриє розділ, схований під смугою
+        Surface(color = bg, modifier = Modifier.fillMaxWidth()) {
+            Box(
+                Modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Button(
+                    onClick = onClick,
+                    shape = RoundedCornerShape(26.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().height(52.dp),
+                ) {
+                    Icon(Icons.Filled.PlayArrow, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
     }
 }
 

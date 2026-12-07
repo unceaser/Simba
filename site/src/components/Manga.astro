@@ -1,0 +1,36 @@
+---
+import Features from './Features.astro';
+import Phone from './Phone.astro';
+import SectionHead from './SectionHead.astro';
+import { ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang].manga;
+---
+
+<section id="manga" class="section manga" aria-labelledby="manga-title">
+  <div class="container split">
+    <div class="stack">
+      <SectionHead id="manga-title" kicker={t.kicker} title={t.title} text={t.text} />
+      <p class="note reveal">{t.note}</p>
+      <Features items={t.features} />
+      <p class="credit reveal">{t.credit}</p>
+    </div>
+
+    <div class="phones phones--trio reveal-phones">
+      <Phone lang={lang} src="details-light" dark="details-dark" alt={t.altDetails} />
+      <Phone lang={lang} src="manga-light" dark="manga-dark" alt={t.altLibrary} />
+      <Phone lang={lang} src="manga-reader" alt={t.altReader} />
+    </div>
+  </div>
+</section>
+
+<style>
+  .manga .stack {
+    gap: 1.75rem;
+  }
+</style>

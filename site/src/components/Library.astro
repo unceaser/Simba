@@ -1,0 +1,57 @@
+---
+import Features from './Features.astro';
+import Phone from './Phone.astro';
+import SectionHead from './SectionHead.astro';
+import { ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang].library;
+---
+
+<section id="library" class="section library" aria-labelledby="library-title">
+  <div class="container split split--flip">
+    <div class="stack">
+      <SectionHead id="library-title" kicker={t.kicker} title={t.title} text={t.text} />
+      <Features items={t.features} />
+      <div class="formats reveal">
+        <p class="formats__title">{t.formatsTitle}</p>
+        <ul class="chips" role="list">
+          {t.formats.map((f) => <li class="chip">{f}</li>)}
+        </ul>
+      </div>
+    </div>
+
+    <div class="phones phones--trio reveal-phones">
+      <Phone lang={lang} src="readlists" alt={t.altLists} />
+      <Phone lang={lang} src="grid-light" dark="grid-dark" alt={t.altGrid} />
+      <Phone lang={lang} src="quotes" alt={t.altQuotes} />
+    </div>
+  </div>
+</section>
+
+<style>
+  .library .stack {
+    gap: 2rem;
+  }
+  .formats {
+    display: grid;
+    gap: .75rem;
+  }
+  .formats__title {
+    font-size: .8125rem;
+    font-weight: 650;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--on-variant);
+  }
+  .chips {
+    padding: 0;
+  }
+  .chip {
+    font-variant-numeric: tabular-nums;
+  }
+</style>

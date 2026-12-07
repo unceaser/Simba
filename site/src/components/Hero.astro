@@ -1,0 +1,327 @@
+---
+import { Image } from 'astro:assets';
+import simbaCat from '../assets/cats/simba-cat.webp';
+import Icon from './Icon.astro';
+import Phone from './Phone.astro';
+import { ui, type Lang } from '../i18n/ui';
+import { REPO_URL, type Release } from '../lib/release';
+
+interface Props {
+  lang: Lang;
+  release: Release;
+}
+
+const { lang, release } = Astro.props;
+const t = ui[lang];
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container">
+    <div class="hero__card">
+      <Image src={simbaCat} alt="" width={560} class="hero__cat" loading="eager" aria-hidden="true" />
+
+      <div class="hero__text">
+        <p class="hero__eyebrow">{t.hero.eyebrow}</p>
+        <h1 id="hero-title">
+          <span class="hero__name">Simba</span>
+          <span class="hero__lead">{t.hero.lead}</span>
+        </h1>
+        <p class="hero__body">{t.hero.text}</p>
+        <div class="hero__cta">
+          <a class="btn btn--light btn--lg" href={release.url} data-rel-url>
+            <Icon name="android" />
+            <span>{t.hero.cta}</span>
+            <span class="hero__ver" data-rel-version>{release.version}</span>
+          </a>
+          <a class="btn btn--glass btn--lg" href={REPO_URL} rel="noopener">
+            <Icon name="github" />
+            {t.hero.github}
+          </a>
+        </div>
+        <ul class="hero__meta" role="list">
+          {
+            t.hero.meta.map((m) => (
+              <li>
+                <Icon name="check" />
+                {m}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="hero__phones">
+        <Phone
+          lang={lang}
+          src="curl-paper"
+          alt={t.hero.altCurl}
+          class="hero__phone hero__phone--back"
+          sizes="(width < 960px) 52vw, 280px"
+        />
+        <Phone
+          lang={lang}
+          src="lib-light"
+          dark="lib-dark"
+          alt={t.hero.altLibrary}
+          class="hero__phone hero__phone--front"
+          sizes="(width < 960px) 58vw, 320px"
+        />
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // A soft light follows the pointer over the crimson card
+  const card = document.querySelector<HTMLElement>('.hero__card');
+  if (card && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+    let frame = 0;
+    card.addEventListener('pointermove', (e) => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        card.style.setProperty('--my', `${e.clientY - r.top}px`);
+      });
+    });
+  }
+</script>
+
+<style>
+  .hero {
+    padding-block: .75rem clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  .hero__card {
+    --mx: 75%;
+    --my: 15%;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: 2.5rem;
+    padding: clamp(1.75rem, 5vw, 4.5rem) clamp(1.5rem, 5vw, 4.5rem) 0;
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(110% 75% at 12% 0%, rgb(255 255 255 / .16), transparent 55%),
+      var(--hero-gradient);
+    color: #fff;
+    overflow: clip;
+    box-shadow: 0 50px 90px -50px rgb(139 21 32 / .75);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(520px circle at var(--mx) var(--my), rgb(255 255 255 / .13), transparent 45%);
+      pointer-events: none;
+    }
+  }
+  @supports (corner-shape: squircle) {
+    .hero__card {
+      corner-shape: squircle;
+      border-radius: 72px;
+    }
+  }
+
+  .hero__cat {
+    position: absolute;
+    z-index: -1;
+    width: 300px;
+    right: -100px;
+    top: -36px;
+    opacity: .12;
+    pointer-events: none;
+    user-select: none;
+    @media (width >= 960px) {
+      width: clamp(320px, 42vw, 560px);
+      right: -7%;
+      top: 50%;
+      translate: 0 -50%;
+      opacity: .13;
+    }
+  }
+
+  .hero__text {
+    display: grid;
+    gap: 1.25rem;
+    align-content: center;
+    justify-items: start;
+  }
+
+  .hero__eyebrow {
+    padding: .4rem .9rem;
+    border-radius: 999px;
+    font-size: .8125rem;
+    font-weight: 650;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    background: rgb(255 255 255 / .12);
+    border: 1px solid rgb(255 255 255 / .22);
+  }
+
+  h1 {
+    display: grid;
+    gap: .9rem;
+  }
+  .hero__name {
+    font-family: var(--font-serif);
+    font-size: clamp(4.5rem, 2.4rem + 9vw, 9.5rem);
+    font-weight: 900;
+    line-height: .86;
+    letter-spacing: -.035em;
+    text-shadow: 0 10px 40px rgb(74 10 16 / .45);
+  }
+  .hero__lead {
+    max-width: 17ch;
+    font-family: var(--font-serif);
+    font-size: clamp(1.6rem, 1.15rem + 1.7vw, 2.6rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -.01em;
+  }
+  .hero__body {
+    max-width: 34rem;
+    font-size: clamp(1.0625rem, 1rem + .25vw, 1.1875rem);
+    color: rgb(255 255 255 / .86);
+  }
+
+  .hero__cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin-top: .5rem;
+  }
+  :global(.btn--lg) {
+    min-height: 3.5rem;
+    padding-inline: 1.6rem;
+    font-size: 1.0625rem;
+  }
+  .hero__ver {
+    padding: .15rem .55rem;
+    border-radius: 999px;
+    font-size: .8125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    background: var(--crimson-2);
+  }
+
+  .hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
+    padding: 0;
+    font-size: .9375rem;
+    font-weight: 600;
+    color: rgb(255 255 255 / .82);
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+    }
+    :global(svg) {
+      width: 1.15rem;
+      height: 1.15rem;
+      color: #ffbe98;
+    }
+  }
+
+  /* Phones rise from the bottom edge of the card */
+  .hero__phones {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    height: clamp(380px, 95vw, 560px);
+    margin-inline: calc(-1 * clamp(1.5rem, 5vw, 4.5rem));
+  }
+  .hero__phones :global(.hero__phone) {
+    position: absolute;
+    top: 0;
+    left: 50%;
+  }
+  .hero__phones :global(.hero__phone--front) {
+    --w: clamp(220px, 58vw, 320px);
+    z-index: 2;
+    translate: -32% 2.5rem;
+    rotate: 3deg;
+  }
+  .hero__phones :global(.hero__phone--back) {
+    --w: clamp(190px, 50vw, 280px);
+    z-index: 1;
+    translate: -88% 0;
+    rotate: -7deg;
+  }
+
+  @media (width >= 960px) {
+    .hero__card {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      min-height: min(800px, calc(100svh - var(--header-h) - 2rem));
+      padding-bottom: 0;
+    }
+    .hero__text {
+      padding-bottom: clamp(3rem, 6vw, 5rem);
+    }
+    .hero__phones {
+      height: auto;
+      margin: 0;
+      align-self: stretch;
+    }
+    /* Anchored to the bottom edge of the card, which cuts the front phone */
+    .hero__phones :global(.hero__phone--front) {
+      --w: clamp(250px, 23vw, 320px);
+      top: auto;
+      bottom: calc(var(--w) * -.42);
+      translate: -26% 0;
+    }
+    .hero__phones :global(.hero__phone--back) {
+      --w: clamp(220px, 20vw, 280px);
+      top: auto;
+      bottom: calc(var(--w) * .08);
+      translate: -94% 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__phones :global(.hero__phone) {
+      animation: phone-in 1.1s var(--ease-out) both;
+    }
+    .hero__phones :global(.hero__phone--front) {
+      animation-delay: .12s;
+    }
+    .hero__text > :global(*) {
+      animation: text-in .9s var(--ease-out) both;
+    }
+    .hero__text > :global(:nth-child(2)) { animation-delay: .06s; }
+    .hero__text > :global(:nth-child(3)) { animation-delay: .12s; }
+    .hero__text > :global(:nth-child(4)) { animation-delay: .18s; }
+    .hero__text > :global(:nth-child(5)) { animation-delay: .24s; }
+
+    @supports (animation-timeline: scroll()) {
+      .hero__phones {
+        animation: drift linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 700px;
+      }
+    }
+  }
+  @keyframes phone-in {
+    from {
+      opacity: 0;
+      transform: translateY(18%);
+    }
+  }
+  @keyframes text-in {
+    from {
+      opacity: 0;
+      transform: translateY(1.25rem);
+    }
+  }
+  @keyframes drift {
+    to {
+      transform: translateY(-70px);
+    }
+  }
+</style>

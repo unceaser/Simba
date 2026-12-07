@@ -59,7 +59,7 @@ object Graph {
         io.launch { library.scanMetadata() }
         // Манга: середовище розширень Mihon, бібліотека манги, завантаження
         com.pylypchuk.simba.manga.MangaGraph.init(app, io)
-        // Шрифти (Literata, Extra, власні) завантажуємо у фоні заздалегідь: інакше перше
+        // Шрифти (Literata, власні) завантажуємо у фоні заздалегідь: інакше перше
         // відкриття панелі "Вигляд" читало б файли шрифтів просто під час її анімації
         io.launch {
             val current = settings.reader.value.fontId

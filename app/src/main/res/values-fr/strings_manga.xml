@@ -181,6 +181,11 @@
     <string name="m_lang_multi">Multilingue</string>
     <string name="m_lang_other">Autre</string>
     <string name="m_downloads_empty">Les chapitres téléchargés pour la lecture hors ligne apparaîtront ici.</string>
+    <string name="m_dl_channel">Téléchargement des chapitres</string>
+    <string name="m_dl_queued">Encore %1$d en file d\'attente</string>
+    <string name="m_dl_done_title">Téléchargements terminés</string>
+    <string name="m_dl_done_text">Chapitres téléchargés : %1$d</string>
+    <string name="m_dl_done_failed">Téléchargés : %1$d, échecs : %2$d</string>
     <string name="m_cancel_all">Tout annuler</string>
     <string name="m_retry">Réessayer</string>
     <string name="m_settings">Réglages des mangas</string>

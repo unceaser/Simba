@@ -1,0 +1,152 @@
+---
+import { Font } from 'astro:assets';
+import '../styles/global.css';
+import { languages, localePath, ui, type Lang } from '../i18n/ui';
+import { REPO_URL, type Release } from '../lib/release';
+
+interface Props {
+  lang: Lang;
+  release: Release;
+}
+
+const { lang, release } = Astro.props;
+const t = ui[lang];
+const site = Astro.site!;
+const url = (path: string) => new URL(path, site).href;
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+
+const canonical = url(localePath(lang));
+const other: Lang = lang === 'en' ? 'uk' : 'en';
+const ogImage = url(`${base}og-${lang}.jpg`);
+// Ukrainian text still needs the Latin files for "Simba", digits and punctuation
+const preload = (lang === 'uk' ? ['latin', 'cyrillic'] : ['latin']).map((subset) => ({ subset, style: 'normal' }));
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'MobileApplication',
+  name: 'Simba',
+  description: t.meta.description,
+  url: canonical,
+  image: ogImage,
+  operatingSystem: 'Android 8.0+',
+  applicationCategory: 'ReferenceApplication',
+  softwareVersion: release.version,
+  downloadUrl: release.url,
+  inLanguage: ['en', 'uk', 'de', 'es', 'it', 'fr'],
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  author: { '@type': 'Person', name: 'Y. Pylypchuk' },
+  sameAs: [REPO_URL],
+};
+
+// Inline, before the first paint: the saved theme and palette, and the language of a first-time visitor
+const ukUrl = localePath('uk');
+const headScript = `(() => {
+  const d = document.documentElement;
+  const get = (k, v) => { try { return localStorage.getItem(k) || v; } catch { return v; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  ${
+    lang === 'en'
+      ? `const toUk = () => {
+    if (get('simba-lang', '')) return;
+    const first = (navigator.languages || [navigator.language]).find((l) => /^(en|uk)\\b/i.test(l)) || '';
+    if (/^uk/i.test(first)) location.replace(${JSON.stringify(ukUrl)} + location.hash);
+  };
+  if (document.prerendering) document.addEventListener('prerenderingchange', toUk, { once: true }); else toUk();`
+      : ''
+  }
+  const bg = { light: '#FFF8F6', cabernet: '#160F10', mocha: '#15110F', graphite: '#121214', amoled: '#000000' };
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  let theme = get('simba-theme', 'auto');
+  let palette = get('simba-palette', 'cabernet');
+  if (!['auto', 'light', 'dark'].includes(theme)) theme = 'auto';
+  if (!(palette in bg) || palette === 'light') palette = 'cabernet';
+  const apply = () => {
+    const mode = theme === 'auto' ? (dark.matches ? 'dark' : 'light') : theme;
+    d.dataset.theme = theme;
+    d.dataset.mode = mode;
+    d.dataset.palette = palette;
+    const color = mode === 'dark' ? bg[palette] : bg.light;
+    for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = color;
+    dispatchEvent(new CustomEvent('simba:theme'));
+  };
+  window.simba = {
+    get theme() { return theme; },
+    get palette() { return palette; },
+    get mode() { return d.dataset.mode; },
+    set(next) {
+      if (next.theme) { theme = next.theme; put('simba-theme', theme); }
+      if (next.palette) { palette = next.palette; put('simba-palette', palette); }
+      apply();
+    },
+  };
+  dark.addEventListener('change', () => theme === 'auto' && apply());
+  apply();
+})();`;
+
+const speculation = JSON.stringify({ prerender: [{ urls: [localePath(other)], eagerness: 'moderate' }] });
+---
+
+<!doctype html>
+<html lang={lang} dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{t.meta.title}</title>
+    <meta name="description" content={t.meta.description} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#FFF8F6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#160F10" media="(prefers-color-scheme: dark)" />
+    <script is:inline set:html={headScript} />
+
+    <link rel="canonical" href={canonical} />
+    {(Object.keys(languages) as Lang[]).map((l) => <link rel="alternate" hreflang={l} href={url(localePath(l))} />)}
+    <link rel="alternate" hreflang="x-default" href={url(localePath('en'))} />
+
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="icon" href={`${base}icon-192.png`} type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
+    <link rel="manifest" href={`${base}manifest.webmanifest`} />
+    <link rel="sitemap" href={`${base}sitemap-index.xml`} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Simba" />
+    <meta property="og:title" content={t.meta.title} />
+    <meta property="og:description" content={t.meta.description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={t.meta.ogAlt} />
+    <meta property="og:locale" content={lang === 'uk' ? 'uk_UA' : 'en_GB'} />
+    <meta property="og:locale:alternate" content={lang === 'uk' ? 'en_GB' : 'uk_UA'} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <Font cssVariable="--font-sans" preload={preload} />
+    <Font cssVariable="--font-serif" preload={preload} />
+    <Font cssVariable="--font-book" />
+
+    <style is:inline>
+      /* Dots under the phone carousels on small screens (CSS carousels, where supported) */
+      @supports selector(::scroll-marker) {
+        @media (width < 720px) {
+          .phones--trio, .deck { scroll-marker-group: after; }
+          .phones--trio::scroll-marker-group, .deck::scroll-marker-group {
+            display: flex; justify-content: center; gap: .5rem; margin-top: -1rem;
+          }
+          .phones--trio > .phone::scroll-marker, .deck > .phone::scroll-marker {
+            content: ''; width: .5rem; height: .5rem; border-radius: 999px;
+            background: var(--outline-variant); transition: width .25s, background-color .25s;
+          }
+          .phones--trio > .phone::scroll-marker:target-current, .deck > .phone::scroll-marker:target-current {
+            width: 1.5rem; background: var(--primary);
+          }
+        }
+      }
+    </style>
+    <script type="speculationrules" is:inline set:html={speculation} />
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

@@ -1,0 +1,230 @@
+---
+import Phone from './Phone.astro';
+import SectionHead from './SectionHead.astro';
+import { ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const all = ui[lang];
+const t = all.stats;
+const [week, change, streak, pages] = t.cards;
+
+// An illustrative reading calendar: 20 weeks up to the day of the screenshots, with the 18-day streak at the end
+const WEEKS = 20;
+const end = Date.UTC(2026, 11, 13); // Sunday
+const start = end - (WEEKS * 7 - 1) * 86_400_000; // a Monday
+let seed = 20261213;
+const rand = () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+  return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+};
+const days = Array.from({ length: WEEKS * 7 }, (_, i) => {
+  const fromEnd = WEEKS * 7 - 1 - i;
+  const weekday = i % 7; // 0 = Monday
+  const weekend = weekday >= 5 ? 0.18 : 0;
+  if (fromEnd === 18) return 0;
+  if (fromEnd < 18) return 1 + Math.min(3, Math.floor((rand() + weekend + 0.15) * 3.4));
+  const r = rand() + weekend;
+  return r < 0.34 ? 0 : r < 0.58 ? 1 : r < 0.8 ? 2 : r < 0.95 ? 3 : 4;
+});
+const monthFmt = new Intl.DateTimeFormat(all.date, { month: 'short', timeZone: 'UTC' });
+const months = Array.from({ length: WEEKS }, (_, w) => {
+  const d = new Date(start + w * 7 * 86_400_000);
+  const prev = new Date(start + (w - 1) * 7 * 86_400_000);
+  return w === 0 || d.getUTCMonth() !== prev.getUTCMonth() ? monthFmt.format(d).replace('.', '') : '';
+});
+---
+
+<section id="stats" class="section stats" aria-labelledby="stats-title">
+  <div class="container split split--flip">
+    <div class="stack">
+      <SectionHead id="stats-title" kicker={t.kicker} title={t.title} text={t.text} />
+
+      <div class="grid">
+        <div class="card week reveal">
+          <p class="week__label">{week.label}</p>
+          <p class="week__value">{week.value}</p>
+          <p class="week__change">{change.value} {change.label}</p>
+        </div>
+        <div class="card small reveal">
+          <p class="small__value">{streak.value}</p>
+          <p class="small__label">{streak.label}</p>
+        </div>
+        <div class="card small reveal">
+          <p class="small__value">{pages.value}</p>
+          <p class="small__label">{pages.label}</p>
+        </div>
+
+        <div class="card heat reveal">
+          <p class="heat__title">{t.calendar}</p>
+          <div class="heat__scroll">
+            <div class="heat__months" aria-hidden="true">
+              {months.map((m) => <span>{m}</span>)}
+            </div>
+            <div class="heat__grid" role="img" aria-label={t.calendar}>
+              {days.map((l, i) => <i class={`l${l}`} style={`--c:${Math.floor(i / 7)}`} />)}
+            </div>
+          </div>
+          <p class="heat__legend" aria-hidden="true">
+            {t.less}
+            <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>
+            {t.more}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="phones reveal-phones">
+      <Phone lang={lang} src="stats-light" dark="stats-dark" alt={t.alt} class="stats__phone" sizes="(width < 720px) 72vw, 320px" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .stats .stack {
+    gap: 2rem;
+  }
+  :global(.stats__phone) {
+    --w: clamp(250px, 26vw, 320px);
+    rotate: -3deg;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .week {
+    grid-column: 1 / -1;
+    position: relative;
+    overflow: clip;
+    color: #fff;
+    background:
+      radial-gradient(90% 90% at 100% 0%, rgb(255 255 255 / .14), transparent 60%),
+      var(--hero-gradient);
+  }
+  .week__label {
+    font-size: .8125rem;
+    font-weight: 650;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    opacity: .8;
+  }
+  .week__value {
+    margin-block: .25rem .75rem;
+    font-family: var(--font-serif);
+    font-size: clamp(2.6rem, 2rem + 2.5vw, 3.75rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -.02em;
+  }
+  .week__change {
+    display: inline-block;
+    padding: .3rem .8rem;
+    border-radius: 999px;
+    font-size: .875rem;
+    font-weight: 700;
+    background: rgb(255 255 255 / .16);
+  }
+
+  .small__value {
+    font-family: var(--font-serif);
+    font-size: clamp(1.9rem, 1.5rem + 1.5vw, 2.5rem);
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--primary);
+  }
+  .small__label {
+    margin-top: .25rem;
+    font-size: .9375rem;
+    font-weight: 600;
+    color: var(--on-variant);
+  }
+
+  .heat {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 1rem;
+  }
+  .heat__title {
+    font-weight: 700;
+  }
+  .heat__scroll {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding-bottom: .25rem;
+  }
+  .heat__months,
+  .heat__grid {
+    display: grid;
+    grid-template-columns: repeat(20, minmax(14px, 1fr));
+    gap: 4px;
+    min-width: 400px;
+  }
+  .heat__months {
+    margin-bottom: .4rem;
+    font-size: .72rem;
+    color: var(--on-variant);
+    span {
+      white-space: nowrap;
+      overflow: visible;
+    }
+  }
+  .heat__grid {
+    grid-template-rows: repeat(7, auto);
+    grid-auto-flow: column;
+    view-timeline: --heat block;
+  }
+  .heat i {
+    display: block;
+    aspect-ratio: 1;
+    border-radius: 4px;
+    background: var(--surface-highest);
+  }
+  .heat i.l1 { background: color-mix(in oklab, var(--primary) 28%, var(--surface-highest)); }
+  .heat i.l2 { background: color-mix(in oklab, var(--primary) 50%, var(--surface-highest)); }
+  .heat i.l3 { background: color-mix(in oklab, var(--primary) 75%, var(--surface-highest)); }
+  .heat i.l4 { background: var(--primary); }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .heat__grid i {
+        animation: cell linear both;
+        animation-timeline: --heat;
+        animation-range: entry calc(var(--c) * 2%) entry calc(35% + var(--c) * 2.5%);
+      }
+    }
+  }
+  @keyframes cell {
+    from {
+      opacity: 0;
+      scale: .3;
+    }
+  }
+
+  .heat__legend {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    font-size: .75rem;
+    color: var(--on-variant);
+    i {
+      width: 12px;
+      height: 12px;
+      margin: 0;
+    }
+    i:first-of-type {
+      margin-inline-start: .35rem;
+    }
+    i:last-of-type {
+      margin-inline-end: .35rem;
+    }
+  }
+</style>

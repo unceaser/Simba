@@ -1,0 +1,24 @@
+---
+import Icon from './Icon.astro';
+import type { IconName } from '../lib/icons';
+
+interface Props {
+  items: readonly { icon: string; title: string; text: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="features" role="list">
+  {
+    items.map((f) => (
+      <li class="card feature reveal">
+        <span class="tile">
+          <Icon name={f.icon as IconName} />
+        </span>
+        <h3>{f.title}</h3>
+        <p>{f.text}</p>
+      </li>
+    ))
+  }
+</ul>

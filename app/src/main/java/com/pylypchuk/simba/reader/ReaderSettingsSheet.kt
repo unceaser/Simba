@@ -130,10 +130,11 @@ private fun FontTab(s: ReaderSettings) {
     val fonts by Graph.fonts.fonts.collectAsState()
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
+    // Можна обрати кілька файлів одразу — усі накреслення родини (звичайний, жирний, курсив…)
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) scope.launch {
             try {
-                val f = Graph.fonts.import(uri)
+                val f = Graph.fonts.import(uris)
                 update { it.copy(fontId = f.id) }
             } catch (t: Throwable) {
                 Toast.makeText(ctx, t.message ?: L.s(R.string.error_unknown), Toast.LENGTH_SHORT).show()
@@ -141,10 +142,12 @@ private fun FontTab(s: ReaderSettings) {
         }
     }
 
+    // Збережений шрифт міг зникнути (його видалили або він був вбудованим раніше) — підсвічуємо той, яким читаємо
+    val current = remember(s.fontId, fonts) { Graph.fonts.resolve(s.fontId) }
     SectionTitle(stringResource(R.string.typeface))
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
         items(fonts, key = { it.id }) { f ->
-            val selected = f.id == s.fontId
+            val selected = f.id == current
             val family = remember(f) { FontFamily(f.typeface) }
             Surface(
                 shape = RoundedCornerShape(16.dp),

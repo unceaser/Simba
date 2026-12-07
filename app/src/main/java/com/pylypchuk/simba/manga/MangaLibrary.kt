@@ -148,8 +148,13 @@ class MangaLibrary(private val context: Context, scope: CoroutineScope) {
         }
     }
 
+    @Synchronized
     private fun save(map: Map<String, MangaEntry>) {
-        val keep = map.values.filter { it.favorite || it.lastRead > 0 }
+        // Також манга з завантаженими розділами чи в черзі завантажень: без запису після перезапуску
+        // їх не прочитати й не докачати
+        val dl = File(context.filesDir, "manga_dl")
+        val queued = runCatching { MangaGraph.downloads.queue.value.map { it.mangaId }.toSet() }.getOrDefault(emptySet())
+        val keep = map.values.filter { it.favorite || it.lastRead > 0 || it.id in queued || File(dl, it.id).isDirectory }
         val tmp = File(file.parentFile, "library.json.tmp")
         tmp.writeText(MangaRuntime.json.encodeToString(keep))
         tmp.renameTo(file)

@@ -181,6 +181,11 @@
     <string name="m_lang_multi">Mehrsprachig</string>
     <string name="m_lang_other">Andere</string>
     <string name="m_downloads_empty">Kapitel, die du zum Offline-Lesen herunterlädst, erscheinen hier.</string>
+    <string name="m_dl_channel">Kapitel-Downloads</string>
+    <string name="m_dl_queued">Noch %1$d in der Warteschlange</string>
+    <string name="m_dl_done_title">Downloads abgeschlossen</string>
+    <string name="m_dl_done_text">Heruntergeladene Kapitel: %1$d</string>
+    <string name="m_dl_done_failed">Heruntergeladen: %1$d, fehlgeschlagen: %2$d</string>
     <string name="m_cancel_all">Alle abbrechen</string>
     <string name="m_retry">Erneut versuchen</string>
     <string name="m_settings">Manga-Einstellungen</string>

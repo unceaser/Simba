@@ -1,0 +1,36 @@
+---
+import Icon from './Icon.astro';
+import { ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang].nav;
+---
+
+<dialog class="lightbox" closedby="any" aria-label={lang === 'uk' ? 'Знімок екрана' : 'Screenshot'}>
+  <img alt="" decoding="async" />
+  <button type="button" class="lightbox__close" aria-label={t.close} autofocus>
+    <Icon name="close" />
+  </button>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('.lightbox')!;
+  const big = dialog.querySelector('img')!;
+
+  document.addEventListener('click', (e) => {
+    const trigger = (e.target as Element).closest('[data-zoom]');
+    if (!trigger) return;
+    const shown = [...trigger.querySelectorAll('img')].find((img) => img.checkVisibility());
+    if (!shown) return;
+    big.src = shown.dataset.full || shown.currentSrc;
+    big.alt = shown.alt;
+    dialog.showModal();
+  });
+  // Any tap closes it (the image is only for looking)
+  dialog.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => big.removeAttribute('src'));
+</script>

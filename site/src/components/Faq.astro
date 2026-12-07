@@ -1,0 +1,94 @@
+---
+import Icon from './Icon.astro';
+import { ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang].faq;
+---
+
+<section id="faq" class="section faq" aria-labelledby="faq-title">
+  <div class="container faq__inner">
+    <h2 id="faq-title" class="title reveal">{t.title}</h2>
+    <div class="faq__list">
+      {
+        t.items.map((item, i) => (
+          <details name="faq" class="qa reveal" open={i === 0}>
+            <summary>
+              <span>{item.q}</span>
+              <Icon name="chevron" class="qa__chevron" />
+            </summary>
+            <p class="qa__a">{item.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .faq__inner {
+    display: grid;
+    gap: 2rem;
+    max-width: 860px;
+  }
+  .faq__list {
+    display: grid;
+    gap: .75rem;
+  }
+
+  .qa {
+    border-radius: var(--radius-l);
+    background: var(--surface-low);
+    transition: background-color .3s;
+    &[open] {
+      background: var(--surface);
+    }
+
+    &::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size .35s var(--ease-out),
+        content-visibility .35s allow-discrete;
+    }
+    &[open]::details-content {
+      block-size: auto;
+    }
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 4rem;
+    padding: 1rem 1.5rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+    border-radius: var(--radius-l);
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  .qa :global(.qa__chevron) {
+    flex: none;
+    width: 1.6rem;
+    height: 1.6rem;
+    color: var(--primary);
+    transition: rotate .3s var(--ease-out);
+  }
+  .qa[open] :global(.qa__chevron) {
+    rotate: 180deg;
+  }
+  .qa__a {
+    padding: 0 1.5rem 1.4rem;
+    color: var(--on-variant);
+    max-width: 62ch;
+  }
+</style>
