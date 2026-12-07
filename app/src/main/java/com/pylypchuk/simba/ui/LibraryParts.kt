@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -245,7 +246,18 @@ fun LibraryTopBar(
                     }
                 }
                 IconButton(onClick = onSettings, enabled = !searching) {
-                    Icon(Icons.Filled.Settings, stringResource(R.string.settings_title))
+                    // Ледь помітна крапка: є нова версія (оновитися — в кінці налаштувань)
+                    val update by com.pylypchuk.simba.update.AppUpdater.state.collectAsState()
+                    val hasUpdate = update is com.pylypchuk.simba.update.UpdateState.Available ||
+                        update is com.pylypchuk.simba.update.UpdateState.Ready
+                    androidx.compose.material3.BadgedBox(
+                        badge = { if (hasUpdate) androidx.compose.material3.Badge(containerColor = MaterialTheme.colorScheme.primary) },
+                    ) {
+                        Icon(
+                            Icons.Filled.Settings,
+                            stringResource(R.string.settings_title) + if (hasUpdate) ". " + stringResource(R.string.upd_badge) else "",
+                        )
+                    }
                 }
             }
             AnimatedVisibility(

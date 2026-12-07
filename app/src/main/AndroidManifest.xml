@@ -4,6 +4,8 @@
     <!-- Каталоги манги й манхви (розширення Mihon/Tachiyomi) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Оновлення з релізів GitHub: Android окремо питає, чи дозволити Simba встановлювати застосунки -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".SimbaApp"
@@ -62,6 +64,17 @@
                 <data android:mimeType="text/*" />
             </intent-filter>
         </activity>
+
+        <!-- Завантажене оновлення передаємо встановлювачу через content://, без доступу до інших файлів -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
 
         <!-- Таймер сну: дозвіл "Блокування екрана" (адміністратор пристрою, лише force-lock) -->
         <receiver

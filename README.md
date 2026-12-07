@@ -12,7 +12,7 @@ repositories that [Mihon](https://github.com/mihonapp/mihon) uses.
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://www.android.com/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
-[![Version](https://img.shields.io/badge/version-1.4.3-B3202F)](../../releases)
+[![Version](https://img.shields.io/badge/version-1.5.0-B3202F)](../../releases)
 
 **English** · [Українська](README.uk.md)
 
@@ -30,6 +30,7 @@ repositories that [Mihon](https://github.com/mihonapp/mihon) uses.
 - 🗂️ **Manga from extension repositories.** Add a repo such as [keiyoushi/extensions](https://github.com/keiyoushi/extensions), install sources and read online or offline.
 - ✨ **Smart catalog.** One button, and Simba sorts your manga into collections and names them itself.
 - 🔁 **Backups both ways.** A full Simba backup of everything, or a `.tachibk` for Mihon; restore from either.
+- 📲 **Updates from inside the app.** Simba notices new releases on its own and installs them in a couple of taps.
 - 📊 **Reading statistics** for books and manga separately: weekly, monthly and yearly charts, hours of the day, a reading calendar and streaks.
 - 🐱 **Three living cats** that blink, twitch their ears and meow when you tap them.
 
@@ -105,6 +106,12 @@ default; you can change it in Settings.
 
 Requires **Android 8.0** or newer.
 
+**Updates:** Simba checks [Releases](../../releases) when it starts and once a day while it stays open.
+When a new version is out, it offers to update: it downloads the APK, makes sure it is Simba signed with
+the same key and hands it to the Android installer. The first time, Android asks you to allow Simba to
+install apps. At the very bottom of Settings, under **Updates**, you can check by hand or turn automatic
+checks off. Your books, manga and settings stay in place.
+
 ## 🛠️ Building from source
 
 ```bash
@@ -118,6 +125,8 @@ cd Simba
   Use your own key before publishing to a store.
 - Optional: after installing via `adb`, precompile the app for a faster start:
   `adb shell cmd package compile -m speed -f com.pylypchuk.simba`
+- In-app updates read the latest release of `unceaser/Simba` (`AppUpdater.REPO`). A release needs a tag
+  with the version number (`1.5.0` or `v1.5.0`) and the APK attached; its description is shown as "What's new".
 
 **Tech:** Kotlin, Jetpack Compose (Material 3), Coroutines, OkHttp, jsoup, kotlinx.serialization.
 Manga extensions are loaded at runtime with a child-first class loader, as in Mihon.

@@ -180,7 +180,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) handleIntent(intent)
+        if (savedInstanceState == null) {
+            handleIntent(intent)
+            // Справжній запуск (а не перезапуск екрана після зміни мови) — час глянути, чи є нова версія
+            com.pylypchuk.simba.update.AppUpdater.onLaunch()
+        }
         setContent {
             val app by Graph.settings.app.collectAsState()
             SimbaTheme(app.themeMode, app.darkStyle) {
@@ -230,6 +234,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Повернулися в застосунок (наприклад, розблокували телефон після таймера сну)
         UserActivity.poke()
+        // Застосунок довго відкритий — раз на добу знову перевіряємо оновлення
+        com.pylypchuk.simba.update.AppUpdater.onResume()
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
@@ -508,5 +514,8 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
                 }
             }
         }
+
+        // Оновлення застосунку: сама пропозиція чекає на бібліотеку, щоб не заважати читанню
+        com.pylypchuk.simba.ui.UpdateDialogHost(atRoot = atRoot)
     }
 }

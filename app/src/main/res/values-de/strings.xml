@@ -341,8 +341,8 @@
     <string name="settings_sleep_off">Schlaf-Timer: aus (im Reader über „Schlaf“ einschalten)</string>
     <string name="settings_formats">Unterstützte Formate</string>
     <string name="settings_formats_note">DRM-geschützte Bücher, DjVu sowie AZW3 mit HUFF/CDIC-Komprimierung werden nicht unterstützt.</string>
-    <string name="settings_footer">Simba ist ein leichter, schneller und schöner Reader.\nOhne Werbung, ohne Internet, ohne unnötige Berechtigungen.</string>
-    <string name="settings_fonts_license">Schriften: Literata – SIL Open Font License; Extra – © its owner.</string>
+    <string name="settings_footer">Simba ist ein leichter, schneller und schöner Reader.\nOhne Werbung, ohne Tracking, ohne unnötige Berechtigungen.</string>
+    <string name="settings_fonts_license">Schrift: Literata – SIL Open Font License.</string>
     <string name="about_subtitle">Reader für Bücher und Dokumente · Version %s</string>
     <string name="cat_tap_hint">Tippe auf die Katzen 🐾</string>
     <string name="cat_description">Kater Simba. Zum Spielen tippen</string>

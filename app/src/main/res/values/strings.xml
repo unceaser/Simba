@@ -342,8 +342,8 @@
     <string name="settings_sleep_off">Sleep timer: off (turn it on in the reader with the “Sleep” button)</string>
     <string name="settings_formats">Supported formats</string>
     <string name="settings_formats_note">DRM-protected books, DjVu and AZW3 with HUFF/CDIC compression are not supported.</string>
-    <string name="settings_footer">Simba is a light, fast and beautiful reader.\nNo ads, no internet, no unnecessary permissions.</string>
-    <string name="settings_fonts_license">Fonts: Literata — SIL Open Font License; Extra — © its owner.</string>
+    <string name="settings_footer">Simba is a light, fast and beautiful reader.\nNo ads, no tracking, no unnecessary permissions.</string>
+    <string name="settings_fonts_license">Font: Literata — SIL Open Font License.</string>
     <string name="about_subtitle">Book &amp; document reader · version %s</string>
     <string name="cat_tap_hint">Tap the cats 🐾</string>
     <string name="cat_description">Simba the cat. Tap to play</string>

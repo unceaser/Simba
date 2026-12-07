@@ -21,6 +21,7 @@ class SimbaApp : Application() {
         super.onCreate()
         Graph.init(this)
         L.init(this, Graph.settings.app.value.language)
+        com.pylypchuk.simba.update.AppUpdater.init(this)
     }
 }
 

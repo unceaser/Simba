@@ -259,6 +259,9 @@ fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onMangaStats: () -> 
                 )
             }
 
+            // Наприкінці й без нав'язливості: версія, перевірка оновлень і автоматична перевірка
+            SettingsCard(stringResource(R.string.upd_title)) { UpdateRows() }
+
             Text(
                 stringResource(R.string.settings_footer) + "\n" + stringResource(R.string.settings_fonts_license),
                 style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,

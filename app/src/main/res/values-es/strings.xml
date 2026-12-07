@@ -347,8 +347,8 @@
     <string name="settings_sleep_off">Temporizador de sueño: desactivado (actívalo en el lector con el botón «Sueño»)</string>
     <string name="settings_formats">Formatos compatibles</string>
     <string name="settings_formats_note">No son compatibles los libros con DRM, DjVu ni AZW3 con compresión HUFF/CDIC.</string>
-    <string name="settings_footer">Simba es un lector ligero, rápido y bonito.\nSin anuncios, sin internet, sin permisos innecesarios.</string>
-    <string name="settings_fonts_license">Fuentes: Literata — SIL Open Font License; Extra — © its owner.</string>
+    <string name="settings_footer">Simba es un lector ligero, rápido y bonito.\nSin anuncios, sin rastreo, sin permisos innecesarios.</string>
+    <string name="settings_fonts_license">Fuente: Literata — SIL Open Font License.</string>
     <string name="about_subtitle">Lector de libros y documentos · versión %s</string>
     <string name="cat_tap_hint">Toca a los gatos 🐾</string>
     <string name="cat_description">El gato Simba. Toca para jugar</string>

@@ -353,8 +353,8 @@
     <string name="settings_sleep_off">Таймер сну: вимкнено (вмикається в читалці кнопкою «Сон»)</string>
     <string name="settings_formats">Підтримувані формати</string>
     <string name="settings_formats_note">Книги з DRM-захистом, DjVu та AZW3 зі стисненням HUFF/CDIC не підтримуються.</string>
-    <string name="settings_footer">Simba — легка, швидка і гарна читалка.\nБез реклами, без інтернету, без зайвих дозволів.</string>
-    <string name="settings_fonts_license">Шрифти: Literata — SIL Open Font License; Extra — © its owner.</string>
+    <string name="settings_footer">Simba — легка, швидка і гарна читалка.\nБез реклами, без стеження, без зайвих дозволів.</string>
+    <string name="settings_fonts_license">Шрифт: Literata — SIL Open Font License.</string>
     <string name="about_subtitle">Читалка книг і документів · версія %s</string>
     <string name="cat_tap_hint">Торкніться котиків 🐾</string>
     <string name="cat_description">Котик Simba. Торкніться, щоб погратися</string>

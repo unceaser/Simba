@@ -347,8 +347,8 @@
     <string name="settings_sleep_off">Minuteur de sommeil : désactivé (activez-le dans la liseuse avec le bouton « Sommeil »)</string>
     <string name="settings_formats">Formats pris en charge</string>
     <string name="settings_formats_note">Les livres protégés par DRM, le DjVu et l’AZW3 compressé en HUFF/CDIC ne sont pas pris en charge.</string>
-    <string name="settings_footer">Simba est une liseuse légère, rapide et élégante.\nSans publicité, sans internet, sans autorisations superflues.</string>
-    <string name="settings_fonts_license">Polices : Literata — SIL Open Font License ; Extra — © its owner.</string>
+    <string name="settings_footer">Simba est une liseuse légère, rapide et élégante.\nSans publicité, sans pistage, sans autorisations superflues.</string>
+    <string name="settings_fonts_license">Police : Literata — SIL Open Font License.</string>
     <string name="about_subtitle">Liseuse de livres et documents · version %s</string>
     <string name="cat_tap_hint">Touchez les chats 🐾</string>
     <string name="cat_description">Le chat Simba. Touchez pour jouer</string>
