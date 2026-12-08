@@ -114,9 +114,9 @@ const langs = Object.keys(languages) as Lang[];
   .lang-menu__list {
     position: fixed;
     inset: calc(var(--header-h) - .25rem) var(--gutter) auto auto;
-    min-width: 13rem;
+    width: max-content;
     margin: 0;
-    padding: .375rem;
+    padding: .25rem;
     border: 1px solid var(--outline-variant);
     border-radius: var(--radius-m);
     background: var(--surface-lowest);
@@ -167,14 +167,25 @@ const langs = Object.keys(languages) as Lang[];
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    min-height: 2.75rem;
-    padding-inline: .9rem .75rem;
+    gap: .75rem;
+    min-height: 2.25rem;
+    padding-inline: .75rem .6rem;
     border-radius: var(--radius-s);
-    font-size: .9375rem;
+    font-size: .9rem;
     font-weight: 600;
     text-decoration: none;
     transition: background-color .2s, color .2s;
+  }
+  /* Under a finger the rows keep a full-size touch target */
+  @media (pointer: coarse) {
+    .lang-menu__link {
+      min-height: 2.75rem;
+    }
+  }
+  /* The tick's place is kept in every row, so the list doesn't change width between languages */
+  .lang-menu__link:not([aria-current='page'])::after {
+    content: '';
+    width: 1.15rem;
   }
   .lang-menu__link:hover {
     background: var(--surface-low);
