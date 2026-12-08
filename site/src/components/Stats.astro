@@ -33,11 +33,14 @@ const days = Array.from({ length: WEEKS * 7 }, (_, i) => {
   return r < 0.34 ? 0 : r < 0.58 ? 1 : r < 0.8 ? 2 : r < 0.95 ? 3 : 4;
 });
 const monthFmt = new Intl.DateTimeFormat(all.date, { month: 'short', timeZone: 'UTC' });
-const months = Array.from({ length: WEEKS }, (_, w) => {
+const starts = Array.from({ length: WEEKS }, (_, w) => {
   const d = new Date(start + w * 7 * 86_400_000);
   const prev = new Date(start + (w - 1) * 7 * 86_400_000);
   return w === 0 || d.getUTCMonth() !== prev.getUTCMonth() ? monthFmt.format(d).replace('.', '') : '';
 });
+// A label needs about two columns: the first, partial month gets none when the next one starts right after it
+// (otherwise "лип" and "серп" run together)
+const months = starts.map((m, w) => (w === 0 && starts.slice(1, 3).some(Boolean) ? '' : m));
 ---
 
 <section id="stats" class="section stats" aria-labelledby="stats-title">
@@ -64,7 +67,7 @@ const months = Array.from({ length: WEEKS }, (_, w) => {
           <p class="heat__title">{t.calendar}</p>
           <div class="heat__scroll">
             <div class="heat__months" aria-hidden="true">
-              {months.map((m) => <span>{m}</span>)}
+              {months.map((m, w) => <span class:list={{ end: m && w >= WEEKS - 2 }}>{m}</span>)}
             </div>
             <div class="heat__grid" role="img" aria-label={t.calendar}>
               {days.map((l, i) => <i class={`l${l}`} style={`--c:${Math.floor(i / 7)}`} />)}
@@ -175,6 +178,10 @@ const months = Array.from({ length: WEEKS }, (_, w) => {
       white-space: nowrap;
       overflow: visible;
     }
+  }
+  /* A month that starts in the last columns ends at the edge instead of sticking out past it */
+  .heat__months .end {
+    justify-self: end;
   }
   .heat__grid {
     grid-template-rows: repeat(7, auto);

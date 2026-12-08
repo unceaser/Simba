@@ -264,4 +264,31 @@
         <item quantity="one">%d Kapitel</item>
         <item quantity="other">%d Kapitel</item>
     </plurals>
+    <string name="m_update_library">Kapitel aktualisieren</string>
+    <string name="m_updating">Kapitel werden aktualisiert…</string>
+    <string name="m_updating_n">Kapitel werden aktualisiert: %1$d von %2$d</string>
+    <string name="m_upd_none">Keine neuen Kapitel</string>
+    <string name="m_upd_failed">nicht geprüft: %1$d</string>
+    <string name="m_upd_all_failed">Kapitel konnten nicht aktualisiert werden. Internetverbindung prüfen</string>
+    <plurals name="m_upd_new">
+        <item quantity="one">%d neues Kapitel</item>
+        <item quantity="other">%d neue Kapitel</item>
+    </plurals>
+    <plurals name="m_upd_in_titles">
+        <item quantity="one">in %d Titel</item>
+        <item quantity="other">in %d Titeln</item>
+    </plurals>
+    <string name="m_lists_delete_title">Sammlungen löschen</string>
+    <string name="m_lists_delete_hint">Nicht mehr benötigte Sammlungen markieren. Die Titel bleiben in der Bibliothek.</string>
+    <string name="m_lists_sel_auto">Vom smarten Katalog</string>
+    <string name="m_lists_sel_all">Alle</string>
+    <string name="m_undo">Rückgängig</string>
+    <plurals name="m_lists_delete_n">
+        <item quantity="one">%d Sammlung löschen</item>
+        <item quantity="other">%d Sammlungen löschen</item>
+    </plurals>
+    <plurals name="m_lists_deleted">
+        <item quantity="one">%d Sammlung gelöscht</item>
+        <item quantity="other">%d Sammlungen gelöscht</item>
+    </plurals>
 </resources>

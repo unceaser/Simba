@@ -264,4 +264,31 @@
         <item quantity="one">%d chapter</item>
         <item quantity="other">%d chapters</item>
     </plurals>
+    <string name="m_update_library">Update chapters</string>
+    <string name="m_updating">Updating chapters…</string>
+    <string name="m_updating_n">Updating chapters: %1$d of %2$d</string>
+    <string name="m_upd_none">No new chapters</string>
+    <string name="m_upd_failed">couldn\'t check: %1$d</string>
+    <string name="m_upd_all_failed">Couldn\'t update chapters. Check your internet connection</string>
+    <plurals name="m_upd_new">
+        <item quantity="one">%d new chapter</item>
+        <item quantity="other">%d new chapters</item>
+    </plurals>
+    <plurals name="m_upd_in_titles">
+        <item quantity="one">in %d title</item>
+        <item quantity="other">in %d titles</item>
+    </plurals>
+    <string name="m_lists_delete_title">Delete collections</string>
+    <string name="m_lists_delete_hint">Select the collections you no longer need. The titles stay in your library.</string>
+    <string name="m_lists_sel_auto">From the smart catalog</string>
+    <string name="m_lists_sel_all">All</string>
+    <string name="m_undo">Undo</string>
+    <plurals name="m_lists_delete_n">
+        <item quantity="one">Delete %d collection</item>
+        <item quantity="other">Delete %d collections</item>
+    </plurals>
+    <plurals name="m_lists_deleted">
+        <item quantity="one">%d collection deleted</item>
+        <item quantity="other">%d collections deleted</item>
+    </plurals>
 </resources>

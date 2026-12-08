@@ -269,4 +269,35 @@
         <item quantity="many">%d capítulos</item>
         <item quantity="other">%d capítulos</item>
     </plurals>
+    <string name="m_update_library">Actualizar capítulos</string>
+    <string name="m_updating">Actualizando capítulos…</string>
+    <string name="m_updating_n">Actualizando capítulos: %1$d de %2$d</string>
+    <string name="m_upd_none">No hay capítulos nuevos</string>
+    <string name="m_upd_failed">sin comprobar: %1$d</string>
+    <string name="m_upd_all_failed">No se pudieron actualizar los capítulos. Revisa tu conexión a internet</string>
+    <plurals name="m_upd_new">
+        <item quantity="one">%d capítulo nuevo</item>
+        <item quantity="many">%d capítulos nuevos</item>
+        <item quantity="other">%d capítulos nuevos</item>
+    </plurals>
+    <plurals name="m_upd_in_titles">
+        <item quantity="one">en %d título</item>
+        <item quantity="many">en %d títulos</item>
+        <item quantity="other">en %d títulos</item>
+    </plurals>
+    <string name="m_lists_delete_title">Eliminar colecciones</string>
+    <string name="m_lists_delete_hint">Marca las colecciones que ya no necesitas. Los títulos siguen en tu biblioteca.</string>
+    <string name="m_lists_sel_auto">Del catálogo inteligente</string>
+    <string name="m_lists_sel_all">Todas</string>
+    <string name="m_undo">Deshacer</string>
+    <plurals name="m_lists_delete_n">
+        <item quantity="one">Eliminar %d colección</item>
+        <item quantity="many">Eliminar %d colecciones</item>
+        <item quantity="other">Eliminar %d colecciones</item>
+    </plurals>
+    <plurals name="m_lists_deleted">
+        <item quantity="one">Se eliminó %d colección</item>
+        <item quantity="many">Se eliminaron %d colecciones</item>
+        <item quantity="other">Se eliminaron %d colecciones</item>
+    </plurals>
 </resources>

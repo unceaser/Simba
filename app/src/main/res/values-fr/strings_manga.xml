@@ -269,4 +269,35 @@
         <item quantity="many">%d chapitres</item>
         <item quantity="other">%d chapitres</item>
     </plurals>
+    <string name="m_update_library">Mettre à jour les chapitres</string>
+    <string name="m_updating">Mise à jour des chapitres…</string>
+    <string name="m_updating_n">Mise à jour des chapitres : %1$d sur %2$d</string>
+    <string name="m_upd_none">Aucun nouveau chapitre</string>
+    <string name="m_upd_failed">non vérifiés : %1$d</string>
+    <string name="m_upd_all_failed">Impossible de mettre à jour les chapitres. Vérifiez votre connexion internet</string>
+    <plurals name="m_upd_new">
+        <item quantity="one">%d nouveau chapitre</item>
+        <item quantity="many">%d nouveaux chapitres</item>
+        <item quantity="other">%d nouveaux chapitres</item>
+    </plurals>
+    <plurals name="m_upd_in_titles">
+        <item quantity="one">dans %d titre</item>
+        <item quantity="many">dans %d titres</item>
+        <item quantity="other">dans %d titres</item>
+    </plurals>
+    <string name="m_lists_delete_title">Supprimer des collections</string>
+    <string name="m_lists_delete_hint">Cochez les collections dont vous n\'avez plus besoin. Les titres restent dans la bibliothèque.</string>
+    <string name="m_lists_sel_auto">Du catalogue malin</string>
+    <string name="m_lists_sel_all">Toutes</string>
+    <string name="m_undo">Annuler</string>
+    <plurals name="m_lists_delete_n">
+        <item quantity="one">Supprimer %d collection</item>
+        <item quantity="many">Supprimer %d collections</item>
+        <item quantity="other">Supprimer %d collections</item>
+    </plurals>
+    <plurals name="m_lists_deleted">
+        <item quantity="one">%d collection supprimée</item>
+        <item quantity="many">%d collections supprimées</item>
+        <item quantity="other">%d collections supprimées</item>
+    </plurals>
 </resources>

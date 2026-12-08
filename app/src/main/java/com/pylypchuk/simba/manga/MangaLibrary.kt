@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -186,13 +187,16 @@ class MangaLibrary(private val context: Context, scope: CoroutineScope) {
             author = m.author, artist = m.artist, description = m.description,
             genres = m.getGenres().orEmpty(), status = m.status, initialized = m.initialized,
         )
-        _entries.value += id to e
-        return e
+        _entries.update { if (id in it) it else it + (id to e) }
+        return _entries.value[id] ?: e
     }
 
+    /** Атомарно: оновлення розділів іде у фоні паралельно з читанням, і жодна зміна не має загубитися. */
     fun update(id: String, f: (MangaEntry) -> MangaEntry) {
-        val cur = _entries.value[id] ?: return
-        _entries.value += id to f(cur)
+        _entries.update { map ->
+            val cur = map[id] ?: return@update map
+            map + (id to f(cur))
+        }
     }
 
     fun applyDetails(id: String, m: SManga) = update(id) { e ->
@@ -261,7 +265,12 @@ class MangaLibrary(private val context: Context, scope: CoroutineScope) {
      * найсвіжіше читання, "у бібліотеці", якщо хоч де-небудь так позначено.
      */
     fun importEntries(list: List<MangaEntry>) {
-        val map = _entries.value.toMutableMap()
+        _entries.update { cur -> merge(cur, list) }
+        save(_entries.value)
+    }
+
+    private fun merge(cur: Map<String, MangaEntry>, list: List<MangaEntry>): Map<String, MangaEntry> {
+        val map = cur.toMutableMap()
         list.forEach { n ->
             val o = map[n.id]
             map[n.id] = if (o == null) n else {
@@ -292,8 +301,7 @@ class MangaLibrary(private val context: Context, scope: CoroutineScope) {
                 )
             }
         }
-        _entries.value = map
-        save(map)
+        return map
     }
 
     /**
@@ -343,6 +351,6 @@ class MangaLibrary(private val context: Context, scope: CoroutineScope) {
     }
 
     fun remove(id: String) {
-        _entries.value -= id
+        _entries.update { it - id }
     }
 }

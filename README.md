@@ -12,7 +12,7 @@ repositories that [Mihon](https://github.com/mihonapp/mihon) uses.
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://www.android.com/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
-[![Version](https://img.shields.io/badge/version-1.5.7-B3202F)](../../releases)
+[![Version](https://img.shields.io/badge/version-1.5.8-B3202F)](../../releases)
 
 **English** · [Українська](README.uk.md)
 
@@ -78,6 +78,12 @@ show a ⚙ button, just like in Mihon.
 The **Smart catalog** button sorts your library into collections in one tap — by genre and genre pairs,
 format (manga / manhwa / manhua), author, reading progress, length, publishing status, source and
 language — and names each one, with a note on why the titles belong together. Your own collections stay untouched.
+Don't like how it sorted things? The button next to the **Readlists** heading (or a long press on a collection)
+deletes several collections at once, or everything the smart catalog made, and you can undo it.
+
+**New chapters:** the ⟳ button at the top of the manga shelf checks every title in your library at once.
+Progress shows under the top bar, and at the end Simba tells you how many new chapters it found.
+Read marks stay as they were.
 
 **Downloads:** save chapters for offline reading. Downloads keep going in the background after you close the app, with progress in a notification, and pick up where they left off if Android stops Simba.
 

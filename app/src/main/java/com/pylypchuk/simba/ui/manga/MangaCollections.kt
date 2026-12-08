@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,6 +44,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,7 +82,10 @@ import com.pylypchuk.simba.ui.GroupCovers
 import com.pylypchuk.simba.ui.LibGroup
 import com.pylypchuk.simba.ui.ReadListNameDialog
 
-/** Ряд збірок манги на полиці: кнопка "Розумний каталог", "Нова збірка" і самі збірки. */
+/**
+ * Ряд збірок манги на полиці: кнопка "Розумний каталог", "Нова збірка" і самі збірки.
+ * Кнопка в заголовку й довге натискання на збірку відкривають вибір збірок для видалення ([onManage]).
+ */
 @Composable
 fun MangaListsRow(
     lists: List<ReadList>,
@@ -88,9 +94,17 @@ fun MangaListsRow(
     onSmart: () -> Unit,
     onCreate: () -> Unit,
     onOpen: (ReadList) -> Unit,
+    onManage: (preselected: ReadList?) -> Unit,
 ) {
     Column {
-        Text(stringResource(R.string.readlists_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 4.dp))
+        Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.readlists_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            if (lists.isNotEmpty()) {
+                IconButton(onClick = { onManage(null) }, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Outlined.DeleteSweep, stringResource(R.string.m_lists_delete_title), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
             item(key = "smart") {
                 Surface(onClick = { if (!smartBusy) onSmart() }, shape = RoundedCornerShape(20.dp), color = Color.Transparent, modifier = Modifier.width(132.dp).height(178.dp)) {
@@ -134,15 +148,20 @@ fun MangaListsRow(
                 }
             }
             items(lists, key = { it.id }) { l ->
-                MangaListCard(l, l.bookIds.mapNotNull { mangas[it] }, Modifier.width(132.dp)) { onOpen(l) }
+                MangaListCard(l, l.bookIds.mapNotNull { mangas[it] }, Modifier.width(132.dp), onLongClick = { onManage(l) }) { onOpen(l) }
             }
         }
     }
 }
 
 @Composable
-private fun MangaListCard(list: ReadList, items: List<MangaEntry>, modifier: Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.height(178.dp)) {
+private fun MangaListCard(list: ReadList, items: List<MangaEntry>, modifier: Modifier, onLongClick: () -> Unit, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Surface(
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier.height(178.dp).clip(shape).combinedClickable(onLongClick = onLongClick, onClick = onClick),
+    ) {
         Column(Modifier.padding(12.dp)) {
             Box {
                 GroupCovers(LibGroup(list.id, list.name, mangas = items), Modifier.fillMaxWidth().height(96.dp), 54.dp)
@@ -278,6 +297,93 @@ fun MangaCollectionScreen(listId: String, onBack: () -> Unit, onOpenManga: (Stri
             },
             dismissButton = { TextButton(onClick = { removeItem = null }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+/**
+ * Видалити кілька збірок одразу — наприклад, усе, що склав розумний каталог, якщо розкладка не сподобалася.
+ * [initial] — що позначено від початку (довге натискання на збірку позначає її).
+ */
+@Composable
+fun DeleteMangaListsSheet(
+    lists: List<ReadList>,
+    initial: Set<String>,
+    onDismiss: () -> Unit,
+    onDelete: (Set<String>) -> Unit,
+) {
+    var selected by remember { mutableStateOf(initial) }
+    val allIds = remember(lists) { lists.map { it.id }.toSet() }
+    val autoIds = remember(lists) { lists.filter { it.auto }.map { it.id }.toSet() }
+    // Збірку могли видалити деінде, поки вікно відкрите
+    val chosen = selected intersect allIds
+    fun toggle(id: String) {
+        selected = if (id in chosen) chosen - id else chosen + id
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)) {
+            Text(
+                stringResource(R.string.m_lists_delete_title), style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            )
+            Text(
+                stringResource(R.string.m_lists_delete_hint), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp),
+            )
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (autoIds.isNotEmpty()) {
+                    FilterChip(
+                        selected = chosen == autoIds,
+                        onClick = { selected = if (chosen == autoIds) emptySet() else autoIds },
+                        label = { Text(stringResource(R.string.m_lists_sel_auto)) },
+                        leadingIcon = { Icon(Icons.Filled.AutoAwesome, null, Modifier.size(16.dp)) },
+                    )
+                }
+                FilterChip(
+                    selected = chosen == allIds,
+                    onClick = { selected = if (chosen == allIds) emptySet() else allIds },
+                    label = { Text(stringResource(R.string.m_lists_sel_all)) },
+                )
+            }
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                lists.forEach { l ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { toggle(l.id) }.padding(horizontal = 16.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = l.id in chosen, onCheckedChange = { toggle(l.id) })
+                        Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                            Text(l.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                pluralStringResource(R.plurals.m_titles, l.bookIds.size, l.bookIds.size),
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (l.auto) {
+                            Icon(
+                                Icons.Filled.AutoAwesome, stringResource(R.string.sc_auto),
+                                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp).size(16.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            Button(
+                onClick = { onDelete(chosen) },
+                enabled = chosen.isNotEmpty(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ),
+                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp).height(52.dp),
+            ) {
+                Icon(Icons.Filled.Delete, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (chosen.isEmpty()) stringResource(R.string.delete)
+                    else pluralStringResource(R.plurals.m_lists_delete_n, chosen.size, chosen.size),
+                )
+            }
+        }
     }
 }
 

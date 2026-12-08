@@ -33,6 +33,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -79,11 +81,13 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -180,6 +184,11 @@ fun LibraryTopBar(
     onToggleGrid: () -> Unit,
     onToggleOverview: () -> Unit,
     onSettings: () -> Unit,
+    /** Бібліотека на екрані: інакше пошук ховає клавіатуру, а після повернення відкриває її знову. */
+    active: Boolean = true,
+    /** Кнопка "Оновити розділи" (полиця манги); null — не показуємо. */
+    onUpdate: (() -> Unit)? = null,
+    updating: Boolean = false,
 ) {
     var sortMenu by remember { mutableStateOf(false) }
     // Обидва значення читаються лише під час малювання — панель не перескладається щокадру
@@ -210,10 +219,20 @@ fun LibraryTopBar(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 IconButton(onClick = { onSearch(true) }, enabled = !searching) {
                     Icon(Icons.Filled.Search, stringResource(R.string.search))
+                }
+                if (onUpdate != null) {
+                    IconButton(onClick = onUpdate, enabled = !searching && !updating) {
+                        if (updating) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Filled.Refresh, stringResource(R.string.m_update_library))
+                        }
+                    }
                 }
                 Box {
                     IconButton(onClick = { sortMenu = true }, enabled = !searching) {
@@ -270,24 +289,39 @@ fun LibraryTopBar(
                     fadeOut(tween(150, delayMillis = 80)),
                 modifier = Modifier.align(Alignment.CenterEnd).padding(horizontal = 10.dp),
             ) {
-                SearchPill(query, found, onQuery, onClose = { onSearch(false) })
+                SearchPill(query, found, active, onQuery, onClose = { onSearch(false) })
             }
         }
     }
 }
 
-/** Поле пошуку-"пігулка": лупа обертається у стрілку "назад", праворуч — лічильник знайденого. */
+/**
+ * Поле пошуку-"пігулка": лупа обертається у стрілку "назад", праворуч — лічильник знайденого.
+ * Коли поверх бібліотеки відкривають знайдене ([active] = false), клавіатура ховається, а пошук
+ * лишається як був; після повернення поле знову чекає на введення.
+ */
 @Composable
-private fun SearchPill(query: String, found: Int, onQuery: (String) -> Unit, onClose: () -> Unit) {
+private fun SearchPill(query: String, found: Int, active: Boolean, onQuery: (String) -> Unit, onClose: () -> Unit) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     var arrived by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(30)
-        runCatching { focus.requestFocus() }
-        keyboard?.show()
-        delay(90)
-        arrived = true
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(active) {
+        if (active) {
+            // Повертаємося з відкритої манги чи книги — даємо екрану поверх від'їхати, тоді клавіатура
+            delay(if (arrived) 200 else 30)
+            runCatching { focus.requestFocus() }
+            keyboard?.show()
+            if (!arrived) {
+                delay(90)
+                arrived = true
+            }
+        } else if (focused) {
+            // Лише якщо фокус досі в нас: екран поверх міг уже взяти його собі
+            keyboard?.hide()
+            focusManager.clearFocus(force = true)
+        }
     }
     val turn by animateFloatAsState(if (arrived) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 300f), label = "searchIcon")
     Surface(
@@ -324,7 +358,7 @@ private fun SearchPill(query: String, found: Int, onQuery: (String) -> Unit, onC
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused },
                 )
             }
             AnimatedVisibility(

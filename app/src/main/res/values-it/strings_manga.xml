@@ -269,4 +269,35 @@
         <item quantity="many">%d capitoli</item>
         <item quantity="other">%d capitoli</item>
     </plurals>
+    <string name="m_update_library">Aggiorna i capitoli</string>
+    <string name="m_updating">Aggiornamento dei capitoli…</string>
+    <string name="m_updating_n">Aggiornamento dei capitoli: %1$d di %2$d</string>
+    <string name="m_upd_none">Nessun nuovo capitolo</string>
+    <string name="m_upd_failed">non controllati: %1$d</string>
+    <string name="m_upd_all_failed">Impossibile aggiornare i capitoli. Controlla la connessione a internet</string>
+    <plurals name="m_upd_new">
+        <item quantity="one">%d nuovo capitolo</item>
+        <item quantity="many">%d nuovi capitoli</item>
+        <item quantity="other">%d nuovi capitoli</item>
+    </plurals>
+    <plurals name="m_upd_in_titles">
+        <item quantity="one">in %d titolo</item>
+        <item quantity="many">in %d titoli</item>
+        <item quantity="other">in %d titoli</item>
+    </plurals>
+    <string name="m_lists_delete_title">Elimina raccolte</string>
+    <string name="m_lists_delete_hint">Seleziona le raccolte che non ti servono più. I titoli restano in libreria.</string>
+    <string name="m_lists_sel_auto">Dal catalogo smart</string>
+    <string name="m_lists_sel_all">Tutte</string>
+    <string name="m_undo">Annulla</string>
+    <plurals name="m_lists_delete_n">
+        <item quantity="one">Elimina %d raccolta</item>
+        <item quantity="many">Elimina %d raccolte</item>
+        <item quantity="other">Elimina %d raccolte</item>
+    </plurals>
+    <plurals name="m_lists_deleted">
+        <item quantity="one">%d raccolta eliminata</item>
+        <item quantity="many">%d raccolte eliminate</item>
+        <item quantity="other">%d raccolte eliminate</item>
+    </plurals>
 </resources>

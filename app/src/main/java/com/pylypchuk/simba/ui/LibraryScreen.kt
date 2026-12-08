@@ -30,11 +30,15 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -83,6 +87,8 @@ import com.pylypchuk.simba.ui.manga.MangaCard
 import com.pylypchuk.simba.ui.manga.MangaListItem
 import com.pylypchuk.simba.ui.manga.MangaListsRow
 import com.pylypchuk.simba.ui.manga.AddToMangaListSheet
+import com.pylypchuk.simba.ui.manga.DeleteMangaListsSheet
+import com.pylypchuk.simba.manga.MangaUpdates
 import com.pylypchuk.simba.manga.SmartCatalog
 import com.pylypchuk.simba.L
 import kotlinx.coroutines.launch
@@ -128,7 +134,18 @@ fun LibraryScreen(
     var smartBusy by remember { mutableStateOf(false) }
     var creatingMangaList by remember { mutableStateOf(false) }
     var addToMangaList by remember { mutableStateOf<String?>(null) }
+    // Вибір збірок для видалення: null — вікно закрите, інакше — що позначено від початку
+    var deletingLists by remember { mutableStateOf<Set<String>?>(null) }
+    val updProgress by MangaUpdates.progress.collectWhile(active)
+    val updSummary by MangaUpdates.summary.collectWhile(active)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // Підсумок оновлення розділів показуємо, коли бібліотека на екрані (могли піти читати, поки воно йшло)
+    LaunchedEffect(updSummary, active) {
+        val s = updSummary ?: return@LaunchedEffect
+        if (!active) return@LaunchedEffect
+        MangaUpdates.consumeSummary()
+        scope.launch { snackbar.showSnackbar(updateSummaryText(s)) }
+    }
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             Graph.sessions.ensureLoaded()
@@ -255,6 +272,9 @@ fun LibraryScreen(
                         }
                     },
                     onSettings = onSettings,
+                    active = active,
+                    onUpdate = if (mangaShelf && mangas.isNotEmpty()) ({ MangaUpdates.start(Graph.io) }) else null,
+                    updating = updProgress != null,
                 )
             },
         ) { padding ->
@@ -392,6 +412,7 @@ fun LibraryScreen(
                                         },
                                         onCreate = { creatingMangaList = true },
                                         onOpen = { onOpenMangaList(it.id) },
+                                        onManage = { l -> deletingLists = setOfNotNull(l?.id) },
                                     )
                                 }
                             }
@@ -456,8 +477,25 @@ fun LibraryScreen(
                         }
                     }
                 }
-                if (importProgress != null) {
-                    ImportBanner(importProgress, Modifier.padding(top = padding.calculateTopPadding()))
+                val upd = updProgress?.takeIf { mangaShelf }
+                if (importProgress != null || upd != null) {
+                    Column(Modifier.padding(top = padding.calculateTopPadding())) {
+                        if (importProgress != null) {
+                            ProgressBanner(
+                                if (importProgress.total > 0) stringResource(R.string.importing_n, importProgress.done, importProgress.total)
+                                else stringResource(R.string.importing),
+                                progress = if (importProgress.total > 0) importProgress.done.toFloat() / importProgress.total else null,
+                            )
+                        }
+                        if (upd != null) {
+                            ProgressBanner(
+                                if (upd.total > 0) stringResource(R.string.m_updating_n, upd.done, upd.total)
+                                else stringResource(R.string.m_updating),
+                                progress = if (upd.total > 0) upd.done.toFloat() / upd.total else null,
+                                onCancel = { MangaUpdates.cancel() },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -552,6 +590,23 @@ fun LibraryScreen(
         )
     }
     addToMangaList?.let { id -> AddToMangaListSheet(id) { addToMangaList = null } }
+    deletingLists?.let { initial ->
+        DeleteMangaListsSheet(mangaLists, initial, onDismiss = { deletingLists = null }) { ids ->
+            deletingLists = null
+            val removed = Graph.mangaLists.deleteMany(ids)
+            if (removed.isNotEmpty()) {
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    val r = snackbar.showSnackbar(
+                        L.p(R.plurals.m_lists_deleted, removed.size),
+                        actionLabel = L.s(R.string.m_undo),
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (r == SnackbarResult.ActionPerformed) Graph.mangaLists.restore(removed)
+                }
+            }
+        }
+    }
     if (creatingMangaList) {
         ReadListNameDialog(
             title = stringResource(R.string.readlist_new),
@@ -592,24 +647,40 @@ private fun <T> StateFlow<T>.collectWhile(active: Boolean): State<T> {
     return state
 }
 
-/** Смужка ходу імпорту під верхньою панеллю. */
+/** Смужка ходу (імпорт, оновлення розділів) під верхньою панеллю; [progress] = null — невідомо скільки ще. */
 @Composable
-private fun ImportBanner(p: ImportProgress, modifier: Modifier) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text(
-                if (p.total > 0) stringResource(R.string.importing_n, p.done, p.total) else stringResource(R.string.importing),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (p.total > 0) {
-                LinearProgressIndicator(
-                    progress = { p.done.toFloat() / p.total },
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp),
-                )
-            } else {
-                LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp))
+private fun ProgressBanner(text: String, progress: Float?, onCancel: (() -> Unit)? = null) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.weight(1f).padding(start = 16.dp, end = if (onCancel == null) 16.dp else 0.dp, top = 8.dp, bottom = 8.dp),
+            ) {
+                Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (progress != null) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp),
+                    )
+                } else {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp))
+                }
+            }
+            if (onCancel != null) {
+                IconButton(onClick = onCancel) {
+                    Icon(Icons.Filled.Close, stringResource(R.string.cancel), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }
+}
+
+/** "5 нових розділів у 2 тайтлах · не вдалося перевірити: 1" або "Нових розділів немає". */
+private fun updateSummaryText(s: MangaUpdates.Summary): String {
+    if (s.total > 0 && s.failed >= s.total) return L.s(R.string.m_upd_all_failed)
+    val main = if (s.newChapters > 0) {
+        L.p(R.plurals.m_upd_new, s.newChapters) + " " + L.p(R.plurals.m_upd_in_titles, s.titles)
+    } else {
+        L.s(R.string.m_upd_none)
+    }
+    return if (s.failed > 0) main + " · " + L.s(R.string.m_upd_failed, s.failed) else main
 }

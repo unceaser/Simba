@@ -102,6 +102,21 @@ class ReadListRepository(ctx: Context, fileName: String = "readlists.json") {
 
     fun delete(id: String) = change { all -> all.filterNot { it.id == id } }
 
+    /** Видаляє кілька збірок разом. Повертає видалені з їхніми місцями — щоб їх можна було повернути. */
+    fun deleteMany(ids: Set<String>): List<IndexedValue<ReadList>> {
+        val removed = _lists.value.withIndex().filter { it.value.id in ids }
+        if (removed.isNotEmpty()) change { all -> all.filterNot { it.id in ids } }
+        return removed
+    }
+
+    /** Повертає збірки, видалені через [deleteMany], на ті самі місця. */
+    fun restore(removed: List<IndexedValue<ReadList>>) = change { all ->
+        val back = removed.map { it.value.id }.toSet()
+        val out = all.filterNot { it.id in back }.toMutableList()
+        removed.sortedBy { it.index }.forEach { (i, l) -> out.add(minOf(i, out.size), l) }
+        out
+    }
+
     fun addBooks(id: String, bookIds: List<String>) =
         changeList(id) { l -> l.copy(bookIds = (l.bookIds + bookIds).distinct()) }
 

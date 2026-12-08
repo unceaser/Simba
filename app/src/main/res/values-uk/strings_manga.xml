@@ -274,4 +274,39 @@
         <item quantity="many">%d розділів</item>
         <item quantity="other">%d розділу</item>
     </plurals>
+    <string name="m_update_library">Оновити розділи</string>
+    <string name="m_updating">Оновлюємо розділи…</string>
+    <string name="m_updating_n">Оновлюємо розділи: %1$d з %2$d</string>
+    <string name="m_upd_none">Нових розділів немає</string>
+    <string name="m_upd_failed">не вдалося перевірити: %1$d</string>
+    <string name="m_upd_all_failed">Не вдалося оновити розділи. Перевірте інтернет</string>
+    <plurals name="m_upd_new">
+        <item quantity="one">%d новий розділ</item>
+        <item quantity="few">%d нові розділи</item>
+        <item quantity="many">%d нових розділів</item>
+        <item quantity="other">%d нового розділу</item>
+    </plurals>
+    <plurals name="m_upd_in_titles">
+        <item quantity="one">у %d тайтлі</item>
+        <item quantity="few">у %d тайтлах</item>
+        <item quantity="many">у %d тайтлах</item>
+        <item quantity="other">у %d тайтла</item>
+    </plurals>
+    <string name="m_lists_delete_title">Видалити збірки</string>
+    <string name="m_lists_delete_hint">Позначте збірки, які більше не потрібні. Тайтли лишаться в бібліотеці.</string>
+    <string name="m_lists_sel_auto">Від розумного каталогу</string>
+    <string name="m_lists_sel_all">Усі</string>
+    <string name="m_undo">Повернути</string>
+    <plurals name="m_lists_delete_n">
+        <item quantity="one">Видалити %d збірку</item>
+        <item quantity="few">Видалити %d збірки</item>
+        <item quantity="many">Видалити %d збірок</item>
+        <item quantity="other">Видалити %d збірки</item>
+    </plurals>
+    <plurals name="m_lists_deleted">
+        <item quantity="one">Видалено %d збірку</item>
+        <item quantity="few">Видалено %d збірки</item>
+        <item quantity="many">Видалено %d збірок</item>
+        <item quantity="other">Видалено %d збірки</item>
+    </plurals>
 </resources>
