@@ -83,11 +83,15 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -742,8 +746,28 @@ private fun PageStrip(file: File, w: Int, h: Int, strip: Int, targetW: Int) {
             layout(width, p.height) { p.place(0, 0) }
         },
     ) {
-        bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
+        bmp?.let { StripImage(it, Modifier.fillMaxSize()) }
     }
+}
+
+/** Пензель для смуг: з фільтрацією, але без згладжування країв. */
+private val stripPaint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+
+/**
+ * Смуга сторінки, розтягнута на весь свій рядок. Малюємо без згладжування країв: коли стрічку збільшено
+ * щипком, межа між сусідніми смугами падає посеред пікселя, і два згладжені краї разом не вкривали його
+ * повністю. Крізь такий піксель просвічував чорний фон, і на межі проступала тонка сіра лінія.
+ * Без згладжування кожен піксель на межі цілком належить одній зі смуг.
+ */
+@Composable
+private fun StripImage(bmp: ImageBitmap, modifier: Modifier) {
+    Spacer(
+        modifier.drawWithCache {
+            val src = bmp.asAndroidBitmap()
+            val dst = Rect(0, 0, size.width.roundToInt(), size.height.roundToInt())
+            onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawBitmap(src, null, dst, stripPaint) } }
+        },
+    )
 }
 
 /** Позначка між розділами в безшовній стрічці. */
@@ -948,9 +972,7 @@ private fun PageImage(st: PageState, targetW: Int, fit: Boolean, onRetry: () -> 
             val ratio = if (fit) 0f else remember(st.file) { imageRatio(st.file) }
             if (!fit && ratio > 0f) {
                 Column(Modifier.fillMaxWidth().aspectRatio(ratio)) {
-                    d?.strips?.forEach { s ->
-                        Image(s, null, Modifier.fillMaxWidth().weight(s.height.toFloat()), contentScale = ContentScale.FillBounds)
-                    }
+                    d?.strips?.forEach { s -> StripImage(s, Modifier.fillMaxWidth().weight(s.height.toFloat())) }
                 }
             } else if (d == null) {
                 Box(if (fit) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(0.7f))
@@ -958,13 +980,7 @@ private fun PageImage(st: PageState, targetW: Int, fit: Boolean, onRetry: () -> 
                 Image(d.strips[0], null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             } else {
                 val strips: @Composable () -> Unit = {
-                    d.strips.forEach { s ->
-                        Image(
-                            s, null,
-                            Modifier.fillMaxWidth().aspectRatio(s.width.toFloat() / s.height),
-                            contentScale = ContentScale.FillBounds,
-                        )
-                    }
+                    d.strips.forEach { s -> StripImage(s, Modifier.fillMaxWidth().aspectRatio(s.width.toFloat() / s.height)) }
                 }
                 if (fit) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { strips() }
