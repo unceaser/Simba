@@ -585,14 +585,31 @@ private class CurlRenderer {
     private val meshPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val backPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val shadePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val gradPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val dropPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val white = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).apply { eraseColor(AColor.WHITE) }
     private var backFor = 0
     private var backReady = false
-    private val poly = Path()
+
+    // Контур для тіней: многокутник у координатах (u, v), з нього — ланцюжок екранних точок
+    private val qu = FloatArray(12)
+    private val qv = FloatArray(12)
+    private val qt = IntArray(12)
     private val pu = FloatArray(12)
     private val pv = FloatArray(12)
+    private val pt = IntArray(12)
+    private val chX = FloatArray(CHAIN)
+    private val chY = FloatArray(CHAIN)
+    private val chS = FloatArray(CHAIN)
+    private var chN = 0
+    private var chClosed = false
+    private val segNx = FloatArray(CHAIN)
+    private val segNy = FloatArray(CHAIN)
+    private val colX = FloatArray(CHAIN * 2)
+    private val colY = FloatArray(CHAIN * 2)
+    private val colNx = FloatArray(CHAIN * 2)
+    private val colNy = FloatArray(CHAIN * 2)
+    private val colS = FloatArray(CHAIN * 2)
+    private val stripVerts = FloatArray(CHAIN * 12)
+    private val stripColors = IntArray(CHAIN * 6)
 
     // Геометрія поточного кадру: напрям D, вісь A, радіус R
     private var dx = 1f
@@ -612,9 +629,22 @@ private class CurlRenderer {
         }
         ensureMesh(w, h)
         buildMesh(w, h)
-        rimShadow(c, w, h, density)
+        // Тінь піднятої частини на сторінці, що відкривається. Іде вздовж усього її краю:
+        // від нуля там, де папір лягає на сторінку, до повної біля лінії загину
+        if (outline(w, h, outer = true)) strip(c, min(r * 1.1f + 10f * density, w * 0.3f), 0.35f, 92, 30, 2f)
+        // Сторінка не сягає далі лінії загину. Схована частина кожної сітки стягнута на цю лінію:
+        // її трикутники вироджені, але через округлення чіпляють окремі пікселі вздовж лінії.
+        // Тож сітки обрізані трохи раніше, а тонку смужку біля лінії закриває тінь того ж відтінку
+        c.save()
+        val deg = Math.toDegrees(atan2(dy, dx).toDouble()).toFloat()
+        c.translate(ax, ay)
+        c.rotate(deg)
+        c.clipRect(-CLIP_FAR, -CLIP_FAR, r - min(1f, r / 2f), CLIP_FAR)
+        c.rotate(-deg)
+        c.translate(-ax, -ay)
         c.drawBitmapMesh(front, cols, rows, verts, 0, colors, 0, meshPaint)
-        flippedShadow(c, w, h, density)
+        // Тінь верхнього шару (зворот на загині й перегорнута частина) на те, що під ним
+        if (outline(w, h, outer = false)) strip(c, 10f * density, 0.4f, 64, 22, 1f)
         if (!backReady || backFor != paper) {
             backPaint.colorFilter = paperFilter(paper)
             backFor = paper
@@ -622,6 +652,7 @@ private class CurlRenderer {
         }
         c.drawBitmapMesh(front, cols, rows, vertsBack, 0, null, 0, backPaint)
         c.drawBitmapMesh(white, cols, rows, vertsBack, 0, shade, 0, shadePaint)
+        c.restore()
     }
 
     /** Знаходить вісь загину. Корінець (лівий край сторінки) не повинен відриватися. */
@@ -676,6 +707,9 @@ private class CurlRenderer {
         val half = pi / 2f
         val rr = r
         val rimLight = gray(0.56f)
+        // Вершини лиця в сітці звороту стягнуті на лінію загину. Вони мають той самий відтінок,
+        // що й зворот біля неї, інакше вздовж лінії проступає світла переривчаста смужка
+        val rimShade = AColor.argb(((1f - 0.62f) * 255).roundToInt(), 0, 0, 0)
         var k = 0
         for (j in 0..rows) {
             val py = h * j / rows
@@ -712,7 +746,7 @@ private class CurlRenderer {
                     verts[k2] = sx; verts[k2 + 1] = sy
                     vertsBack[k2] = rimX; vertsBack[k2 + 1] = rimY
                     colors[k] = gray(light)
-                    shade[k] = 0
+                    shade[k] = rimShade
                 } else {
                     verts[k2] = rimX; verts[k2 + 1] = rimY
                     vertsBack[k2] = sx; vertsBack[k2 + 1] = sy
@@ -724,105 +758,206 @@ private class CurlRenderer {
         }
     }
 
-    /** Тінь від загину на сторінці, що відкривається. */
-    private fun rimShadow(c: ACanvas, w: Float, h: Float, density: Float) {
-        val range = vRange(PI.toFloat() * r / 2f, w, h) ?: return
-        val sw = min(r * 1.1f + 10f * density, w * 0.3f)
-        c.save()
-        c.translate(ax, ay)
-        c.rotate(Math.toDegrees(atan2(dy, dx).toDouble()).toFloat())
-        gradPaint.shader = LinearGradient(
-            r, 0f, r + sw, 0f,
-            intArrayOf(AColor.argb(92, 0, 0, 0), AColor.argb(30, 0, 0, 0), 0),
-            floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP,
-        )
-        c.drawRect(r - 1f, range.first, r + sw, range.second, gradPaint)
-        c.restore()
+    /**
+     * Збирає край піднятої частини в ланцюжок екранних точок chX/chY, у chS — сила тіні 0..1.
+     * outer: край усього, що відірвалося від сторінки (0 ≤ u ≤ πR/2), разом із лінією загину;
+     * сила — висота паперу: 1 − cos θ, на лінії загину 1. Інакше — край верхнього шару
+     * (u ≥ πR/2: зворот на загині й перегорнута частина) без лінії загину; сила — висота над тим,
+     * що під ним: −cos θ на загині, 1 на перегорнутій частині.
+     */
+    private fun outline(w: Float, h: Float, outer: Boolean): Boolean {
+        chN = 0
+        // Сторінка в координатах (u, v)
+        for (i in 0..3) {
+            val rx = (if (i == 1 || i == 2) w else 0f) - ax
+            val ry = (if (i >= 2) h else 0f) - ay
+            qu[i] = rx * dx + ry * dy
+            qv[i] = -rx * dy + ry * dx
+            qt[i] = EDGE
+        }
+        val half = PI.toFloat() * r / 2f
+        val n: Int
+        val fu: FloatArray
+        val fv: FloatArray
+        val ft: IntArray
+        if (outer) {
+            val n1 = clip(qu, qv, qt, 4, pu, pv, pt, 0f, true, AXIS)
+            n = clip(pu, pv, pt, n1, qu, qv, qt, half, false, RIM)
+            fu = qu; fv = qv; ft = qt
+        } else {
+            n = clip(qu, qv, qt, 4, pu, pv, pt, half, true, RIM)
+            fu = pu; fv = pv; ft = pt
+        }
+        if (n < 3) return false
+        // Ланцюжок — усі ребра, крім осі загину (outer) чи лінії загину (верхній шар). Опуклий
+        // многокутник має щонайбільше одне таке ребро; якщо його нема, контур замкнений
+        val skip = if (outer) AXIS else RIM
+        var e = -1
+        for (k in 0 until n) if (ft[k] == skip) { e = k; break }
+        chClosed = e < 0
+        val start = if (chClosed) 0 else e + 1
+        val edges = if (chClosed) n else n - 1
+        for (q in 0 until edges) {
+            val k = (start + q) % n
+            val j = (k + 1) % n
+            addEdge(fu[k], fv[k], fu[j], fv[j], ft[k], outer)
+        }
+        if (chClosed) {
+            if (chN > 1 && abs(chX[chN - 1] - chX[0]) < 0.5f && abs(chY[chN - 1] - chY[0]) < 0.5f) chN--
+            chX[chN] = chX[0]; chY[chN] = chY[0]; chS[chN] = chS[0]; chN++
+        } else {
+            val k = (start + edges) % n
+            addPoint(fu[k], fv[k], outer)
+        }
+        return chN >= 2
     }
 
-    /** М'яка тінь перегорнутої частини на сторінку під нею. */
-    private fun flippedShadow(c: ACanvas, w: Float, h: Float, density: Float) {
+    /** Відтинає опуклий многокутник півплощиною u ≥ c (above) чи u ≤ c; нове ребро дістає мітку tag. */
+    private fun clip(
+        su: FloatArray, sv: FloatArray, sTag: IntArray, n: Int,
+        ou: FloatArray, ov: FloatArray, oTag: IntArray, c: Float, above: Boolean, tag: Int,
+    ): Int {
+        var m = 0
+        for (k in 0 until n) {
+            val j = if (k + 1 == n) 0 else k + 1
+            val a = if (above) su[k] - c else c - su[k]
+            val b = if (above) su[j] - c else c - su[j]
+            if (a >= 0f) {
+                ou[m] = su[k]; ov[m] = sv[k]; oTag[m] = sTag[k]; m++
+            }
+            if ((a >= 0f) != (b >= 0f)) {
+                ou[m] = c
+                ov[m] = sv[k] + a / (a - b) * (sv[j] - sv[k])
+                oTag[m] = if (a >= 0f) tag else sTag[k]
+                m++
+            }
+        }
+        return m
+    }
+
+    /** Ребро контуру без кінцевої точки. На загині ребро криве, тож його розбито дрібно. */
+    private fun addEdge(u0: Float, v0: Float, u1: Float, v1: Float, tag: Int, outer: Boolean) {
+        if (tag == RIM) {
+            addPoint(u0, v0, outer)
+            return
+        }
+        val cyl = PI.toFloat() * r
+        if ((u0 < cyl) != (u1 < cyl)) {
+            val vm = v0 + (cyl - u0) / (u1 - u0) * (v1 - v0)
+            addPiece(u0, v0, cyl, vm, outer)
+            addPiece(cyl, vm, u1, v1, outer)
+        } else {
+            addPiece(u0, v0, u1, v1, outer)
+        }
+    }
+
+    private fun addPiece(u0: Float, v0: Float, u1: Float, v1: Float, outer: Boolean) {
+        val cyl = PI.toFloat() * r
+        val steps = if (max(u0, u1) > 0f && min(u0, u1) < cyl) (abs(u1 - u0) / (cyl / 24f)).toInt() + 1 else 1
+        for (k in 0 until steps) {
+            val t = k.toFloat() / steps
+            addPoint(u0 + t * (u1 - u0), v0 + t * (v1 - v0), outer)
+        }
+    }
+
+    private fun addPoint(u: Float, v: Float, outer: Boolean) {
+        if (chN >= CHAIN - 1) return
         val pi = PI.toFloat()
-        val cut = pi * r
-        // Кути сторінки в координатах (u, v) і відсікання півплощиною u ≥ πR
-        val cu = FloatArray(4)
-        val cv = FloatArray(4)
-        val xs = floatArrayOf(0f, w, w, 0f)
-        val ys = floatArrayOf(0f, 0f, h, h)
-        for (i in 0..3) {
-            val rx = xs[i] - ax
-            val ry = ys[i] - ay
-            cu[i] = rx * dx + ry * dy
-            cv[i] = -rx * dy + ry * dx
+        val u2 = when {
+            u <= 0f -> u
+            u < pi * r -> r * sin(u / r)
+            else -> pi * r - u
         }
-        var n = 0
-        for (i in 0..3) {
-            val j = (i + 1) % 4
-            val ina = cu[i] >= cut
-            val inb = cu[j] >= cut
-            if (ina) { pu[n] = cu[i]; pv[n] = cv[i]; n++ }
-            if (ina != inb) {
-                val t = (cut - cu[i]) / (cu[j] - cu[i])
-                pu[n] = cut; pv[n] = cv[i] + t * (cv[j] - cv[i]); n++
-            }
+        val x = ax + u2 * dx - v * dy
+        val y = ay + u2 * dy + v * dx
+        // Надто близькі точки дають випадковий напрям відрізка, тож їх пропущено
+        if (chN > 0 && abs(x - chX[chN - 1]) < 0.5f && abs(y - chY[chN - 1]) < 0.5f) return
+        val th = u / r
+        chX[chN] = x
+        chY[chN] = y
+        chS[chN] = when {
+            outer -> 1f - cos(th.coerceIn(0f, pi / 2f))
+            th >= pi -> 1f
+            else -> max(0f, -cos(th))
         }
-        if (n < 3) return
-        // Екранні координати перегорнутої частини та її центр
-        var cx = 0f
-        var cy = 0f
-        for (i in 0 until n) {
-            val u2 = cut - pu[i]
-            val x = ax + u2 * dx - pv[i] * dy
-            val y = ay + u2 * dy + pv[i] * dx
-            pu[i] = x
-            pv[i] = y
-            cx += x
-            cy += y
-        }
-        cx /= n
-        cy /= n
-        // М'яка тінь без розмиття (розмиття щокадру дороге): кілька збільшених напівпрозорих
-        // копій контуру, трохи зсунутих до корінця
-        val off = 3f * density
-        val grow = 9f * density
-        for (layer in 3 downTo 1) {
-            val g = grow * layer / 3f
-            poly.reset()
-            for (i in 0 until n) {
-                val vx = pu[i] - cx
-                val vy = pv[i] - cy
-                val len = hypot(vx, vy).coerceAtLeast(1f)
-                val x = pu[i] + vx / len * g - off * dx
-                val y = pv[i] + vy / len * g - off * dy
-                if (i == 0) poly.moveTo(x, y) else poly.lineTo(x, y)
-            }
-            poly.close()
-            dropPaint.color = AColor.argb(22, 0, 0, 0)
-            c.drawPath(poly, dropPaint)
-        }
+        chN++
     }
 
-    /** Відрізок лінії u = const у межах сторінки, як діапазон v. */
-    private fun vRange(uSrc: Float, w: Float, h: Float): Pair<Float, Float>? {
-        var lo = -1e9f
-        var hi = 1e9f
-        val bx = ax + uSrc * dx
-        val by = ay + uSrc * dy
-        if (abs(dy) < 1e-6f) {
-            if (bx < 0f || bx > w) return null
-        } else {
-            val v1 = bx / dy
-            val v2 = (bx - w) / dy
-            lo = max(lo, min(v1, v2)); hi = min(hi, max(v1, v2))
+    /**
+     * Смуга тіні вздовж ланцюжка: від краю (із запасом inset під папір) назовні на width·s,
+     * непрозорість a0·s → aMid·s (на частці mid ширини) → 0. Сітка з трьох рядів: край, середина, зовні.
+     */
+    private fun strip(c: ACanvas, width: Float, mid: Float, a0: Int, aMid: Int, inset: Float) {
+        val n = chN
+        // «Назовні» — за знаком площі контуру (відкритий ланцюжок замикає пряма вісь чи лінія загину)
+        var area = 0f
+        for (i in 0 until n) {
+            val j = if (i + 1 == n) 0 else i + 1
+            area += chX[i] * chY[j] - chX[j] * chY[i]
         }
-        if (abs(dx) < 1e-6f) {
-            if (by < 0f || by > h) return null
-        } else {
-            val v1 = -by / dx
-            val v2 = (h - by) / dx
-            lo = max(lo, min(v1, v2)); hi = min(hi, max(v1, v2))
+        val sg = if (area >= 0f) 1f else -1f
+        val segs = n - 1
+        for (i in 0 until segs) {
+            val tx = chX[i + 1] - chX[i]
+            val ty = chY[i + 1] - chY[i]
+            val len = max(hypot(tx, ty), 1e-3f)
+            segNx[i] = sg * ty / len
+            segNy[i] = -sg * tx / len
         }
-        return if (lo < hi) lo to hi else null
+        // Стовпці смуги. У вершині — скіс між нормалями сусідніх відрізків. На різкому повороті
+        // (більш ніж на 120°) скіс ліг би вздовж контуру й звузив смугу, тож вершина двоїться:
+        // по стовпцю з кожною нормаллю, а між ними — клин
+        var m = 0
+        for (i in 0 until n) {
+            val hasPrev = i > 0 || chClosed
+            val hasNext = i < n - 1 || chClosed
+            val sp = if (i > 0) i - 1 else segs - 1
+            val sn = if (i < n - 1) i else 0
+            if (hasPrev && hasNext) {
+                val pnx = segNx[sp]
+                val pny = segNy[sp]
+                val qnx = segNx[sn]
+                val qny = segNy[sn]
+                val d = 1f + pnx * qnx + pny * qny
+                if (d >= 0.5f) {
+                    m = column(m, i, (pnx + qnx) / d, (pny + qny) / d)
+                } else {
+                    if (!(chClosed && i == 0)) m = column(m, i, pnx, pny)
+                    m = column(m, i, qnx, qny)
+                }
+            } else if (hasPrev) {
+                m = column(m, i, segNx[sp], segNy[sp])
+            } else {
+                m = column(m, i, segNx[sn], segNy[sn])
+            }
+        }
+        for (k in 0 until m) {
+            val s = colS[k]
+            val wd = width * s
+            val x = colX[k]
+            val y = colY[k]
+            val nx = colNx[k]
+            val ny = colNy[k]
+            val k0 = k * 2
+            val k1 = (m + k) * 2
+            val k2 = (2 * m + k) * 2
+            stripVerts[k0] = x - nx * inset; stripVerts[k0 + 1] = y - ny * inset
+            stripVerts[k1] = x + nx * wd * mid; stripVerts[k1 + 1] = y + ny * wd * mid
+            stripVerts[k2] = x + nx * wd; stripVerts[k2 + 1] = y + ny * wd
+            stripColors[k] = AColor.argb((a0 * s).roundToInt(), 0, 0, 0)
+            stripColors[m + k] = AColor.argb((aMid * s).roundToInt(), 0, 0, 0)
+            stripColors[2 * m + k] = 0
+        }
+        if (m >= 2) c.drawBitmapMesh(white, m - 1, 2, stripVerts, 0, stripColors, 0, shadePaint)
+    }
+
+    private fun column(m: Int, i: Int, nx: Float, ny: Float): Int {
+        colX[m] = chX[i]
+        colY[m] = chY[i]
+        colNx[m] = nx
+        colNy[m] = ny
+        colS[m] = chS[i]
+        return m + 1
     }
 
     /** Зворот сторінки: папір трохи світліший, крізь нього ледь проступає текст. */
@@ -848,5 +983,16 @@ private class CurlRenderer {
     private fun gray(l: Float): Int {
         val v = (l * 255).roundToInt().coerceIn(0, 255)
         return AColor.argb(255, v, v, v)
+    }
+
+    private companion object {
+        // Мітки ребер контуру: край сторінки, вісь загину (u = 0), лінія загину (u = πR/2)
+        const val EDGE = 0
+        const val AXIS = 1
+        const val RIM = 2
+        // Найбільше точок у ланцюжку контуру
+        const val CHAIN = 160
+        // Межі відсікання, що свідомо виходять за екран
+        const val CLIP_FAR = 100_000f
     }
 }
