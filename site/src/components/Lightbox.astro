@@ -10,7 +10,7 @@ const { lang } = Astro.props;
 const t = ui[lang].nav;
 ---
 
-<dialog class="lightbox" closedby="any" aria-label={lang === 'uk' ? 'Знімок екрана' : 'Screenshot'}>
+<dialog class="lightbox" closedby="any" aria-label={ui[lang].a11y.screenshot}>
   <img alt="" decoding="async" />
   <button type="button" class="lightbox__close" aria-label={t.close} autofocus>
     <Icon name="close" />

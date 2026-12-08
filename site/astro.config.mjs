@@ -8,15 +8,16 @@ export default defineConfig({
   base: '/Simba',
   trailingSlash: 'always',
 
+  // The same languages as the app (src/i18n/ui.ts)
   i18n: {
-    locales: ['en', 'uk'],
+    locales: ['en', 'uk', 'de', 'es', 'it', 'fr'],
     defaultLocale: 'en',
     routing: { prefixDefaultLocale: false },
   },
 
   integrations: [
     sitemap({
-      i18n: { defaultLocale: 'en', locales: { en: 'en', uk: 'uk' } },
+      i18n: { defaultLocale: 'en', locales: { en: 'en', uk: 'uk', de: 'de', es: 'es', it: 'it', fr: 'fr' } },
     }),
   ],
 

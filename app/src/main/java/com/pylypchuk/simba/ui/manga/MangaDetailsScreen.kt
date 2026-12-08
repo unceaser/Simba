@@ -30,6 +30,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
@@ -54,6 +56,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -81,11 +85,18 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.takeOrElse
 import com.pylypchuk.simba.L
 import com.pylypchuk.simba.R
 import com.pylypchuk.simba.manga.ChapterEntry
@@ -298,31 +309,30 @@ fun MangaDetailsScreen(
                 )
             }
             item(key = "actions") {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
+                // Стандартні 24 dp з боків забирали місце в підписів; вміст кнопки однаково стоїть посередині
+                val pad = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ActionRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     if (manga.favorite) {
-                        FilledTonalButton(onClick = { MangaGraph.library.setFavorite(manga.id, false) }, modifier = Modifier.weight(1f)) {
+                        FilledTonalButton(onClick = { MangaGraph.library.setFavorite(manga.id, false) }, contentPadding = pad) {
                             Icon(Icons.Filled.Bookmark, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.m_in_library))
+                            FitLabel(stringResource(R.string.m_in_library))
                         }
                     } else {
-                        OutlinedButton(onClick = { MangaGraph.library.setFavorite(manga.id, true) }, modifier = Modifier.weight(1f)) {
+                        OutlinedButton(onClick = { MangaGraph.library.setFavorite(manga.id, true) }, contentPadding = pad) {
                             Icon(Icons.Filled.BookmarkBorder, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.m_add_library))
+                            FitLabel(stringResource(R.string.m_add_library))
                         }
                     }
                     OutlinedButton(
                         onClick = { MangaGraph.downloads.enqueue(manga, manga.chapters.filter { !it.read }) },
                         enabled = manga.chapters.isNotEmpty() && source != null,
-                        modifier = Modifier.weight(1f),
+                        contentPadding = pad,
                     ) {
                         Icon(Icons.Filled.Download, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.m_download_unread), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        FitLabel(stringResource(R.string.m_download_unread))
                     }
                     if (compact && canRead) {
                         Button(
@@ -331,7 +341,8 @@ fun MangaDetailsScreen(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary,
                             ),
-                            modifier = Modifier.weight(1f),
+                            contentPadding = pad,
+                            modifier = Modifier.layoutId(Truncatable),
                         ) {
                             Icon(Icons.Filled.PlayArrow, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -409,6 +420,67 @@ fun MangaDetailsScreen(
         )
     }
     }
+}
+
+/**
+ * Ряд кнопок під шапкою ("До бібліотеки", "Завантажити непрочитані", в альбомній орієнтації ще й "Продовжити").
+ * Коли всі підписи вміщаються в рівні частки, кнопки однакові. Інакше кожна бере ширину за своїм вмістом,
+ * а вільне місце ділимо порівну: довгий переклад ("Завантажити непрочитані", "Dans la bibliothèque") не обрізається
+ * й не переноситься. Забракне місця й так (вузький екран, великий шрифт у системі) — ширини пропорційні вмісту,
+ * а підписи трохи зменшуються ([FitLabel]). Кнопка з layoutId [Truncatable] не просить більше за рівну частку.
+ */
+@Composable
+private fun ActionRow(modifier: Modifier = Modifier, gap: Dp = 10.dp, content: @Composable () -> Unit) {
+    Layout(content, modifier) { measurables, constraints ->
+        val n = measurables.size
+        val gapPx = gap.roundToPx()
+        val total = (constraints.maxWidth - gapPx * (n - 1)).coerceAtLeast(0)
+        val share = if (n == 0) 0 else total / n
+        // Після зменшення шрифту BasicText(autoSize) повідомляє вже меншу природну ширину (Compose 1.8). Це не шкодить:
+        // тоді сума потреб не більша за ширину ряду, а шрифт при наступному вимірюванні може лише зрости назад
+        val needs = measurables.map {
+            val need = it.maxIntrinsicWidth(Constraints.Infinity)
+            if (it.layoutId == Truncatable) minOf(need, share) else need
+        }
+        val sum = needs.sum()
+        val equal = needs.all { it <= share }
+        val widths = IntArray(n) { i ->
+            when {
+                equal -> share
+                sum <= total -> needs[i] + (total - sum) / n
+                else -> (needs[i].toLong() * total / sum).toInt()
+            }
+        }
+        // Залишок від округлення — останній кнопці, щоб ряд доходив рівно до краю
+        if (n > 0) widths[n - 1] += total - widths.sum()
+        val placeables = measurables.mapIndexed { i, m ->
+            m.measure(Constraints(minWidth = widths[i], maxWidth = widths[i], maxHeight = constraints.maxHeight))
+        }
+        val height = (placeables.maxOfOrNull { it.height } ?: 0).coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(constraints.maxWidth, height) {
+            var x = 0
+            placeables.forEachIndexed { i, p ->
+                p.placeRelative(x, (height - p.height) / 2)
+                x += widths[i] + gapPx
+            }
+        }
+    }
+}
+
+/** layoutId кнопки в [ActionRow], чий підпис можна обрізати: назва розділу в "Продовжити" буває будь-якої довжини. */
+private object Truncatable
+
+/**
+ * Підпис кнопки в один рядок. Коли місця забракне, шрифт трохи зменшується (до 11 sp),
+ * і лише тоді підпис обрізається "…". Колір і стиль — як у звичайного Text у кнопці.
+ */
+@Composable
+private fun FitLabel(text: String) {
+    val style = LocalTextStyle.current
+    val color = style.color.takeOrElse { LocalContentColor.current }
+    val max = style.fontSize.takeOrElse { 14.sp }
+    val autoSize = remember(max) { TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = max, stepSize = 0.5.sp) }
+    BasicText(text, style = style.copy(color = color), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = autoSize)
 }
 
 /**

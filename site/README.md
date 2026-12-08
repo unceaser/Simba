@@ -1,7 +1,9 @@
 # Simba website
 
-The home page of Simba at <https://unceaser.github.io/Simba/>, in English (`/Simba/`) and Ukrainian (`/Simba/uk/`).
-It is built with [Astro](https://astro.build) and plain CSS. There is no UI framework, and the only JavaScript is a few small scripts: the theme switch, the reader demo, the screenshot viewer and the download card.
+The home page of Simba at <https://unceaser.github.io/Simba/>, in the same six languages as the app: English (`/Simba/`), Ukrainian (`/Simba/uk/`), German (`/Simba/de/`), Spanish (`/Simba/es/`), Italian (`/Simba/it/`) and French (`/Simba/fr/`).
+It is built with [Astro](https://astro.build) and plain CSS. There is no UI framework, and the only JavaScript is a few small scripts: the theme switch, the language choice, the reader demo, the screenshot viewer and the download card.
+
+On a first visit, the English page sends the reader to the first of these languages their browser asks for. Once they pick a language with the switch, the site remembers it and stops redirecting.
 
 ## Commands
 
@@ -17,12 +19,21 @@ Run these from this folder. They need Node.js 22.23.4 or newer.
 
 ## Where things are
 
-- `src/i18n/ui.ts`: all the text, in both languages.
+- `src/i18n/`: all the text, one file per language. `en.ts` sets the shape that the other files follow, so the type check catches a missing key. `ui.ts` lists the languages.
+- `src/pages/`: one page per language. Each only renders `Home` with its language.
 - `src/components/`: the sections of the page. `Home.astro` puts them together.
 - `src/styles/global.css`: the design tokens, colour themes and layout.
-- `src/assets/shots/en|uk/`: the app screenshots. They were made on an emulator with demo content, which is described in the README there.
+- `src/assets/shots/<lang>/`: the app screenshots, one folder per site language. They were made on an emulator with demo content, which is described in the README there. A screenshot missing from a language's folder falls back to the English one.
 - `src/lib/release.ts`: the latest release. It is read from the GitHub API at build time and refreshed in the browser.
-- `public/`: the favicon, icons, web manifest and the link preview images (`og-en.jpg`, `og-uk.jpg`).
+- `public/`: the favicon, icons, web manifest and the link preview images (`og-<language>.jpg`).
+
+## Adding a language
+
+1. Copy `src/i18n/en.ts` to `src/i18n/<code>.ts`, translate it and pick a public-domain excerpt for the reader demo.
+2. Add it to `languages` and `ui` in `src/i18n/ui.ts`.
+3. Add `src/pages/<code>/index.astro` (a copy of another language's page) and the code to `i18n` and the sitemap in `astro.config.mjs`.
+4. Add hyphenation patterns for it in `src/components/ReaderDemo.astro` (the `hyphen` package).
+5. Add `public/og-<code>.jpg`, 1200 × 630.
 
 ## Publishing
 

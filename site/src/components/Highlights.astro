@@ -9,7 +9,7 @@ const { lang } = Astro.props;
 const t = ui[lang];
 ---
 
-<section class="highlights" aria-label={lang === 'uk' ? 'Коротко про Simba' : 'Simba at a glance'}>
+<section class="highlights" aria-label={t.a11y.glance}>
   <div class="container">
     <ul class="grid" role="list">
       {

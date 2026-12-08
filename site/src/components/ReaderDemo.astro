@@ -1,5 +1,9 @@
 ---
+import hyphenDe from 'hyphen/de';
 import hyphenEn from 'hyphen/en-gb';
+import hyphenEs from 'hyphen/es';
+import hyphenFr from 'hyphen/fr';
+import hyphenIt from 'hyphen/it';
 import hyphenUk from 'hyphen/uk';
 import Icon from './Icon.astro';
 import { fill, ui, type Lang } from '../i18n/ui';
@@ -13,8 +17,10 @@ const t = ui[lang];
 const d = t.demo;
 
 // Soft hyphens at the break points, like Simba's own reader: justified text stays even in every browser
-const hyphenator = lang === 'uk' ? hyphenUk : hyphenEn;
-const paragraphs = d.paragraphs.map((p) => hyphenator.hyphenateSync(p));
+const hyphenators = { en: hyphenEn, uk: hyphenUk, de: hyphenDe, es: hyphenEs, it: hyphenIt, fr: hyphenFr };
+const paragraphs = d.paragraphs.map((p) => hyphenators[lang].hyphenateSync(p));
+// A book that opens with a line of dialogue gets no drop cap: a big dash looks like a mistake
+const dropCap = !/^[—–-]/.test(d.paragraphs[0]);
 
 /** The ten reader themes of the app (SettingsRepository.kt): background, text, accent. */
 const themes = [
@@ -39,7 +45,7 @@ const pageText = fill(d.page, { n: '1', total: '1' });
       class="book"
       tabindex="0"
       role="group"
-      aria-roledescription={lang === 'uk' ? 'книга' : 'book'}
+      aria-roledescription={d.book}
       aria-label={`${d.author}. ${d.title}`}
     >
       {
@@ -55,8 +61,8 @@ const pageText = fill(d.page, { n: '1', total: '1' });
                   <p class="page__ornament" aria-hidden="true">
                     ❦
                   </p>
-                  {paragraphs.map((p) => (
-                    <p class="page__p">{p}</p>
+                  {paragraphs.map((p, i) => (
+                    <p class:list={['page__p', i === 0 && dropCap && 'page__p--cap']}>{p}</p>
                   ))}
                 </div>
               </div>
@@ -353,7 +359,7 @@ const pageText = fill(d.page, { n: '1', total: '1' });
   .page__ornament + .page__p {
     text-indent: 0;
   }
-  .page__ornament + .page__p::first-letter {
+  .page__p--cap::first-letter {
     float: left;
     margin: .08em .1em 0 0;
     font-size: 3.4em;

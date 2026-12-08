@@ -207,7 +207,7 @@
     <string name="m_webview">Apri in WebView</string>
     <string name="m_webview_hint">Supera qui il controllo del sito e torna indietro</string>
     <string name="m_in_library">In libreria</string>
-    <string name="m_add_library">In libreria</string>
+    <string name="m_add_library">Aggiungi alla libreria</string>
     <string name="m_remove_library">Rimuovi dalla libreria</string>
     <string name="m_remove_library_q">Rimuovere questo titolo dalla libreria? Progressi e download vengono mantenuti.</string>
     <string name="m_open">Apri</string>

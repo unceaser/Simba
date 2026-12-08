@@ -55,4 +55,4 @@ export function latestRelease(): Promise<Release> {
   return cached;
 }
 
-export { formatDate, formatSize } from './format';
+export { formatDate, formatReleased, formatSize } from './format';

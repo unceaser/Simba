@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import logo from '../assets/logo.png';
 import Icon from './Icon.astro';
 import { fill, localePath, ui, type Lang } from '../i18n/ui';
-import { formatDate, formatSize, REPO_URL, type Release } from '../lib/release';
+import { formatReleased, formatSize, REPO_URL, type Release } from '../lib/release';
 
 interface Props {
   lang: Lang;
@@ -15,8 +15,8 @@ const { lang, release } = Astro.props;
 const all = ui[lang];
 const t = all.download;
 
-const size = formatSize(release.size, lang);
-const released = fill(t.released, { date: formatDate(release.date, all.date) });
+const size = formatSize(release.size, all.date);
+const released = formatReleased(t.released, release.date, all.date);
 const [sizeBefore, sizeAfter] = t.steps[0].text.split('{size}');
 
 // Opens this section of the site on a phone
@@ -37,7 +37,7 @@ const qr = await QRCode.toString(qrTarget, {
         <h2 id="download-title" class="title">{t.title}</h2>
         <p class="lead">{t.text}</p>
 
-        <div class="dl__cta" data-release data-lang={lang} data-date-locale={all.date} data-button={t.button} data-released={t.released}>
+        <div class="dl__cta" data-release data-date-locale={all.date} data-button={t.button} data-released={t.released}>
           <a class="btn btn--primary btn--xl" href={release.url} data-rel-url>
             <Icon name="download" />
             <span data-rel-button>{fill(t.button, { v: release.version })}</span>
@@ -99,7 +99,7 @@ const qr = await QRCode.toString(qrTarget, {
 </section>
 
 <script>
-  import { formatDate, formatSize } from '../lib/format';
+  import { formatReleased, formatSize } from '../lib/format';
 
   const box = document.querySelector<HTMLElement>('[data-release]');
   const API = 'https://api.github.com/repos/unceaser/Simba/releases/latest';
@@ -140,14 +140,14 @@ const qr = await QRCode.toString(qrTarget, {
     if (!box) return;
     const r = await latest().catch(() => null);
     if (!r || !r.version || !String(r.url).startsWith(ALLOWED) || !String(r.page).startsWith(ALLOWED)) return;
-    const lang = box.dataset.lang === 'uk' ? 'uk' : 'en';
+    const locale = box.dataset.dateLocale!;
     const setText = (sel: string, text: string) => document.querySelectorAll(sel).forEach((el) => (el.textContent = text));
     document.querySelectorAll<HTMLAnchorElement>('[data-rel-url]').forEach((a) => (a.href = r.url));
     document.querySelectorAll<HTMLAnchorElement>('[data-rel-page]').forEach((a) => (a.href = r.page));
     setText('[data-rel-version]', r.version);
     setText('[data-rel-button]', box.dataset.button!.replace('{v}', r.version));
-    if (r.size) setText('[data-rel-size]', formatSize(r.size, lang));
-    if (r.date) setText('[data-rel-date]', box.dataset.released!.replace('{date}', formatDate(r.date, box.dataset.dateLocale!)));
+    if (r.size) setText('[data-rel-size]', formatSize(r.size, locale));
+    if (r.date) setText('[data-rel-date]', formatReleased(box.dataset.released!, r.date, locale));
   }
 
   const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1200));

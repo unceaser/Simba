@@ -17,9 +17,9 @@ export type ShotName =
   | 'reader-controls' | 'reader-crimson' | 'reader-paper'
   | 'stats-dark' | 'stats-light';
 
+/** The screenshot in the page's language; languages without their own set show the English one. */
 export function shot(lang: Lang, name: ShotName): ImageMetadata {
-  const key = `../assets/shots/${lang}/${name}.webp`;
-  const mod = files[key];
-  if (!mod) throw new Error(`Missing screenshot ${key}`);
+  const mod = files[`../assets/shots/${lang}/${name}.webp`] ?? files[`../assets/shots/en/${name}.webp`];
+  if (!mod) throw new Error(`Missing screenshot ${name} (${lang})`);
   return mod.default;
 }

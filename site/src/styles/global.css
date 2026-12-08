@@ -343,6 +343,11 @@
       }
     }
   }
+  /* Stretched to the full width, the segments share it equally (the six languages in the menu) */
+  .segmented--fill {
+    display: flex;
+    a, button { flex: 1; min-width: 0; padding-inline: .25rem; }
+  }
 
   /* Phone frame around a screenshot */
   .phone {

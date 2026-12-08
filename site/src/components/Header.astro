@@ -42,7 +42,7 @@ const links = [
     </nav>
 
     <div class="actions">
-      <LangSwitch lang={lang} class="actions__lang" />
+      <LangSwitch lang={lang} variant="list" class="actions__lang" />
       <button
         type="button"
         class="icon-btn theme-toggle"
@@ -84,7 +84,7 @@ const links = [
     </ul>
   </nav>
   <div class="menu__foot">
-    <LangSwitch lang={lang} />
+    <LangSwitch lang={lang} class="segmented--fill" />
     <a class="btn btn--primary btn--sm menu__cta" href="#download">
       <Icon name="download" />
       {t.nav.download}
@@ -377,18 +377,16 @@ const links = [
       background: rgb(0 0 0 / 0);
     }
   }
-  /* Language on the left, a compact download button on the right */
+  /* All six languages in one row, the download button under them */
   .menu__foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
+    display: grid;
     gap: .75rem;
     margin-top: .375rem;
     padding: .75rem .5rem .375rem;
     border-top: 1px solid var(--outline-variant);
   }
   .menu__cta {
+    justify-content: center;
     min-height: 2.75rem;
     padding-inline: 1rem 1.15rem;
     box-shadow: 0 8px 18px -10px rgb(158 26 40 / .7);

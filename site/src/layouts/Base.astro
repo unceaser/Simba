@@ -16,7 +16,8 @@ const url = (path: string) => new URL(path, site).href;
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 
 const canonical = url(localePath(lang));
-const other: Lang = lang === 'en' ? 'uk' : 'en';
+const langs = Object.keys(languages) as Lang[];
+const others = langs.filter((l) => l !== lang);
 const ogImage = url(`${base}og-${lang}.jpg`);
 // Ukrainian text still needs the Latin files for "Simba", digits and punctuation
 const preload = (lang === 'uk' ? ['latin', 'cyrillic'] : ['latin']).map((subset) => ({ subset, style: 'normal' }));
@@ -32,26 +33,29 @@ const jsonLd = {
   applicationCategory: 'ReferenceApplication',
   softwareVersion: release.version,
   downloadUrl: release.url,
-  inLanguage: ['en', 'uk', 'de', 'es', 'it', 'fr'],
+  inLanguage: langs,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   author: { '@type': 'Person', name: 'Y. Pylypchuk' },
   sameAs: [REPO_URL],
 };
 
 // Inline, before the first paint: the saved theme and palette, and the language of a first-time visitor
-const ukUrl = localePath('uk');
+// (the English page sends them to the first of the site's languages their browser asks for)
+const elsewhere = Object.fromEntries(langs.filter((l) => l !== 'en').map((l) => [l, localePath(l)]));
 const headScript = `(() => {
   const d = document.documentElement;
   const get = (k, v) => { try { return localStorage.getItem(k) || v; } catch { return v; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   ${
     lang === 'en'
-      ? `const toUk = () => {
+      ? `const pickLang = () => {
     if (get('simba-lang', '')) return;
-    const first = (navigator.languages || [navigator.language]).find((l) => /^(en|uk)\\b/i.test(l)) || '';
-    if (/^uk/i.test(first)) location.replace(${JSON.stringify(ukUrl)} + location.hash);
+    const pages = ${JSON.stringify(elsewhere)};
+    const first = (navigator.languages || [navigator.language]).find((l) => /^(${langs.join('|')})\\b/i.test(l)) || '';
+    const to = pages[first.slice(0, 2).toLowerCase()];
+    if (to) location.replace(to + location.hash);
   };
-  if (document.prerendering) document.addEventListener('prerenderingchange', toUk, { once: true }); else toUk();`
+  if (document.prerendering) document.addEventListener('prerenderingchange', pickLang, { once: true }); else pickLang();`
       : ''
   }
   const bg = { light: '#FFF8F6', cabernet: '#160F10', mocha: '#15110F', graphite: '#121214', amoled: '#000000' };
@@ -83,7 +87,8 @@ const headScript = `(() => {
   apply();
 })();`;
 
-const speculation = JSON.stringify({ prerender: [{ urls: [localePath(other)], eagerness: 'moderate' }] });
+// Another language opens instantly once the pointer rests on its link
+const speculation = JSON.stringify({ prerender: [{ urls: others.map((l) => localePath(l)), eagerness: 'moderate' }] });
 ---
 
 <!doctype html>
@@ -99,7 +104,7 @@ const speculation = JSON.stringify({ prerender: [{ urls: [localePath(other)], ea
     <script is:inline set:html={headScript} />
 
     <link rel="canonical" href={canonical} />
-    {(Object.keys(languages) as Lang[]).map((l) => <link rel="alternate" hreflang={l} href={url(localePath(l))} />)}
+    {langs.map((l) => <link rel="alternate" hreflang={l} href={url(localePath(l))} />)}
     <link rel="alternate" hreflang="x-default" href={url(localePath('en'))} />
 
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
@@ -117,8 +122,8 @@ const speculation = JSON.stringify({ prerender: [{ urls: [localePath(other)], ea
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={t.meta.ogAlt} />
-    <meta property="og:locale" content={lang === 'uk' ? 'uk_UA' : 'en_GB'} />
-    <meta property="og:locale:alternate" content={lang === 'uk' ? 'en_GB' : 'uk_UA'} />
+    <meta property="og:locale" content={t.ogLocale} />
+    {others.map((l) => <meta property="og:locale:alternate" content={ui[l].ogLocale} />)}
     <meta name="twitter:card" content="summary_large_image" />
 
     <Font cssVariable="--font-sans" preload={preload} />
