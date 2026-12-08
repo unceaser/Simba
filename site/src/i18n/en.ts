@@ -148,7 +148,7 @@ const en = {
     tagline: 'A cozy reader for books, documents and manga',
     links: { github: 'GitHub', releases: 'Releases', readme: 'Read me' },
     credits:
-      'Simba includes code adapted from Mihon / Tachiyomi (Apache License 2.0). The Literata font is licensed under the SIL Open Font License 1.1. Simba is not affiliated with Mihon, Tachiyomi or any extension repository and does not host any content.',
+      'Simba uses part of the Mihon / Tachiyomi engine (Apache License 2.0). The Literata font is licensed under the SIL Open Font License 1.1. Simba is not affiliated with Mihon, Tachiyomi or any extension repository and does not host any content.',
     demo:
       'Demo content in the screenshots: public-domain books from Standard Ebooks and Wikisource; Pepper&Carrot and Mini Fantasy Theater by David Revoy, CC BY 4.0; Little Nemo in Slumberland and Hokusai Manga, public domain via Wikimedia Commons.',
     made: 'Developed by Y. Pylypchuk & Derves',

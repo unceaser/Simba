@@ -149,7 +149,7 @@ const uk: Dict = {
     tagline: 'Затишна читалка книг, документів і манги',
     links: { github: 'GitHub', releases: 'Релізи', readme: 'Опис' },
     credits:
-      'Simba містить код, перенесений із Mihon / Tachiyomi (Apache License 2.0). Шрифт Literata поширюється за SIL Open Font License 1.1. Simba не пов’язана з Mihon, Tachiyomi чи будь-яким репозиторієм розширень і не розміщує жодного вмісту.',
+      'Simba використовує частину рушія Mihon / Tachiyomi (Apache License 2.0). Шрифт Literata поширюється за SIL Open Font License 1.1. Simba не пов’язана з Mihon, Tachiyomi чи будь-яким репозиторієм розширень і не розміщує жодного вмісту.',
     demo:
       'Демо-вміст на знімках: книги із суспільного надбання (Standard Ebooks, Вікіджерела); Pepper&Carrot (переклад спільноти) і Mini Fantasy Theater Давіда Ревуа, CC BY 4.0; «Малий Немо в Країні снів» і «Манга Хокусая», суспільне надбання (Wikimedia Commons).',
     made: 'Розроблено: Y. Pylypchuk і Derves',

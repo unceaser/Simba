@@ -151,7 +151,7 @@ const fr: Dict = {
     tagline: 'Une liseuse douillette pour livres, documents et mangas',
     links: { github: 'GitHub', releases: 'Versions', readme: 'Lisez-moi' },
     credits:
-      'Simba contient du code adapté de Mihon / Tachiyomi (Apache License 2.0). La police Literata est distribuée sous SIL Open Font License 1.1. Simba n’est affiliée ni à Mihon, ni à Tachiyomi, ni à aucun dépôt d’extensions, et n’héberge aucun contenu.',
+      'Simba utilise une partie du moteur de Mihon / Tachiyomi (Apache License 2.0). La police Literata est distribuée sous SIL Open Font License 1.1. Simba n’est affiliée ni à Mihon, ni à Tachiyomi, ni à aucun dépôt d’extensions, et n’héberge aucun contenu.',
     demo:
       'Contenu de démonstration des captures : livres du domaine public issus de Standard Ebooks et de Wikisource ; Pepper&Carrot (traduit par la communauté) et Mini Fantasy Theater de David Revoy, CC BY 4.0 ; Little Nemo in Slumberland et Hokusai Manga, domaine public, via Wikimedia Commons.',
     made: 'Développé par Y. Pylypchuk et Derves',
