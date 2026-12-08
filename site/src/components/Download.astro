@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import QRCode from 'qrcode';
 import logo from '../assets/logo.png';
 import Icon from './Icon.astro';
-import { fill, localePath, ui, type Lang } from '../i18n/ui';
+import { fill, ui, type Lang } from '../i18n/ui';
 import { formatReleased, formatSize, REPO_URL, type Release } from '../lib/release';
 
 interface Props {
@@ -19,8 +19,10 @@ const size = formatSize(release.size, all.date);
 const released = formatReleased(t.released, release.date, all.date);
 const [sizeBefore, sizeAfter] = t.steps[0].text.split('{size}');
 
-// Opens this section of the site on a phone
-const qrTarget = new URL(`${localePath(lang)}#download`, Astro.site).href;
+// Starts the APK download on a phone right away. The link names the version, and the site is rebuilt
+// after every release (pages.yml), so the code always leads to the latest APK.
+// Without an APK in the release it leads to the release page.
+const qrTarget = release.url;
 const qr = await QRCode.toString(qrTarget, {
   type: 'svg',
   errorCorrectionLevel: 'H',
