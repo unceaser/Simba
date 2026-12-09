@@ -42,9 +42,9 @@ const it: Dict = {
   reading: {
     kicker: 'Libri',
     title: 'Come un vero libro',
-    text: 'Simba impagina da sé ogni libro: suddivisione precisa delle pagine, sillabazione secondo le regole della lingua, testo giustificato, epigrafi, poesie e immagini. Ogni libro si riapre esattamente dove l’hai lasciato, al pixel.',
+    text: 'Simba impagina da sé ogni libro: suddivisione precisa delle pagine, sillabazione secondo le regole della lingua, testo giustificato, epigrafi, poesie e immagini. Ogni libro si riapre esattamente dove l’hai lasciato, con precisione al pixel.',
     features: [
-      { icon: 'curl', title: 'Pagina che si piega', text: 'La pagina segue il dito come la carta. Oppure scegli lo scorrimento laterale, la copertura, la dissolvenza, il cambio istantaneo o lo scorrimento continuo.' },
+      { icon: 'curl', title: 'Pagina che si piega', text: 'La pagina segue il dito come un foglio di carta. Oppure scegli lo scorrimento laterale, la copertura, la dissolvenza, il cambio istantaneo o lo scorrimento continuo.' },
       { icon: 'font', title: 'I tuoi font', text: 'Literata, Noto Serif, Roboto e altri font di sistema, più i tuoi TTF/OTF: puoi aggiungere un’intera famiglia in una volta.' },
       { icon: 'quote', title: 'Citazioni', text: 'Seleziona il testo anche su più pagine, salva le citazioni e torna alla pagina di partenza.' },
       { icon: 'moon', title: 'Timer del sonno', text: 'Se smetti di toccare lo schermo, si oscura piano piano e il telefono si blocca.' },
@@ -80,7 +80,7 @@ const it: Dict = {
     note: 'Simba non include alcun repository: sei tu a scegliere quali aggiungere.',
     features: [
       { icon: 'book-open', title: 'Modalità di lettura', text: 'Striscia webtoon, da destra a sinistra, da sinistra a destra e pagine verticali, con capitoli senza interruzioni in modalità webtoon.' },
-      { icon: 'sparkle', title: 'Catalogo smart', text: 'Un tocco, e Simba ordina i tuoi manga in raccolte e dà loro un nome.' },
+      { icon: 'sparkle', title: 'Catalogo smart', text: 'Un tocco e Simba ordina i tuoi manga in raccolte e dà loro un nome.' },
       { icon: 'download', title: 'Download in background', text: 'I capitoli continuano a scaricarsi anche dopo la chiusura dell’app e riprendono da dove si erano fermati.' },
       { icon: 'sync', title: 'Backup in entrambe le direzioni', text: 'Un backup completo .simba oppure un .tachibk per Mihon. Puoi ripristinare da entrambi.' },
     ],
@@ -106,7 +106,7 @@ const it: Dict = {
   },
   themes: {
     kicker: 'Su misura per te',
-    title: 'Chiaro, e quattro sfumature di scuro',
+    title: 'Chiaro e quattro sfumature di scuro',
     text: 'Cabernet, Moka, Grafite e AMOLED sono tavolozze scure ispirate ai colori Pantone. Provale qui: cambia anche questa pagina.',
     names: { light: 'Chiaro', cabernet: 'Cabernet', mocha: 'Moka', graphite: 'Grafite', amoled: 'AMOLED' },
     alt: 'La libreria con la tavolozza {name}',
@@ -114,7 +114,7 @@ const it: Dict = {
   cats: {
     kicker: 'Fatto con amore',
     title: 'Tre gatti che prendono vita',
-    text: 'Sbattono le palpebre, muovono le orecchie e miagolano quando li tocchi. Simba vive nell’app, e gli altri due sono i suoi amici.',
+    text: 'Sbattono le palpebre, muovono le orecchie e miagolano quando li tocchi. Simba vive nell’app e gli altri due sono i suoi amici.',
     meow: 'Miao!',
     hint: 'Tocca i gatti 🐾',
     simba: 'Simba',
@@ -151,7 +151,7 @@ const it: Dict = {
     tagline: 'Un lettore accogliente di libri, documenti e manga',
     links: { github: 'GitHub', releases: 'Versioni', readme: 'Leggimi' },
     credits:
-      'Simba utilizza una parte del motore di Mihon / Tachiyomi (Apache License 2.0). Il font Literata è distribuito con licenza SIL Open Font License 1.1. Simba non è affiliata a Mihon, Tachiyomi né ad alcun repository di estensioni e non ospita alcun contenuto.',
+      'Simba utilizza una parte del motore di Mihon / Tachiyomi (Apache License 2.0). Il font Literata è distribuito con licenza SIL Open Font License 1.1. Simba non è affiliata a Mihon, a Tachiyomi né ad alcun repository di estensioni e non ospita alcun contenuto.',
     demo:
       'Contenuti dimostrativi negli screenshot: libri di pubblico dominio da Standard Ebooks e Wikisource; Pepper&Carrot (tradotto dalla comunità) e Mini Fantasy Theater di David Revoy, CC BY 4.0; Little Nemo in Slumberland e Hokusai Manga, di pubblico dominio, tramite Wikimedia Commons.',
     made: 'Sviluppato da Y. Pylypchuk e Derves',

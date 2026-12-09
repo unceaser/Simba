@@ -45,7 +45,7 @@ const fr: Dict = {
     title: 'Comme un vrai livre',
     text: 'Simba compose elle-même chaque page : pagination précise, césure selon la langue, texte justifié, épigraphes, poèmes et images. Chaque livre se rouvre exactement là où vous l’avez laissé, au pixel près.',
     features: [
-      { icon: 'curl', title: 'Page qui se courbe', text: 'La page suit votre doigt comme du papier. Ou choisissez glisser, recouvrir, fondu, changement instantané ou défilement continu.' },
+      { icon: 'curl', title: 'Page qui se courbe', text: 'La page suit votre doigt comme du papier. Ou choisissez le glissement, le recouvrement, le fondu, le changement instantané ou le défilement continu.' },
       { icon: 'font', title: 'Vos polices', text: 'Literata, Noto Serif, Roboto et d’autres polices du système, plus vos propres TTF/OTF — ajoutez toute une famille d’un coup.' },
       { icon: 'quote', title: 'Citations', text: 'Sélectionnez du texte sur plusieurs pages, enregistrez des citations et revenez à la page d’où vous veniez.' },
       { icon: 'moon', title: 'Minuteur de sommeil', text: 'Ne touchez plus l’écran : il s’assombrit doucement et le téléphone se verrouille.' },
@@ -81,7 +81,7 @@ const fr: Dict = {
     note: 'Simba n’inclut aucun dépôt : c’est vous qui choisissez lesquels ajouter.',
     features: [
       { icon: 'book-open', title: 'Modes de lecture', text: 'Bande webtoon, de droite à gauche, de gauche à droite et pages verticales, avec des chapitres sans coupure en mode webtoon.' },
-      { icon: 'sparkle', title: 'Catalogue malin', text: 'Une touche, et Simba range vos mangas en collections et leur donne un nom.' },
+      { icon: 'sparkle', title: 'Catalogue malin', text: 'Une touche et Simba range vos mangas en collections et leur donne un nom.' },
       { icon: 'download', title: 'Téléchargements en arrière-plan', text: 'Les chapitres continuent de se télécharger après la fermeture de l’appli et reprennent là où ils s’étaient arrêtés.' },
       { icon: 'sync', title: 'Sauvegardes dans les deux sens', text: 'Une sauvegarde complète .simba ou une .tachibk pour Mihon. Restaurez depuis l’une ou l’autre.' },
     ],
@@ -107,7 +107,7 @@ const fr: Dict = {
   },
   themes: {
     kicker: 'À votre goût',
-    title: 'Clair, et quatre nuances de sombre',
+    title: 'Clair et quatre nuances de sombre',
     text: 'Cabernet, Moka, Graphite et AMOLED sont des palettes sombres inspirées des couleurs Pantone. Essayez-les ici : cette page change aussi.',
     names: { light: 'Clair', cabernet: 'Cabernet', mocha: 'Moka', graphite: 'Graphite', amoled: 'AMOLED' },
     alt: 'La bibliothèque avec la palette {name}',
@@ -115,7 +115,7 @@ const fr: Dict = {
   cats: {
     kicker: 'Fait avec amour',
     title: 'Trois chats bien vivants',
-    text: 'Ils clignent des yeux, remuent les oreilles et miaulent quand vous les touchez. Simba vit dans l’appli, les deux autres sont ses amis.',
+    text: 'Ils clignent des yeux, remuent les oreilles et miaulent quand vous les touchez. Simba vit dans l’appli ; les deux autres sont ses amis.',
     meow: 'Miaou !',
     hint: 'Touchez les chats 🐾',
     simba: 'Simba',

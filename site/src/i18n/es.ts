@@ -80,7 +80,7 @@ const es: Dict = {
     note: 'Simba no trae ningún repositorio: tú eliges cuáles añadir.',
     features: [
       { icon: 'book-open', title: 'Modos de lectura', text: 'Tira de webtoon, de derecha a izquierda, de izquierda a derecha y páginas verticales, con capítulos sin cortes en el modo webtoon.' },
-      { icon: 'sparkle', title: 'Catálogo inteligente', text: 'Un toque, y Simba ordena tu manga en colecciones y les pone nombre.' },
+      { icon: 'sparkle', title: 'Catálogo inteligente', text: 'Un toque y Simba ordena tu manga en colecciones y les pone nombre.' },
       { icon: 'download', title: 'Descargas en segundo plano', text: 'Los capítulos se siguen descargando aunque cierres la app y continúan donde se quedaron.' },
       { icon: 'sync', title: 'Copias en ambos sentidos', text: 'Una copia completa en .simba o una .tachibk para Mihon. Restaura desde cualquiera de las dos.' },
     ],
@@ -106,7 +106,7 @@ const es: Dict = {
   },
   themes: {
     kicker: 'A tu gusto',
-    title: 'Claro, y cuatro tonos de oscuro',
+    title: 'Claro y cuatro tonos de oscuro',
     text: 'Cabernet, Moca, Grafito y AMOLED son paletas oscuras inspiradas en los colores Pantone. Pruébalas aquí: esta página también cambia.',
     names: { light: 'Claro', cabernet: 'Cabernet', mocha: 'Moca', graphite: 'Grafito', amoled: 'AMOLED' },
     alt: 'La biblioteca con la paleta {name}',
@@ -114,7 +114,7 @@ const es: Dict = {
   cats: {
     kicker: 'Hecho con cariño',
     title: 'Tres gatos llenos de vida',
-    text: 'Parpadean, mueven las orejas y maúllan cuando los tocas. Simba vive en la app, y los otros dos son sus amigos.',
+    text: 'Parpadean, mueven las orejas y maúllan cuando los tocas. Simba vive en la app y los otros dos son sus amigos.',
     meow: '¡Miau!',
     hint: 'Toca a los gatos 🐾',
     simba: 'Simba',
@@ -150,7 +150,7 @@ const es: Dict = {
     tagline: 'Un lector acogedor de libros, documentos y manga',
     links: { github: 'GitHub', releases: 'Versiones', readme: 'Léeme' },
     credits:
-      'Simba utiliza parte del motor de Mihon / Tachiyomi (Apache License 2.0). La fuente Literata se distribuye bajo la SIL Open Font License 1.1. Simba no está afiliada a Mihon, Tachiyomi ni a ningún repositorio de extensiones, y no aloja ningún contenido.',
+      'Simba utiliza parte del motor de Mihon / Tachiyomi (Apache License 2.0). La fuente Literata se distribuye bajo la SIL Open Font License 1.1. Simba no está afiliada a Mihon, a Tachiyomi ni a ningún repositorio de extensiones, ni aloja ningún contenido.',
     demo:
       'Contenido de demostración en las capturas: libros de dominio público de Standard Ebooks, Wikisource y Project Gutenberg; Pepper&Carrot (traducido por la comunidad) y Mini Fantasy Theater de David Revoy, CC BY 4.0; Little Nemo in Slumberland y Hokusai Manga, de dominio público, vía Wikimedia Commons.',
     made: 'Desarrollado por Y. Pylypchuk y Derves',
