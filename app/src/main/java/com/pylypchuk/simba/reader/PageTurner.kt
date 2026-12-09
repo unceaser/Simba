@@ -13,7 +13,6 @@ import android.text.TextUtils
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -38,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
@@ -51,12 +51,14 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.math.tanh
 import android.graphics.Canvas as ACanvas
 import android.graphics.Color as AColor
 
@@ -233,7 +235,23 @@ private class PageBitmaps(private val max: Int = 4) {
     }
 }
 
-private class Turn(val dir: Int, val from: Int, val to: Int, val gy: Float)
+/**
+ * Один перегорт: звідки й куди, висота, за яку взялися, і стан анімації.
+ * end — куди сторінка рухається: 1 — перегорнути, 0 — повернути на місце.
+ */
+private class Turn(val dir: Int, val from: Int, val to: Int, val gy: Float) {
+    var progress by mutableFloatStateOf(0f)
+    var fingerY by mutableFloatStateOf(gy)
+    /** Швидкість (прогрес за секунду): сторінку, розвернуту на льоту, рух підхоплює без ривка. */
+    var velocity = 0f
+    var end = 0f
+    var job: Job? = null
+
+    val animating get() = job?.isActive == true
+
+    /** Сторінка в русі прямує ліворуч, на прочитану стопку: уперед — перегортається, назад — вертається туди ж. */
+    val leftward get() = (dir > 0) == (end >= 1f)
+}
 
 /**
  * Режим "Гортання" з анімацією: книжковий загин сторінки (як у паперовій книзі),
@@ -300,12 +318,11 @@ fun PageTurner(
     val tap by rememberUpdatedState(onTap)
     val longPress by rememberUpdatedState(onLongPress)
 
+    // Перегорт під пальцем (або останній, що ще анімується)
     var turn by remember { mutableStateOf<Turn?>(null) }
-    var progress by remember { mutableFloatStateOf(0f) }
-    var fingerY by remember { mutableFloatStateOf(0f) }
+    // Попередній перегорт, що довершується сам: наступну сторінку почали гортати, не чекаючи кінця анімації
+    var leaving by remember { mutableStateOf<Turn?>(null) }
     var tick by remember { mutableIntStateOf(0) }
-    val job = remember { arrayOfNulls<Job>(1) }
-    val target = remember { floatArrayOf(0f) }
 
     fun bitmap(i: Int): Bitmap {
         cache.get(i)?.let { return it }
@@ -317,63 +334,115 @@ fun PageTurner(
         return b
     }
 
-    fun commit(t: Turn, done: Boolean) {
-        if (done) controller.onPageChanged(t.to)
+    /** Сторінка лягла на місце. Перегорт, що довершувався сам, свою сторінку вже відкрив (див. [release]). */
+    fun commit(t: Turn) {
+        t.job = null
+        if (t === leaving) {
+            leaving = null
+            return
+        }
+        if (t !== turn) return
+        if (t.end >= 1f) controller.onPageChanged(t.to)
         turn = null
-        progress = 0f
+        // Сторінка лягла праворуч цілою й закрила собою попередню, що туди ж поверталася
+        val l = leaving
+        if (l != null && t.end >= 1f && !l.leftward) {
+            l.job?.cancel()
+            commit(l)
+        }
+    }
+
+    /** Довершує перегорт миттєво. */
+    fun finish(t: Turn?) {
+        if (t == null) return
+        t.job?.cancel()
+        commit(t)
+    }
+
+    fun finishAll() {
+        finish(leaving)
+        finish(turn)
+    }
+
+    /**
+     * Перегорт ще анімується, а вже гортають далі в той самий бік: він довершується сам, його сторінка
+     * вважається відкритою, і наступну гортають з неї. Ще давніший перегорт, якщо є, довершується одразу.
+     */
+    fun release(t: Turn) {
+        finish(leaving)
+        turn = null
+        if (t.end >= 1f) controller.onPageChanged(t.to)
+        leaving = t
     }
 
     /** Автогортання (дотик, кнопки гучності): плавний розгін і гальмування; кут піднімається й опускається. */
     fun animateTo(t: Turn, end: Float, durationMs: Int, easing: Easing) {
-        job[0]?.cancel()
-        target[0] = end
-        val startP = progress
+        t.job?.cancel()
+        t.end = end
+        val startP = t.progress
         val h = frameNow.height.toFloat()
-        job[0] = scope.launch {
-            animate(0f, 1f, animationSpec = tween(durationMs, easing = easing)) { v, _ ->
-                progress = startP + (end - startP) * v
-                fingerY = t.gy - h * 0.12f * sin(PI.toFloat() * progress)
+        t.job = scope.launch {
+            animate(0f, 1f, animationSpec = tween(durationMs, easing = easing)) { v, vel ->
+                t.progress = startP + (end - startP) * v
+                t.velocity = (end - startP) * vel
+                t.fingerY = t.gy - h * 0.12f * sin(PI.toFloat() * t.progress)
             }
-            commit(t, end >= 1f)
+            commit(t)
         }
     }
 
     /**
-     * Сторінку відпустили: рух продовжується з тією ж швидкістю, що й палець (пружина без
-     * відскоку, стартова швидкість = швидкість пальця), тож немає ривка в момент відпускання.
-     * Кут загину плавно вирівнюється разом із рухом.
+     * Сторінку відпустили: рух продовжується з тією ж швидкістю, що й палець (пружина без відскоку,
+     * стартова швидкість — швидкість пальця), тож у мить відпускання немає ривка. Пружина тягне трохи
+     * далі за кінець: сторінка не сповільнюється до повзання біля краю, а з розгону лягає на місце, і
+     * на цьому анімація закінчується. Кут загину вирівнюється разом із рухом.
      */
     fun settle(t: Turn, end: Float, velocity: Float) {
-        job[0]?.cancel()
-        target[0] = end
-        val startP = progress
-        val startY = fingerY
-        val f = speed
-        val stiffness = 280f / (f * f)
-        job[0] = scope.launch {
-            animate(
-                initialValue = startP,
-                targetValue = end,
-                initialVelocity = velocity,
-                animationSpec = spring(dampingRatio = 1f, stiffness = stiffness, visibilityThreshold = 0.0005f),
-            ) { v, _ ->
-                progress = v
+        t.job?.cancel()
+        t.end = end
+        val startP = t.progress
+        val startY = t.fingerY
+        val omega = SETTLE_OMEGA / speed
+        val goal = if (end >= 1f) end + SETTLE_PAST else end - SETTLE_PAST_BACK
+        // Пружина з критичним згасанням: x(s) = (x0 + c·s)·e^(−ωs), де x — відстань до мети
+        val x0 = startP - goal
+        val c = velocity + omega * x0
+        t.job = scope.launch {
+            var start = -1L
+            while (true) {
+                val now = withFrameNanos { it }
+                if (start < 0L) start = now
+                val s = (now - start) / 1e9f
+                val e = exp(-omega * s)
+                var p = goal + (x0 + c * s) * e
+                val done = if (end >= 1f) p >= end else p <= end
+                if (done) p = end
+                t.progress = p.coerceIn(0f, 1f)
+                t.velocity = (velocity - omega * c * s) * e
                 val span = end - startP
-                val frac = if (abs(span) < 1e-4f) 1f else ((v - startP) / span).coerceIn(0f, 1f)
-                fingerY = startY + (t.gy - startY) * frac
+                val frac = if (abs(span) < 1e-4f) 1f else ((p - startP) / span).coerceIn(0f, 1f)
+                t.fingerY = startY + (t.gy - startY) * frac
+                if (done) break
             }
-            commit(t, end >= 1f)
+            commit(t)
         }
     }
 
-    fun finishNow() {
-        val t = turn ?: return
-        job[0]?.cancel()
-        commit(t, target[0] >= 1f)
-    }
-
     fun autoTurn(dir: Int) {
-        finishNow()
+        val busy = turn?.takeIf { it.animating }
+        when {
+            busy == null -> {
+                finish(turn)
+                leaving?.let { if (it.leftward != (dir > 0)) finish(it) }
+            }
+            // Сторінка ще летить у протилежний бік — розвертаємо її
+            busy.leftward == (dir < 0) -> {
+                settle(busy, if (busy.end >= 1f) 0f else 1f, busy.velocity)
+                return
+            }
+            style == TurnStyle.CURL -> release(busy)
+            else -> finishAll()
+        }
         val from = controller.currentPage
         val to = from + dir
         if (to !in 0 until count) return
@@ -384,16 +453,36 @@ fun PageTurner(
         bitmap(from)
         bitmap(to)
         val t = Turn(dir, from, to, gy = frameNow.height * 0.76f)
-        progress = 0f
-        fingerY = t.gy
         turn = t
         val base = if (style == TurnStyle.CURL) 620f else 380f
         animateTo(t, 1f, (base * speed).toInt(), TurnEasing)
     }
 
+    /** Малює перегорт. under = false — без сторінки під ним: на полотні вже інший перегорт, що лежить нижче. */
+    fun drawTurn(nc: ACanvas, t: Turn, f: PageFrame, under: Boolean) {
+        val fromB = bitmap(t.from)
+        val toB = bitmap(t.to)
+        val w = f.width.toFloat()
+        val h = f.height.toFloat()
+        val p = t.progress
+        when (style) {
+            TurnStyle.CURL -> {
+                val travel = curlTravel(w)
+                if (t.dir > 0) {
+                    curl.draw(nc, fromB, toB.takeIf { under }, w, h, w, t.gy, w - p * travel, t.fingerY, w * CURL_RADIUS, f.bg, f.density)
+                } else {
+                    curl.draw(nc, toB, fromB.takeIf { under }, w, h, w, t.gy, w - (1f - p) * travel, t.fingerY, w * CURL_RADIUS, f.bg, f.density)
+                }
+            }
+            TurnStyle.COVER -> flat.cover(nc, fromB, toB, t.dir, p, w, h, f.density)
+            TurnStyle.FADE -> flat.fade(nc, fromB, toB, p)
+            else -> nc.drawBitmap(fromB, 0f, 0f, null)
+        }
+    }
+
     SideEffect {
         nav.jump = { p ->
-            finishNow()
+            finishAll()
             controller.onPageChanged(p.coerceIn(0, count - 1))
         }
         nav.step = { d -> autoTurn(d) }
@@ -401,7 +490,7 @@ fun PageTurner(
 
     // Заздалегідь готуємо зображення поточної й сусідніх сторінок, поки ніхто не гортає
     val cur = controller.currentPage
-    val idle = turn == null
+    val idle = turn == null && leaving == null
     LaunchedEffect(renderKey, cur, idle, size) {
         if (!idle || size.width == 0) return@LaunchedEffect
         for (i in intArrayOf(cur, cur + 1, cur - 1)) {
@@ -422,68 +511,97 @@ fun PageTurner(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     if (!enabled) return@awaitEachGesture
-                    // Дотик під час анімації — довершуємо її миттєво
-                    if (turn != null && job[0]?.isActive == true) finishNow()
+                    // Анімацію, що ще йде, не обриваємо: що з нею робити, видно лише з напрямку руху
                     val vt = VelocityTracker()
-                    vt.addPosition(down.uptimeMillis, down.position)
+                    vt.addPointerInputChange(down)
                     var over = Offset.Zero
                     val slop = awaitTouchSlopOrCancellation(down.id) { change, o ->
+                        // Швидкий змах — це кілька подій, тож рахується й рух до порогу
+                        vt.addPointerInputChange(change)
                         change.consume()
                         over = o
                     } ?: return@awaitEachGesture
                     val horizontal = abs(over.x) > abs(over.y) * 0.7f
                     val dir = if (over.x < 0f) 1 else -1
-                    val from = controller.currentPage
-                    val to = from + dir
                     val f = frameNow
-                    if (!horizontal || to !in 0 until count || f.width == 0) {
+                    if (!horizontal || f.width == 0) {
                         drag(slop.id) { it.consume() }
                         return@awaitEachGesture
                     }
-                    if (style == TurnStyle.NONE) {
-                        controller.onPageChanged(to)
-                        drag(slop.id) { it.consume() }
-                        return@awaitEachGesture
-                    }
-                    bitmap(from)
-                    bitmap(to)
                     val w = f.width.toFloat()
                     val total = curlTravel(w)
-                    val x0 = down.position.x
-                    val y0 = down.position.y
-                    val t = Turn(dir, from, to, gy = y0)
-                    fun update(pos: Offset) {
-                        val dx = pos.x - x0
-                        progress = when (style) {
-                            TurnStyle.CURL -> if (dir > 0) -dx / total else 2f * dx / total
-                            else -> if (dir > 0) -dx / w else dx / w
-                        }.coerceIn(0f, 1f)
-                        fingerY = y0 + (pos.y - y0) * (if (dir > 0) 1f else 0.5f)
+                    val busy = turn?.takeIf { it.animating }
+                    val t: Turn
+                    val p0: Float
+                    val fy0: Float
+                    val ref: Offset
+                    if (busy != null && busy.leftward == (dir < 0)) {
+                        // Сторінка летить назустріч пальцю — палець її перехоплює й веде далі
+                        busy.job?.cancel()
+                        busy.job = null
+                        t = busy
+                        p0 = busy.progress
+                        fy0 = busy.fingerY
+                        ref = slop.position
+                    } else {
+                        when {
+                            busy == null -> leaving?.let { if (it.leftward != (dir > 0)) finish(it) }
+                            // Гортають далі в той самий бік: попередня сторінка долітає сама, наступна вже рушає
+                            style == TurnStyle.CURL -> release(busy)
+                            else -> finishAll()
+                        }
+                        val from = controller.currentPage
+                        val to = from + dir
+                        if (to !in 0 until count) {
+                            drag(slop.id) { it.consume() }
+                            return@awaitEachGesture
+                        }
+                        if (style == TurnStyle.NONE) {
+                            controller.onPageChanged(to)
+                            drag(slop.id) { it.consume() }
+                            return@awaitEachGesture
+                        }
+                        bitmap(from)
+                        bitmap(to)
+                        t = Turn(dir, from, to, gy = down.position.y)
+                        p0 = 0f
+                        fy0 = down.position.y
+                        ref = down.position
                     }
-                    target[0] = 0f
+                    fun update(pos: Offset) {
+                        val dx = pos.x - ref.x
+                        val d = when (style) {
+                            TurnStyle.CURL -> if (t.dir > 0) -dx / total else 2f * dx / total
+                            else -> if (t.dir > 0) -dx / w else dx / w
+                        }
+                        t.progress = (p0 + d).coerceIn(0f, 1f)
+                        t.fingerY = fy0 + (pos.y - ref.y) * (if (t.dir > 0) 1f else 0.5f)
+                    }
+                    t.end = 0f
                     turn = t
                     update(slop.position)
                     val ok = drag(slop.id) { change ->
-                        vt.addPosition(change.uptimeMillis, change.position)
+                        vt.addPointerInputChange(change)
                         update(change.position)
                         change.consume()
                     }
                     val v = if (ok) vt.calculateVelocity().x else 0f
-                    val toward = if (dir > 0) -v else v // > 0 — рух у бік завершення
-                    val complete = ok && (toward > 900f || (progress > 0.2f && toward > -500f))
-                    val end = if (complete) 1f else 0f
+                    val toward = if (t.dir > 0) -v else v // > 0 — рух у бік завершення
+                    val complete = ok && (toward > 900f || (t.progress > 0.2f && toward > -500f))
                     // Швидкість пальця в одиницях прогресу за секунду (та сама формула, що й у update)
                     val pv = when (style) {
-                        TurnStyle.CURL -> if (dir > 0) -v / total else 2f * v / total
-                        else -> if (dir > 0) -v / w else v / w
+                        TurnStyle.CURL -> if (t.dir > 0) -v / total else 2f * v / total
+                        else -> if (t.dir > 0) -v / w else v / w
                     }.coerceIn(-8f, 8f)
-                    settle(t, end, pv)
+                    settle(t, if (complete) 1f else 0f, pv)
                 }
             }
             .pointerInput(pag) {
                 detectTapGestures(
                     onTap = { o -> tap(o.x / size.width.coerceAtLeast(1)) },
                     onLongPress = { o ->
+                        // Виділення — на сторінці, що лежить рівно
+                        finishAll()
                         val f = frameNow
                         longPress(controller.currentPage, o.x - f.contentLeft, o.y - f.contentTop)
                     },
@@ -493,28 +611,24 @@ fun PageTurner(
         tick // перемалювати, коли готове зображення поточної сторінки
         val nc = drawContext.canvas.nativeCanvas
         val t = turn
+        val l = leaving
         val f = frame
-        if (t == null || f.width == 0) {
-            val b = if (selection == null) cache.get(controller.currentPage) else null
-            if (b != null) nc.drawBitmap(b, 0f, 0f, null)
-            else renderer.draw(nc, controller.currentPage, f, info, quoteRanges, selection)
-        } else {
-            val fromB = bitmap(t.from)
-            val toB = bitmap(t.to)
-            val w = f.width.toFloat()
-            val h = f.height.toFloat()
-            when (style) {
-                TurnStyle.CURL -> {
-                    val travel = curlTravel(w)
-                    if (t.dir > 0) {
-                        curl.draw(nc, fromB, toB, w, h, w, t.gy, w - progress * travel, fingerY, w * CURL_RADIUS, f.bg, f.density)
-                    } else {
-                        curl.draw(nc, toB, fromB, w, h, w, t.gy, w - (1f - progress) * travel, fingerY, w * CURL_RADIUS, f.bg, f.density)
-                    }
-                }
-                TurnStyle.COVER -> flat.cover(nc, fromB, toB, t.dir, progress, w, h, f.density)
-                TurnStyle.FADE -> flat.fade(nc, fromB, toB, progress)
-                else -> nc.drawBitmap(fromB, 0f, 0f, null)
+        when {
+            f.width == 0 || (t == null && l == null) -> {
+                val b = if (selection == null) cache.get(controller.currentPage) else null
+                if (b != null) nc.drawBitmap(b, 0f, 0f, null)
+                else renderer.draw(nc, controller.currentPage, f, info, quoteRanges, selection)
+            }
+            l == null -> drawTurn(nc, t!!, f, under = true)
+            // Сторінка, що раніше пішла на прочитану стопку, лежить над наступною
+            l.leftward -> {
+                if (t != null) drawTurn(nc, t, f, under = true) else nc.drawBitmap(bitmap(controller.currentPage), 0f, 0f, null)
+                drawTurn(nc, l, f, under = false)
+            }
+            // Сторінка, що вертається праворуч, лягає під ту, яку вертають слідом
+            else -> {
+                drawTurn(nc, l, f, under = true)
+                if (t != null) drawTurn(nc, t, f, under = false)
             }
         }
     }
@@ -528,6 +642,16 @@ private val TurnEasing = CubicBezierEasing(0.35f, 0f, 0.15f, 1f)
 
 /** Наскільки має зсунутися "палець", щоб сторінка перегорнулась повністю. */
 private fun curlTravel(w: Float) = 2f * w + 2.4f * w * CURL_RADIUS
+
+/** Пружина, що доводить відпущену сторінку: ω = √280 — та сама жорсткість, що й досі. */
+private val SETTLE_OMEGA = sqrt(280f)
+
+/**
+ * Наскільки мета пружини лежить за кінцем руху (у частках перегортання): уперед — щоб сторінка
+ * зникала за краєм з розгону, назад — щоб тонка смужка біля краю не танула довго.
+ */
+private const val SETTLE_PAST = 0.15f
+private const val SETTLE_PAST_BACK = 0.04f
 
 // ---------------------------------------------------------------------------------------------
 // Накладання й згасання
@@ -618,11 +742,12 @@ private class CurlRenderer {
     private var ax = 0f
     private var ay = 0f
 
+    /** under = null — сторінку під загином не малювати: на полотні вже те, що лежить нижче. */
     fun draw(
-        c: ACanvas, front: Bitmap, under: Bitmap, w: Float, h: Float,
+        c: ACanvas, front: Bitmap, under: Bitmap?, w: Float, h: Float,
         gx: Float, gy: Float, fx: Float, fy: Float, rMax: Float, paper: Int, density: Float,
     ) {
-        c.drawBitmap(under, 0f, 0f, null)
+        if (under != null) c.drawBitmap(under, 0f, 0f, null)
         if (!solve(h, gx, gy, fx, fy, rMax)) {
             c.drawBitmap(front, 0f, 0f, null)
             return
@@ -655,8 +780,26 @@ private class CurlRenderer {
         c.restore()
     }
 
+    /**
+     * Наскільки "палець" може відійти вгору чи вниз від висоти, за яку взялися (pull — наскільки сторінку
+     * відвели від краю). Похила лінія загину тягнеться через усю сторінку, тож поки сторінку відвели
+     * лише трохи, навіть невеликий рух пальця вгору чи вниз давав величезний трикутник — від кута аж до
+     * корінця, що ще й перекидався між верхнім і нижнім кутом. Тому там, де лінія загину сягає верхнього
+     * чи нижнього краю, піднята частина може бути ширшою, ніж на висоті пальця, щонайбільше на TILT·pull.
+     * Біля самого кута до краю близько — куточок і далі йде за пальцем; посередині сторінки загин лишається
+     * майже прямим, поки сторінку не відведуть далі. Обмеження м'яке (tanh), без різкого упору.
+     */
+    private fun tilt(h: Float, pull: Float, gy: Float, dy: Float): Float {
+        if (pull <= 0f || dy == 0f) return 0f
+        // Відстань від пальця до краю, куди тягнеться піднята частина: палець нижче — до верхнього
+        val e = (if (dy > 0f) gy else h - gy).coerceAtLeast(0f)
+        val max = sqrt(e * e + 2f * TILT * pull * pull) - e
+        return if (max < 1e-3f) 0f else max * tanh(dy / max)
+    }
+
     /** Знаходить вісь загину. Корінець (лівий край сторінки) не повинен відриватися. */
-    private fun solve(h: Float, gx: Float, gy: Float, fx: Float, fy: Float, rMax: Float): Boolean {
+    private fun solve(h: Float, gx: Float, gy: Float, fx: Float, fingerY: Float, rMax: Float): Boolean {
+        val fy = gy + tilt(h, gx - fx, gy, fingerY - gy)
         fun compute(y: Float): Boolean {
             val vx = gx - fx
             val vy = gy - y
@@ -994,5 +1137,7 @@ private class CurlRenderer {
         const val CHAIN = 160
         // Межі відсікання, що свідомо виходять за екран
         const val CLIP_FAR = 100_000f
+        // Наскільки ширшою біля верхнього чи нижнього краю може бути піднята частина (у частках відводу), див. tilt
+        const val TILT = 0.8f
     }
 }

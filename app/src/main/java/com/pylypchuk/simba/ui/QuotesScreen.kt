@@ -57,6 +57,7 @@ import com.pylypchuk.simba.reader.QuoteCard
 import com.pylypchuk.simba.reader.quoteShareText
 import com.pylypchuk.simba.reader.shareText
 import com.pylypchuk.simba.ui.components.BookCover
+import com.pylypchuk.simba.ui.components.twoLineBarHeight
 
 /** Усі цитати з усіх книг. Дотик — відкрити книгу на цитаті (з кнопкою повернення до місця читання). */
 @Composable
@@ -92,6 +93,7 @@ fun QuotesScreen(onBack: () -> Unit, onOpenQuote: (bookId: String, position: Pos
                     }
                 },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+                expandedHeight = if (total > 0) twoLineBarHeight() else TopAppBarDefaults.TopAppBarExpandedHeight,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },

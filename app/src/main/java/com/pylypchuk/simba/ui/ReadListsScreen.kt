@@ -83,6 +83,7 @@ import com.pylypchuk.simba.data.BookEntry
 import com.pylypchuk.simba.data.ListSort
 import com.pylypchuk.simba.data.ReadList
 import com.pylypchuk.simba.ui.components.BookCover
+import com.pylypchuk.simba.ui.components.twoLineBarHeight
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -279,6 +280,7 @@ fun ReadListScreen(listId: String, onBack: () -> Unit, onOpenBook: (BookEntry) -
                     }
                 },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+                expandedHeight = twoLineBarHeight(),
                 actions = {
                     if (listBooks.size > 1) {
                         Box {

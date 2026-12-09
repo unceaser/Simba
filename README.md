@@ -12,7 +12,7 @@ repositories that [Mihon](https://github.com/mihonapp/mihon) uses.
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://www.android.com/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
-[![Version](https://img.shields.io/badge/version-1.5.9.2-B3202F)](../../releases)
+[![Version](https://img.shields.io/badge/version-1.5.9.3-B3202F)](../../releases)
 
 **English** · [Українська](README.uk.md)
 

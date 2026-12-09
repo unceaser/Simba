@@ -50,6 +50,7 @@ import com.pylypchuk.simba.R
 import com.pylypchuk.simba.manga.MangaEntry
 import com.pylypchuk.simba.manga.MangaMode
 import com.pylypchuk.simba.ui.components.CatLogo
+import com.pylypchuk.simba.ui.components.twoLineBarHeight
 import com.pylypchuk.simba.manga.RemoteImage
 import eu.kanade.tachiyomi.source.model.SManga
 import java.util.Locale
@@ -104,6 +105,7 @@ fun MangaTopBar(
         },
         navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
         actions = { actions() },
+        expandedHeight = if (subtitle != null) twoLineBarHeight() else TopAppBarDefaults.TopAppBarExpandedHeight,
         colors = TopAppBarDefaults.topAppBarColors(containerColor = container ?: MaterialTheme.colorScheme.background),
     )
 }

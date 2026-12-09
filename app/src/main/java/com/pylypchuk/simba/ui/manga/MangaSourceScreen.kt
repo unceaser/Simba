@@ -27,8 +27,10 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -56,6 +58,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -82,12 +86,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.takeOrElse
 import com.pylypchuk.simba.R
+import com.pylypchuk.simba.ui.components.twoLineBarHeight
 import com.pylypchuk.simba.manga.Extensions
 import com.pylypchuk.simba.manga.MangaGraph
 import com.pylypchuk.simba.manga.mangaId
@@ -103,6 +112,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private enum class Listing { POPULAR, LATEST, SEARCH }
+
+/**
+ * Назва джерела в шапці — завжди один рядок: поруч до чотирьох кнопок, і довга назва ("HoneyManga")
+ * інакше переноситься, а мова під нею обрізається. Спершу шрифт трохи зменшується (до 16 sp), і лише тоді — "…".
+ */
+@Composable
+private fun SourceTitle(name: String) {
+    val style = LocalTextStyle.current
+    val color = style.color.takeOrElse { LocalContentColor.current }
+    val max = style.fontSize.takeOrElse { 22.sp }
+    val autoSize = remember(max) { TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = max, stepSize = 0.5.sp) }
+    BasicText(name, style = style.copy(color = color), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = autoSize)
+}
 
 /** Каталог одного джерела: популярне, нове, пошук із фільтрами, нескінченна прокрутка. */
 @Composable
@@ -226,10 +248,11 @@ fun MangaSourceScreen(
                         )
                     } else {
                         Column {
-                            Text(source.name)
+                            SourceTitle(source.name)
                             Text(
                                 langName(source.lang), style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -271,6 +294,8 @@ fun MangaSourceScreen(
                         }
                     }
                 },
+                // Та сама висота й для поля пошуку: зі збільшеним шрифтом воно теж вище за звичайну шапку
+                expandedHeight = twoLineBarHeight(),
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },

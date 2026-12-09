@@ -97,6 +97,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -138,6 +139,7 @@ import com.pylypchuk.simba.data.SortMode
 import com.pylypchuk.simba.ui.components.BookCover
 import com.pylypchuk.simba.ui.components.CatBadge
 import com.pylypchuk.simba.ui.components.CatLogo
+import com.pylypchuk.simba.ui.components.twoLineBarHeight
 import com.pylypchuk.simba.ui.components.FormatBadge
 import com.pylypchuk.simba.ui.components.ProgressStrip
 import com.pylypchuk.simba.ui.theme.LogoTextStyle
@@ -198,7 +200,9 @@ fun LibraryTopBar(
     )
     val bar by animateFloatAsState(if (searching) 0f else 1f, tween(220), label = "topBarContent")
     Box(Modifier.fillMaxWidth().drawBehind { drawRect(container.value) }) {
-        Box(Modifier.fillMaxWidth().statusBarsPadding().height(64.dp)) {
+        // Зі збільшеним системним шрифтом "Simba" і підпис під ним не влазять у 64 dp — шапка росте разом зі шрифтом
+        val barHeight = twoLineBarHeight(LocalTextStyle.current.merge(LogoTextStyle))
+        Box(Modifier.fillMaxWidth().statusBarsPadding().height(barHeight)) {
             Row(
                 Modifier.fillMaxSize().padding(start = 16.dp, end = 4.dp).graphicsLayer {
                     alpha = bar
