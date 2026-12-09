@@ -139,8 +139,9 @@
   main { overflow-x: clip; }
 
   .split {
+    --split-gap: clamp(2.5rem, 6vw, 5rem);
     display: grid;
-    gap: clamp(2.5rem, 6vw, 5rem);
+    gap: var(--split-gap);
     align-items: center;
 
     @media (width >= 1100px) {
@@ -443,10 +444,39 @@
       overflow-x: auto;
       scroll-snap-type: x mandatory;
       scrollbar-width: none;
-      .phone, .phone:nth-child(n) { --w: min(64vw, 260px); translate: none; rotate: none; scroll-snap-align: center; }
+      /* One screenshot per swipe, however fast */
+      .phone, .phone:nth-child(n) { --w: min(64vw, 260px); translate: none; rotate: none; scroll-snap-align: center; scroll-snap-stop: always; }
     }
   }
-  /* The dots under these carousels (::scroll-marker) live in Base.astro: the CSS minifier doesn't know them yet */
+
+  /* Dots under these rows on phones. scripts/carousel.ts adds them and makes the rows loop. */
+  .carousel-dots {
+    display: flex;
+    justify-content: center;
+    gap: .5rem;
+    margin-top: -1rem;
+  }
+  /* In a grid the gap would push them away from the phones, and those rows have .5rem more padding below */
+  .split > .carousel-dots { align-self: start; margin-top: calc(-1.5rem - var(--split-gap)); }
+  .carousel-dots > span {
+    position: relative;
+    width: .5rem;
+    height: .5rem;
+    border-radius: 999px;
+    background: var(--outline-variant);
+    cursor: pointer;
+    transition: width .25s, background-color .25s;
+  }
+  /* A bigger target for a finger */
+  .carousel-dots > span::after {
+    content: '';
+    position: absolute;
+    inset: -.75rem -.25rem;
+  }
+  .carousel-dots > .is-current {
+    width: 1.5rem;
+    background: var(--primary);
+  }
 
   /* Lightbox */
   .lightbox {

@@ -1,7 +1,7 @@
 # Simba website
 
 The home page of Simba at <https://unceaser.github.io/Simba/>, in the same six languages as the app: English (`/Simba/`), Ukrainian (`/Simba/uk/`), German (`/Simba/de/`), Spanish (`/Simba/es/`), Italian (`/Simba/it/`) and French (`/Simba/fr/`).
-It is built with [Astro](https://astro.build) and plain CSS. There is no UI framework, and the only JavaScript is a few small scripts: the theme switch, the language choice, the reader demo, the screenshot viewer and the download card.
+It is built with [Astro](https://astro.build) and plain CSS. There is no UI framework, and the only JavaScript is a few small scripts: the theme switch, the language choice, the reader demo, the screenshot viewer, the looping rows of screenshots on phones and the download card.
 
 On a first visit, the English page sends the reader to the first of these languages their browser asks for. Once they pick a language with the switch, the site remembers it and stops redirecting.
 

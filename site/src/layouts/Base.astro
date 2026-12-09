@@ -130,24 +130,6 @@ const speculation = JSON.stringify({ prerender: [{ urls: others.map((l) => local
     <Font cssVariable="--font-serif" preload={preload} />
     <Font cssVariable="--font-book" />
 
-    <style is:inline>
-      /* Dots under the phone carousels on small screens (CSS carousels, where supported) */
-      @supports selector(::scroll-marker) {
-        @media (width < 720px) {
-          .phones--trio, .deck { scroll-marker-group: after; }
-          .phones--trio::scroll-marker-group, .deck::scroll-marker-group {
-            display: flex; justify-content: center; gap: .5rem; margin-top: -1rem;
-          }
-          .phones--trio > .phone::scroll-marker, .deck > .phone::scroll-marker {
-            content: ''; width: .5rem; height: .5rem; border-radius: 999px;
-            background: var(--outline-variant); transition: width .25s, background-color .25s;
-          }
-          .phones--trio > .phone::scroll-marker:target-current, .deck > .phone::scroll-marker:target-current {
-            width: 1.5rem; background: var(--primary);
-          }
-        }
-      }
-    </style>
     <script type="speculationrules" is:inline set:html={speculation} />
     <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
   </head>

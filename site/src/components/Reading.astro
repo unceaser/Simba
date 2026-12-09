@@ -25,7 +25,7 @@ const t = ui[lang].reading;
       </div>
     </div>
 
-    <div class="deck reveal-phones">
+    <div class="deck reveal-phones" data-carousel>
       <Phone lang={lang} src="reader-paper" alt={t.altPaper} sizes="(width < 720px) 68vw, 240px" />
       <Phone lang={lang} src="look-font" alt={t.altFont} sizes="(width < 720px) 68vw, 240px" />
       <Phone lang={lang} src="look-theme" dark="look-theme-dark" alt={t.altLook} sizes="(width < 720px) 68vw, 260px" />
@@ -101,6 +101,8 @@ const t = ui[lang].reading;
       rotate: none;
       translate: none;
       scroll-snap-align: center;
+      /* One screenshot per swipe, however fast */
+      scroll-snap-stop: always;
     }
   }
 </style>

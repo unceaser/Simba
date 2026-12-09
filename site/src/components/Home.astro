@@ -43,19 +43,8 @@ const release = await latestRelease();
 </Base>
 
 <script>
-  // On phones the groups of screenshots become swipeable rows: start each one at its middle screenshot
-  const narrow = matchMedia('(width < 720px)');
-  const centerRows = () => {
-    if (!narrow.matches) return;
-    for (const row of document.querySelectorAll<HTMLElement>('.phones--trio, .deck')) {
-      const kids = row.querySelectorAll<HTMLElement>(':scope > .phone');
-      const mid = kids[Math.floor(kids.length / 2)];
-      if (!mid) continue;
-      const r = row.getBoundingClientRect();
-      const m = mid.getBoundingClientRect();
-      row.scrollLeft += m.left + m.width / 2 - (r.left + r.width / 2);
-    }
-  };
-  centerRows();
-  narrow.addEventListener('change', centerRows);
+  import { loopCarousels } from '../scripts/carousel';
+
+  // On phones the groups of screenshots become rows you can swipe round and round
+  loopCarousels();
 </script>
