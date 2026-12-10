@@ -13,6 +13,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 [![Версія](https://img.shields.io/badge/версія-1.5.9.3-B3202F)](../../releases)
+[![Ліцензія: GPL-3.0](https://img.shields.io/badge/ліцензія-GPL--3.0-blue)](LICENSE)
 
 [English](README.md) · **Українська**
 
@@ -146,6 +147,9 @@ cd Simba
 
 ## ⚖️ Подяки й ліцензії
 
+- **Simba** — вільна програма за ліцензією [GNU General Public License v3.0](LICENSE) або будь-якою пізнішою версією.
+  Її можна використовувати, змінювати й поширювати, але поширені версії мають лишатися відкритими на тих самих умовах.
+  Сторонні частини мають власні ліцензії: вони перелічені нижче й у файлі [`NOTICE`](NOTICE).
 - **[Mihon](https://github.com/mihonapp/mihon)** / Tachiyomi: Apache License 2.0. Код у пакетах
   `eu.kanade.tachiyomi.*` і `tachiyomi.core.*` перенесено з Mihon зі змінами. Повний текст ліцензії —
   у [`app/src/main/assets/licenses/Mihon-NOTICE.txt`](app/src/main/assets/licenses/Mihon-NOTICE.txt).

@@ -1,0 +1,19 @@
+Simba
+Copyright (C) 2026 Y. Pylypchuk and Derves
+
+This program is free software: you can redistribute it and/or modify it under the terms of
+the GNU General Public License as published by the Free Software Foundation, either version 3
+of the License, or (at your option) any later version. See the LICENSE file.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+Third-party parts keep their own licenses:
+
+- Mihon / Tachiyomi (https://github.com/mihonapp/mihon): Apache License 2.0.
+  Code in the eu.kanade.tachiyomi.* and tachiyomi.core.* packages is adapted from Mihon.
+  Copyright the Mihon Open Source Project and Tachiyomi contributors.
+  Full notice: app/src/main/assets/licenses/Mihon-NOTICE.txt
+
+- Literata font: SIL Open Font License 1.1.
+  Full text: app/src/main/assets/licenses/Literata-OFL.txt

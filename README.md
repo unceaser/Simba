@@ -13,6 +13,7 @@ repositories that [Mihon](https://github.com/mihonapp/mihon) uses.
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 [![Version](https://img.shields.io/badge/version-1.5.9.3-B3202F)](../../releases)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 **English** · [Українська](README.uk.md)
 
@@ -146,6 +147,9 @@ Manga extensions are loaded at runtime with a child-first class loader, as in Mi
 
 ## ⚖️ Credits & licenses
 
+- **Simba** is free software under the [GNU General Public License v3.0](LICENSE) or any later version.
+  You may use, change and share it, but versions you share must stay open under the same license.
+  Third-party parts keep their own licenses, listed below and in [`NOTICE`](NOTICE).
 - **[Mihon](https://github.com/mihonapp/mihon)** / Tachiyomi: Apache License 2.0. Code in the
   `eu.kanade.tachiyomi.*` and `tachiyomi.core.*` packages is adapted from Mihon. The full notice is in
   [`app/src/main/assets/licenses/Mihon-NOTICE.txt`](app/src/main/assets/licenses/Mihon-NOTICE.txt).
