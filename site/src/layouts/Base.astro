@@ -25,7 +25,8 @@ const preload = (lang === 'uk' ? ['latin', 'cyrillic'] : ['latin']).map((subset)
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'MobileApplication',
-  name: 'Simba',
+  name: 'Simba Reader',
+  alternateName: 'Simba',
   description: t.meta.description,
   url: canonical,
   image: ogImage,
@@ -114,7 +115,7 @@ const speculation = JSON.stringify({ prerender: [{ urls: others.map((l) => local
     <link rel="sitemap" href={`${base}sitemap-index.xml`} />
 
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Simba" />
+    <meta property="og:site_name" content="Simba Reader" />
     <meta property="og:title" content={t.meta.title} />
     <meta property="og:description" content={t.meta.description} />
     <meta property="og:url" content={canonical} />

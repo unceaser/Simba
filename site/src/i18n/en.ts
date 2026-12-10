@@ -2,9 +2,9 @@
 const en = {
   short: 'EN',
   meta: {
-    title: 'Simba — a cozy reader for books, documents and manga on Android',
+    title: 'Simba Reader — a cozy reader for books, documents and manga on Android',
     description:
-      'Simba is a free Android reader for books, documents and manga: EPUB, FB2, MOBI, PDF and more. It remembers where you left off, saves your quotes and shows your reading statistics.',
+      'Simba Reader is a free Android reader for books, documents and manga: EPUB, FB2, MOBI, PDF and more. It remembers where you left off, saves your quotes and shows your reading statistics.',
     ogAlt: 'Simba on two phones: the library and a book page',
   },
   nav: {

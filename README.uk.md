@@ -2,7 +2,7 @@
 
 <img src="docs/images/logo.png" width="128" alt="Логотип Simba" />
 
-# Simba
+# Simba Reader
 
 **Затишна читалка книг, документів і манги для Android**
 

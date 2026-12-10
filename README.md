@@ -2,7 +2,7 @@
 
 <img src="docs/images/logo.png" width="128" alt="Simba logo" />
 
-# Simba
+# Simba Reader
 
 **A cozy reader for books, documents and manga on Android**
 

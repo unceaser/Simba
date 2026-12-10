@@ -1,4 +1,4 @@
-<p>Simba is a reader for books, documents and manga. Books open in its own typographic reader; manga and manhwa come from the same extension repositories that Mihon uses.</p>
+<p>Simba Reader is a reader for books, documents and manga. Books open in its own typographic reader; manga and manhwa come from the same extension repositories that Mihon uses.</p>
 
 <p><b>Books</b></p>
 <ul>

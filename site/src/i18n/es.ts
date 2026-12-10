@@ -4,9 +4,9 @@ import type { Dict } from './en';
 const es: Dict = {
   short: 'ES',
   meta: {
-    title: 'Simba: un lector acogedor de libros, documentos y manga para Android',
+    title: 'Simba Reader: un lector acogedor de libros, documentos y manga para Android',
     description:
-      'Simba es un lector gratuito de libros, documentos y manga para Android: EPUB, FB2, MOBI, PDF y más. Recuerda dónde lo dejaste, guarda tus citas y te muestra tus estadísticas de lectura.',
+      'Simba Reader es un lector gratuito de libros, documentos y manga para Android: EPUB, FB2, MOBI, PDF y más. Recuerda dónde lo dejaste, guarda tus citas y te muestra tus estadísticas de lectura.',
     ogAlt: 'Simba en dos teléfonos: la biblioteca y una página de un libro',
   },
   nav: {
