@@ -137,7 +137,7 @@ const en = {
   faq: {
     title: 'Questions',
     items: [
-      { q: 'Is Simba free?', a: 'Yes. Download it from GitHub Releases for free. There are no ads and no account.' },
+      { q: 'Is Simba free?', a: 'Yes. Download it from GitHub Releases for free. There are no ads and no account. Its code is open under the GPL-3.0 license.' },
       { q: 'Where does the manga come from?', a: 'From extension repositories you add yourself — the same ones Mihon uses. Simba doesn’t host any content and doesn’t come with any repository.' },
       { q: 'Can I move my library from Mihon?', a: 'Yes. Restore a Mihon or Tachiyomi .tachibk backup: Simba brings over your library, read marks, last pages, reading history and repositories, then offers to install the missing extensions in one tap.' },
       { q: 'Will an update keep my books?', a: 'Yes. Simba checks for new releases when it starts and once a day, makes sure the APK is Simba signed with the same key, and hands it to the Android installer. Your books, manga and settings stay in place.' },
@@ -147,6 +147,7 @@ const en = {
   footer: {
     tagline: 'A cozy reader for books, documents and manga',
     links: { github: 'GitHub', releases: 'Releases', readme: 'Read me' },
+    license: 'Simba is free software, licensed under the {link} or later.',
     credits:
       'Simba uses part of the Mihon / Tachiyomi engine (Apache License 2.0). The Literata font is licensed under the SIL Open Font License 1.1. Simba is not affiliated with Mihon, Tachiyomi or any extension repository and does not host any content.',
     demo:

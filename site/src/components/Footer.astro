@@ -12,7 +12,9 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = ui[lang].footer;
-const readme = lang === 'uk' ? `${REPO_URL}/blob/main/README.uk.md` : `${REPO_URL}#readme`;
+// The license sentence carries a {link} placeholder: word order around it differs per language
+const [licenseBefore, licenseAfter] = t.license.split('{link}');
+const readme =lang === 'uk' ? `${REPO_URL}/blob/main/README.uk.md` : `${REPO_URL}#readme`;
 const links = [
   { href: REPO_URL, label: t.links.github, icon: 'github' as const },
   { href: `${REPO_URL}/releases`, label: t.links.releases, icon: 'download' as const },
@@ -45,6 +47,7 @@ const links = [
       <LangSwitch lang={lang} />
     </div>
     <div class="small">
+      <p>{licenseBefore}<a href={`${REPO_URL}/blob/main/LICENSE`} rel="noopener">GNU GPL v3</a>{licenseAfter}</p>
       <p>{t.credits}</p>
       <p>{t.demo}</p>
       <p class="made">{t.made} · 2026</p>
