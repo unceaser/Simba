@@ -1,0 +1,28 @@
+<p>Simba is a reader for books, documents and manga. Books open in its own typographic reader; manga and manhwa come from the same extension repositories that Mihon uses.</p>
+
+<p><b>Books</b></p>
+<ul>
+<li>EPUB, FB2, FB2.ZIP, MOBI / AZW / PRC, PDF, DOCX, ODT, RTF, TXT, HTML and CBZ</li>
+<li>Precise pagination, language-aware hyphenation, justified text, epigraphs, poems and images</li>
+<li>Page turns: a paper-like curl that follows your finger, slide, cover, fade, instant or continuous scroll</li>
+<li>Literata and system fonts, plus your own TTF/OTF families</li>
+<li>Quotes across pages, reading lists, genres and series, a sleep timer</li>
+</ul>
+
+<p><b>Manga &amp; manhwa</b></p>
+<ul>
+<li>Works with Mihon / Tachiyomi extensions. Simba comes with no repository: you add the ones you choose</li>
+<li>Webtoon, right-to-left, left-to-right and vertical modes, zoom, seamless chapters</li>
+<li>Offline downloads in the background, checks for new chapters</li>
+<li>Collections and a smart catalog that sorts your library in one tap</li>
+</ul>
+
+<p><b>Everything else</b></p>
+<ul>
+<li>Reading statistics for books and manga: charts, a reading calendar and streaks</li>
+<li>Backups: a full Simba backup, or a .tachibk you can open in Mihon; restore from either</li>
+<li>Light, dark and AMOLED themes with several palettes</li>
+<li>English, Ukrainian, German, French, Spanish and Italian</li>
+</ul>
+
+<p>Simba has no ads and no tracking. It goes online only for manga sources, extension repositories and its own update check on GitHub.</p>

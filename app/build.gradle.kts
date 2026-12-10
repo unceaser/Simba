@@ -28,8 +28,8 @@ android {
         applicationId = "com.pylypchuk.simba"
         minSdk = 26
         targetSdk = 35
-        versionCode = 22
-        versionName = "1.5.9.3"
+        versionCode = 23
+        versionName = "1.5.9.4"
         resourceConfigurations += listOf("en", "uk", "de", "es", "it", "fr")
     }
 
@@ -61,6 +61,13 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // No encrypted dependency report in the APK: only Google can read it, and FOSS repositories
+    // such as IzzyOnDroid flag it as an unknown blob
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

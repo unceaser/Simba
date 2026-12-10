@@ -1,0 +1,1 @@
+A cozy reader for books, documents and manga, with Mihon-compatible extensions
