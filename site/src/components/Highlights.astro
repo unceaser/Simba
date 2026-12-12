@@ -14,10 +14,10 @@ const t = ui[lang];
     <ul class="grid" role="list">
       {
         t.highlights.map((h) => (
-          <li class="card stat reveal">
+          <li class="card stat">
             <p class="stat__value">
-              <span class="stat__num" style={`--to: ${h.value}`} aria-hidden="true" />
-              <span class="stat__plain">{h.value}</span>
+              <span class="stat__num" aria-hidden="true">{h.value}</span>
+              <span class="visually-hidden">{h.value}</span>
             </p>
             <p class="stat__label">{h.label}</p>
             <p class="stat__text">{h.text}</p>
@@ -28,24 +28,57 @@ const t = ui[lang];
   </div>
 </section>
 
-<script>
-  // Typed custom properties (@property) make the number roll; without them it would just jump
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'registerProperty' in CSS) {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          e.target.classList.add('is-counting');
-          io.unobserve(e.target);
+<!-- Run before first paint so the final value never flashes before the count. -->
+<script is:inline>
+  (() => {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    if (reduced.matches || !('IntersectionObserver' in window)) return;
+
+    const pending = new Map();
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, intersectionRatio } of entries) {
+        if (intersectionRatio < 0.5 || !pending.has(target)) continue;
+        observer.unobserve(target);
+        target.textContent = '1';
+        target.closest('.stat').classList.remove('is-waiting');
+        const goal = pending.get(target);
+        const start = performance.now();
+        function tick(now) {
+          if (!pending.has(target)) return;
+          const t = Math.min(1, Math.max(0, now - start) / 1000);
+          const value = 1 + Math.round((goal - 1) * (1 - (1 - t) ** 2));
+          if (target.textContent !== String(value)) target.textContent = String(value);
+          if (t < 1) requestAnimationFrame(tick);
+          else pending.delete(target);
         }
-      },
-      { threshold: 0.6 },
-    );
-    document.querySelectorAll<HTMLElement>('.highlights .stat').forEach((el, i) => {
-      el.style.setProperty('--delay', `${i * 90}ms`);
-      io.observe(el);
-    });
-  }
+        requestAnimationFrame(tick);
+      }
+    }, { threshold: 0.5 });
+
+    function finish() {
+      observer.disconnect();
+      for (const [el, goal] of pending) {
+        el.textContent = String(goal);
+        el.closest('.stat').classList.remove('is-waiting');
+      }
+      pending.clear();
+    }
+
+    for (const el of document.querySelectorAll('.highlights .stat__num')) {
+      const goal = Number(el.textContent);
+      if (!Number.isInteger(goal) || goal < 2) continue;
+      pending.set(el, goal);
+      el.closest('.stat').classList.add('is-waiting');
+    }
+    // A preloaded language page can already have a viewport while still hidden.
+    function observe() {
+      for (const el of pending.keys()) observer.observe(el);
+    }
+    if (document.hidden) document.addEventListener('visibilitychange', observe, { once: true });
+    else observe();
+    reduced.addEventListener('change', finish, { once: true });
+    window.addEventListener('pagehide', finish, { once: true });
+  })();
 </script>
 
 <style>
@@ -96,41 +129,12 @@ const t = ui[lang];
     background-image: linear-gradient(135deg, var(--on-bg), var(--primary));
   }
 
-  .stat__num {
-    display: none;
+  .stat.is-waiting {
+    opacity: 0;
+    transform: translateY(.5rem);
   }
-
-  /* Numbers count up when the cards come into view (a typed custom property, animated) */
-  @property --n {
-    syntax: '<integer>';
-    inherits: false;
-    initial-value: 0;
-  }
-  .stat.is-counting {
-    .stat__num {
-      display: inline;
-      counter-reset: n var(--n);
-      animation: count 1.3s cubic-bezier(.2, .8, .2, 1) var(--delay, 0ms) both;
-      &::after {
-        content: counter(n);
-      }
-    }
-    .stat__plain {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-  }
-  @keyframes count {
-    from {
-      --n: 0;
-    }
-    to {
-      --n: var(--to);
-    }
+  .stat:not(.is-waiting) {
+    transition: opacity .3s, transform .3s, background-color .4s;
   }
 
   .stat__label {
