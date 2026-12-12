@@ -52,7 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
+import com.pylypchuk.simba.ui.theme.bannerBrush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -217,7 +217,7 @@ private fun HeroCard(d: StatsData) {
         color = Color.Transparent,
         modifier = Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(26.dp)),
     ) {
-        Box(Modifier.background(Brush.linearGradient(listOf(Color(0xFFC62835), Color(0xFF8B1520), Color(0xFF4A0A10))))) {
+        Box(Modifier.background(bannerBrush())) {
             CatLogo(Modifier.size(170.dp).align(Alignment.CenterEnd).offset(x = 50.dp), alpha = 0.12f)
             Column(Modifier.padding(20.dp)) {
                 Text(

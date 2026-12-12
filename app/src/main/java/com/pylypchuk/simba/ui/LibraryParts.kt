@@ -118,7 +118,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
+import com.pylypchuk.simba.ui.theme.bannerBrush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -457,7 +457,7 @@ private fun SpeedDialAction(
             ) {
                 Box(
                     Modifier.size(44.dp).clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(Color(0xFFE5483D), Color(0xFF9E1A28)))),
+                        .background(bannerBrush()),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
@@ -515,7 +515,7 @@ fun ContinueCard(b: BookEntry, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).shadow(4.dp, RoundedCornerShape(26.dp)),
     ) {
         Box(
-            Modifier.background(Brush.linearGradient(listOf(Color(0xFFC62835), Color(0xFF8B1520), Color(0xFF4A0A10))))
+            Modifier.background(bannerBrush())
         ) {
             CatLogo(Modifier.size(170.dp).align(Alignment.CenterEnd).offset(x = 48.dp), alpha = 0.13f)
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -189,7 +189,7 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val app by Graph.settings.app.collectAsState()
-            SimbaTheme(app.themeMode, app.darkStyle) {
+            SimbaTheme(app.themeMode, app.palette) {
                 // Край прокрутки — "гумкою": вміст зсувається й пружно повертається, а не розтягується
                 // (системне розтягування Android 12+ спотворювало обкладинки)
                 val rubber = remember { com.pylypchuk.simba.ui.components.RubberOverscrollFactory() }

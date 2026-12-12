@@ -26,9 +26,45 @@ enum class TurnSpeed(@StringRes val label: Int, val factor: Float) {
     FAST(R.string.speed_fast, 0.7f), NORMAL(R.string.speed_normal, 1f), SLOW(R.string.speed_slow, 1.45f)
 }
 
-/** Палітра темної теми застосунку (відтінки, натхненні Pantone). */
-enum class DarkStyle(@StringRes val label: Int) {
-    CABERNET(R.string.palette_cabernet), MOCHA(R.string.palette_mocha), GRAPHITE(R.string.palette_graphite), AMOLED(R.string.palette_amoled)
+/** Екранні наближення Pantone TCX та підібрані до них кольори для читання.
+ * https://pmschart.com/pantone-color-of-the-year/
+ * Для тексту й кнопок використовуємо контрастні відтінки, для декору — сам зразок.
+ */
+data class PaletteTones(
+    val seed: Int,
+    val paper: Int, val ink: Int, val accent: Int,
+    val night: Int, val text: Int, val highlight: Int,
+)
+
+enum class AppPalette(@StringRes val label: Int, val tones: PaletteTones? = null) {
+    CABERNET(R.string.palette_cabernet),
+    MOCHA(R.string.palette_mocha),
+    GRAPHITE(R.string.palette_graphite),
+    AMOLED(R.string.palette_amoled),
+    // Emerald 17-5641
+    EMERALD(R.string.palette_emerald, PaletteTones(
+        0x009473, 0xE5F5ED, 0x12362E, 0x00644F, 0x0C211D, 0xD9EFE4, 0x60DDB3,
+    )),
+    // Classic Blue 19-4052
+    BLUE(R.string.palette_blue, PaletteTones(
+        0x0F4C81, 0xE6F1FC, 0x152F4B, 0x0F4C81, 0x101D31, 0xDCE9F9, 0x89C7FF,
+    )),
+    // Illuminating 13-0647
+    SUN(R.string.palette_sun, PaletteTones(
+        0xF5DF4D, 0xFFF5CB, 0x392F13, 0x735400, 0x251F10, 0xF7EACB, 0xF5DF4D,
+    )),
+    // Very Peri 17-3938
+    PERI(R.string.palette_peri, PaletteTones(
+        0x6667AB, 0xEFEDFF, 0x292747, 0x504894, 0x1C1932, 0xE9E4FF, 0xBAB4FF,
+    )),
+    // Radiant Orchid 18-3224
+    ORCHID(R.string.palette_orchid, PaletteTones(
+        0xB163A3, 0xFCEAF6, 0x41223E, 0x843771, 0x291627, 0xF6DFEF, 0xF4AEE0,
+    )),
+    // Tangerine Tango 17-1463
+    TANGERINE(R.string.palette_tangerine, PaletteTones(
+        0xDD4124, 0xFFECDC, 0x432518, 0xA13B15, 0x2A1913, 0xFFE5D6, 0xFFAC7C,
+    )),
 }
 
 data class ReadingTheme(
@@ -42,6 +78,17 @@ data class ReadingTheme(
 
 private fun c(v: Long) = v.toInt()
 
+private fun rgb(value: Int) = value or 0xFF000000.toInt()
+
+private val pairedThemes = AppPalette.entries.flatMap { style ->
+    val t = style.tones ?: return@flatMap emptyList()
+    val id = style.name.lowercase()
+    listOf(
+        ReadingTheme("${id}_light", style.label, rgb(t.paper), rgb(t.ink), rgb(t.accent), false),
+        ReadingTheme("${id}_dark", style.label, rgb(t.night), rgb(t.text), rgb(t.highlight), true),
+    )
+}
+
 val READING_THEMES = listOf(
     ReadingTheme("day", R.string.theme_day, c(0xFFFFFFFF), c(0xFF1F1B1B), c(0xFFB3261E), false),
     ReadingTheme("paper", R.string.theme_paper, c(0xFFFBF7F0), c(0xFF2D2A26), c(0xFFA4262C), false),
@@ -53,7 +100,7 @@ val READING_THEMES = listOf(
     ReadingTheme("night", R.string.theme_night, c(0xFF161214), c(0xFFC9BFC0), c(0xFFE57373), true),
     ReadingTheme("crimson", R.string.theme_crimson, c(0xFF230A0E), c(0xFFEAC8C8), c(0xFFFF8A80), true),
     ReadingTheme("amoled", R.string.theme_amoled, c(0xFF000000), c(0xFFA8A8A8), c(0xFFEF5350), true),
-)
+) + pairedThemes
 
 data class ReaderSettings(
     val fontId: String = "literata",
@@ -171,7 +218,7 @@ data class AppSettings(
     val grid: Boolean = true,
     /** Мова інтерфейсу: "" — як у системі, інакше код (en, uk, de, es, it, fr). */
     val language: String = "",
-    val darkStyle: DarkStyle = DarkStyle.CABERNET,
+    val palette: AppPalette = AppPalette.CABERNET,
     /** Що показувати на головному екрані над книгами. */
     val homeContinue: Boolean = true,
     val homeShortcuts: Boolean = true,
@@ -197,7 +244,8 @@ class SettingsRepository(ctx: Context) {
             sort = runCatching { SortMode.valueOf(prefs.getString("sort", null) ?: "") }.getOrDefault(SortMode.RECENT),
             grid = prefs.getBoolean("grid", true),
             language = prefs.getString("language", "") ?: "",
-            darkStyle = runCatching { DarkStyle.valueOf(prefs.getString("darkStyle", null) ?: "") }.getOrDefault(DarkStyle.CABERNET),
+            // Зберігаємо ключ попередніх версій, щоб не скинути вибір користувача.
+            palette = runCatching { AppPalette.valueOf(prefs.getString("darkStyle", null) ?: "") }.getOrDefault(AppPalette.CABERNET),
             homeContinue = prefs.getBoolean("homeContinue", true),
             homeShortcuts = prefs.getBoolean("homeShortcuts", true),
             homeReadLists = prefs.getBoolean("homeReadLists", true),
@@ -216,7 +264,7 @@ class SettingsRepository(ctx: Context) {
         val v = transform(_app.value)
         _app.value = v
         prefs.edit().putInt("themeMode", v.themeMode).putString("sort", v.sort.name).putBoolean("grid", v.grid)
-            .putString("language", v.language).putString("darkStyle", v.darkStyle.name)
+            .putString("language", v.language).putString("darkStyle", v.palette.name)
             .putBoolean("homeContinue", v.homeContinue).putBoolean("homeShortcuts", v.homeShortcuts)
             .putBoolean("homeReadLists", v.homeReadLists).putInt("shelf", v.shelf).commit()
     }

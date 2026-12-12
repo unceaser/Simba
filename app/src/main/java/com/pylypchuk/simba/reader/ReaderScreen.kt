@@ -148,7 +148,7 @@ enum class ReaderSheet { NONE, SETTINGS, TOC, BOOKMARKS, QUOTES, SEARCH, SLEEP }
 fun ReaderScreen(bookId: String, jumpTo: Position? = null, onBack: () -> Unit) {
     val settings by Graph.settings.reader.collectAsState()
     val app by Graph.settings.app.collectAsState()
-    MaterialTheme(colorScheme = simbaColorScheme(settings.theme().dark, app.darkStyle), typography = MaterialTheme.typography) {
+    MaterialTheme(colorScheme = simbaColorScheme(settings.theme().dark, app.palette), typography = MaterialTheme.typography) {
         ReaderScreenBody(bookId, jumpTo, onBack)
     }
 }

@@ -368,8 +368,13 @@
     <string name="speed_fast">Rapide</string>
     <string name="speed_normal">Normale</string>
     <string name="speed_slow">Lente</string>
-    <string name="dark_palette">Palette du thème sombre</string>
-    <string name="dark_palette_sub">Nuances inspirées des couleurs Pantone</string>
+    <string name="palette_emerald">Émeraude</string>
+    <string name="palette_blue">Saphir</string>
+    <string name="palette_sun">Soleil</string>
+    <string name="palette_peri">Pervenche</string>
+    <string name="palette_orchid">Orchidée</string>
+    <string name="palette_tangerine">Mandarine</string>
+    <string name="palette_sub">Nuances inspirées des couleurs Pantone</string>
     <string name="palette_cabernet">Cabernet</string>
     <string name="palette_mocha">Moka</string>
     <string name="palette_graphite">Graphite</string>

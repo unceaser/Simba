@@ -64,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import com.pylypchuk.simba.ui.theme.bannerBrush
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
@@ -109,7 +110,7 @@ fun MangaListsRow(
             item(key = "smart") {
                 Surface(onClick = { if (!smartBusy) onSmart() }, shape = RoundedCornerShape(20.dp), color = Color.Transparent, modifier = Modifier.width(132.dp).height(178.dp)) {
                     Box(
-                        Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFD7343F), Color(0xFF8B1520), Color(0xFF4A0A10)))),
+                        Modifier.fillMaxSize().background(bannerBrush()),
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {

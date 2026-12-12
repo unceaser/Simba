@@ -82,6 +82,8 @@ import com.pylypchuk.simba.data.ReadingTheme
 import com.pylypchuk.simba.data.TurnSpeed
 import com.pylypchuk.simba.data.TurnStyle
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Gradient
@@ -259,13 +261,19 @@ private fun LayoutTab(s: ReaderSettings) {
 @Composable
 private fun ThemeTab(s: ReaderSettings) {
     SectionTitle(stringResource(R.string.color_theme))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        READING_THEMES.forEach { t -> ThemeSwatch(t, s.themeId == t.id) { update { it.copy(themeId = t.id) } } }
-        ThemeSwatch(
-            ReadingTheme("custom", R.string.theme_custom, s.customBg, s.customFg, s.customFg, false),
-            s.themeId == "custom",
-        ) { update { it.copy(themeId = "custom") } }
+    for (dark in listOf(false, true)) {
+        Text(stringResource(if (dark) R.string.theme_mode_dark else R.string.theme_mode_light),
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            READING_THEMES.filter { it.dark == dark }.forEach { t ->
+                ThemeSwatch(t, s.themeId == t.id) { update { it.copy(themeId = t.id) } }
+            }
+        }
     }
+    ThemeSwatch(
+        ReadingTheme("custom", R.string.theme_custom, s.customBg, s.customFg, s.customFg, false),
+        s.themeId == "custom",
+    ) { update { it.copy(themeId = "custom") } }
 
     if (s.themeId == "custom") {
         SectionTitle(stringResource(R.string.bg_color))
@@ -283,23 +291,22 @@ private fun ThemeTab(s: ReaderSettings) {
 
 @Composable
 private fun ThemeSwatch(t: ReadingTheme, selected: Boolean, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier = Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Box(
             Modifier.size(56.dp).clip(CircleShape).background(Color(t.bg))
                 .border(
                     if (selected) 3.dp else 1.dp,
                     if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                     CircleShape,
-                )
-                .then(Modifier.padding(0.dp)),
+                ),
             contentAlignment = Alignment.Center,
         ) {
-            Surface(onClick = onClick, color = Color.Transparent, modifier = Modifier.size(56.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (selected) Icon(Icons.Filled.Check, null, tint = Color(t.heading))
-                    else Text(stringResource(R.string.font_sample), color = Color(t.fg), fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Serif)
-                }
-            }
+            if (selected) Icon(Icons.Filled.Check, null, tint = Color(t.heading))
+            else Text(stringResource(R.string.font_sample), color = Color(t.fg),
+                fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Serif)
         }
         Text(stringResource(t.name), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
     }

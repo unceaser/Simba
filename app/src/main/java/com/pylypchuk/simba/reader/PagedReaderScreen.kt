@@ -125,7 +125,7 @@ private class PagedNav {
 @Composable
 fun PagedReaderScreen(bookId: String, onBack: () -> Unit) {
     val app by Graph.settings.app.collectAsState()
-    MaterialTheme(colorScheme = simbaColorScheme(dark = true, style = app.darkStyle), typography = MaterialTheme.typography) {
+    MaterialTheme(colorScheme = simbaColorScheme(dark = true, style = app.palette), typography = MaterialTheme.typography) {
         PagedReaderBody(bookId, onBack)
     }
 }

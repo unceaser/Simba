@@ -58,17 +58,15 @@ import com.pylypchuk.simba.data.CalendarDay
 import com.pylypchuk.simba.data.ChartBar
 import com.pylypchuk.simba.data.Fmt
 import com.pylypchuk.simba.ui.theme.LocalDarkTheme
+import com.pylypchuk.simba.ui.theme.activeTones
+import androidx.compose.ui.graphics.lerp
 import java.time.DayOfWeek
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/**
- * Кольори графіків. Один відтінок бренду для величини; послідовна шкала (світле → темне,
- * у темній темі навпаки) для календаря. Перевірено: контраст стовпців до поверхні 5.1:1 / 6.0:1,
- * шкала монотонна за OKLab L із кроком ≥ 0.079.
- */
+/** Шкала календаря йде від нейтрального тла до кольору акценту. */
 class ChartPalette(
     val bar: Color,
     val grid: Color,
@@ -83,6 +81,11 @@ class ChartPalette(
 fun chartPalette(): ChartPalette {
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    if (activeTones() != null) {
+        val scheme = MaterialTheme.colorScheme
+        val ramp = List(5) { lerp(scheme.surfaceContainerHigh, scheme.primary, it / 4f) }
+        return ChartPalette(scheme.primary, scheme.outlineVariant, scheme.outline, ink, muted, ramp, ramp[1])
+    }
     return if (LocalDarkTheme.current) {
         ChartPalette(
             bar = Color(0xFFF06B5E), grid = Color(0xFF3A2E2C), axis = Color(0xFF5C4C49), ink = ink, muted = muted,

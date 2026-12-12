@@ -62,7 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
+import com.pylypchuk.simba.ui.theme.bannerBrush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -82,12 +82,15 @@ import com.pylypchuk.simba.reader.SleepLock
 import com.pylypchuk.simba.reader.SwitchRow
 import com.pylypchuk.simba.reader.findActivity
 import com.pylypchuk.simba.reader.sleepLabel
-import com.pylypchuk.simba.data.DarkStyle
+import com.pylypchuk.simba.data.AppPalette
 import com.pylypchuk.simba.ui.components.AnimatedCatBadge
 import com.pylypchuk.simba.ui.components.CatLogo
 import com.pylypchuk.simba.ui.components.CatLook
 import com.pylypchuk.simba.ui.components.CatLooks
-import com.pylypchuk.simba.ui.theme.darkColorsFor
+import com.pylypchuk.simba.ui.theme.simbaColorScheme
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
@@ -189,15 +192,26 @@ fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onQuotes: () -> Unit
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.dark_palette), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.color_theme), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    stringResource(R.string.dark_palette_sub),
+                    stringResource(R.string.palette_sub),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    DarkStyle.entries.forEach { style ->
-                        PaletteSwatch(style, selected = app.darkStyle == style) {
-                            Graph.settings.updateApp { it.copy(darkStyle = style) }
+                BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
+                    val columns = (maxWidth.value / (90 * LocalDensity.current.fontScale)).toInt().coerceIn(2, 5)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val palettes = AppPalette.entries.sortedBy { it.tones == null }
+                        palettes.chunked(columns).forEach { row ->
+                            val empty = columns - row.size
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                repeat(empty / 2) { Spacer(Modifier.weight(1f)) }
+                                row.forEach { style ->
+                                    PaletteSwatch(style, app.palette == style, Modifier.weight(1f)) {
+                                        Graph.settings.updateApp { it.copy(palette = style) }
+                                    }
+                                }
+                                repeat(empty - empty / 2) { Spacer(Modifier.weight(1f)) }
+                            }
                         }
                     }
                 }
@@ -305,37 +319,38 @@ private fun VolumeChip(icon: ImageVector, label: String, on: Boolean, onChange: 
     )
 }
 
-/** Кружечок-зразок темної палітри: тло, поверхня й акцент. */
+/** Ліворуч світлий варіант, праворуч темний, незалежно від режиму системи. */
 @Composable
-private fun PaletteSwatch(style: DarkStyle, selected: Boolean, onClick: () -> Unit) {
-    val scheme = darkColorsFor(style)
-    val ring by animateDpAsState(if (selected) 3.dp else 0.dp, label = "swatchRing")
+private fun PaletteSwatch(style: AppPalette, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val ring by animateDpAsState(if (selected) 2.dp else 1.dp, label = "swatchRing")
+    val shape = RoundedCornerShape(14.dp)
     Column(
-        Modifier.clip(RoundedCornerShape(14.dp)).selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 6.dp),
+        modifier.clip(shape).selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .border(ring, if (selected) colors.primary else colors.outlineVariant, shape)
+            .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            Modifier.size(54.dp)
-                .border(ring, MaterialTheme.colorScheme.primary, CircleShape)
-                .padding(5.dp)
-                .clip(CircleShape)
-                .background(scheme.background)
-                .border(1.dp, scheme.outlineVariant, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(scheme.surfaceContainerHigh),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(Modifier.size(12.dp).clip(CircleShape).background(scheme.primary))
+        Box(contentAlignment = Alignment.Center) {
+            Row(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(10.dp))) {
+                for (dark in listOf(false, true)) {
+                    val scheme = simbaColorScheme(dark, style)
+                    Box(Modifier.weight(1f).fillMaxSize().background(scheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center) {
+                        Text(if (LocalDensity.current.fontScale > 1.35f) "A" else "Aa", color = scheme.primary, fontFamily = FontFamily.Serif,
+                            fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
+            }
+            if (selected) {
+                Icon(Icons.Filled.Check, null, tint = colors.onPrimary,
+                    modifier = Modifier.size(20.dp).background(colors.primary, CircleShape).padding(3.dp))
             }
         }
-        Spacer(Modifier.height(4.dp))
         Text(
-            stringResource(style.label),
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            stringResource(style.label), modifier = Modifier.padding(vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+            color = if (selected) colors.primary else colors.onSurfaceVariant,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         )
     }
@@ -349,7 +364,7 @@ private fun AboutHero() {
         modifier = Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(28.dp)),
     ) {
         Box(
-            Modifier.background(Brush.linearGradient(listOf(Color(0xFFD32F3A), Color(0xFF8B1520), Color(0xFF3D0710)))),
+            Modifier.background(bannerBrush()),
         ) {
             CatLogo(Modifier.size(220.dp).align(Alignment.BottomEnd).offset(x = 70.dp, y = 60.dp), alpha = 0.10f)
             Column(

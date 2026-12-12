@@ -46,7 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
+import com.pylypchuk.simba.ui.theme.bannerBrush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -79,7 +79,7 @@ fun ShelfSwitch(manga: Boolean, books: Int?, mangas: Int?, onChange: (Boolean) -
                     // Зсув читається лише під час розміщення — без перескладання щокадру
                     .offset { IntOffset((half * pos).roundToInt(), 0) }
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFFD7343F), Color(0xFF9E1A28)))),
+                    .background(bannerBrush()),
             )
             Row(Modifier.fillMaxSize()) {
                 ShelfHalf(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.lib_shelf_books), books, selected = !manga) { onChange(false) }
@@ -164,7 +164,7 @@ fun MangaContinueCard(m: MangaEntry, onClick: () -> Unit) {
         color = Color.Transparent,
         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).shadow(4.dp, RoundedCornerShape(26.dp)),
     ) {
-        Box(Modifier.background(Brush.linearGradient(listOf(Color(0xFFC62835), Color(0xFF8B1520), Color(0xFF4A0A10))))) {
+        Box(Modifier.background(bannerBrush())) {
             CatLogo(Modifier.size(170.dp).align(Alignment.CenterEnd).offset(x = 48.dp), alpha = 0.13f)
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 RemoteImage(

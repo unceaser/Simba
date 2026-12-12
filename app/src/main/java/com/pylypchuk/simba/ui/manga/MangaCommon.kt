@@ -38,7 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Brush
+import com.pylypchuk.simba.ui.theme.bannerBrush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -180,7 +180,7 @@ fun MangaCard(
 fun NsfwBadge(modifier: Modifier = Modifier) {
     Box(
         modifier.clip(RoundedCornerShape(5.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFFE5483D), Color(0xFF9E1A28))))
+            .background(bannerBrush())
             .padding(horizontal = 5.dp, vertical = 1.dp),
     ) {
         Text("18+", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
@@ -216,7 +216,7 @@ fun MangaListItem(m: MangaEntry, modifier: Modifier, onClick: () -> Unit, onMore
 @Composable
 fun MangaBrowseBanner(empty: Boolean, onClick: () -> Unit) {
     Surface(onClick = onClick, shape = RoundedCornerShape(24.dp), color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
-        Box(Modifier.background(Brush.linearGradient(listOf(Color(0xFFC62835), Color(0xFF8B1520), Color(0xFF4A0A10))))) {
+        Box(Modifier.background(bannerBrush())) {
             CatLogo(Modifier.size(140.dp).align(Alignment.CenterEnd).offset(x = 40.dp), alpha = 0.13f)
             Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.TravelExplore, null, tint = Color.White, modifier = Modifier.size(34.dp))

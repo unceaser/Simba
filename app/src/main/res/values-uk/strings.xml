@@ -374,8 +374,13 @@
     <string name="speed_fast">Швидко</string>
     <string name="speed_normal">Звичайно</string>
     <string name="speed_slow">Повільно</string>
-    <string name="dark_palette">Палітра темної теми</string>
-    <string name="dark_palette_sub">Відтінки, натхненні кольорами Pantone</string>
+    <string name="palette_emerald">Смарагд</string>
+    <string name="palette_blue">Сапфір</string>
+    <string name="palette_sun">Сонце</string>
+    <string name="palette_peri">Барвінок</string>
+    <string name="palette_orchid">Орхідея</string>
+    <string name="palette_tangerine">Мандарин</string>
+    <string name="palette_sub">Відтінки, натхненні кольорами Pantone</string>
     <string name="palette_cabernet">Каберне</string>
     <string name="palette_mocha">Мока</string>
     <string name="palette_graphite">Графіт</string>

@@ -17,7 +17,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
-import com.pylypchuk.simba.data.DarkStyle
+import androidx.compose.ui.graphics.Brush
+import androidx.core.graphics.ColorUtils
+import com.pylypchuk.simba.data.AppPalette
+import com.pylypchuk.simba.data.PaletteTones
 import com.pylypchuk.simba.reader.findActivity
 
 val SimbaCrimson = Color(0xFF8B1520)
@@ -162,15 +165,96 @@ private val AmoledColors = darkScheme(
     onSurface = Color(0xFFEDEDED), onVariant = Color(0xFFBDBDC2), outline = Color(0xFF7E7E86),
 )
 
-fun darkColorsFor(style: DarkStyle): ColorScheme = when (style) {
-    DarkStyle.CABERNET -> CabernetColors
-    DarkStyle.MOCHA -> MochaColors
-    DarkStyle.GRAPHITE -> GraphiteColors
-    DarkStyle.AMOLED -> AmoledColors
+// Тоновані нейтральні поверхні. Змішуємо в sRGB, щоб кольори збігалися зі зразками.
+private fun rgb(value: Int) = Color(value or 0xFF000000.toInt())
+
+private fun tone(from: Int, to: Int, amount: Float) =
+    rgb(ColorUtils.blendARGB(from, to, amount))
+
+private fun pairedScheme(t: PaletteTones, dark: Boolean): ColorScheme {
+    val ink = if (dark) t.text else t.ink
+    val base = if (dark) t.night else t.paper
+    val accent = if (dark) t.highlight else t.accent
+    fun surface(level: Float) = if (dark) tone(base, ink, level) else tone(0xFFFFFF, base, level)
+    fun text(fade: Float) = tone(ink, base, fade)
+    val background = surface(if (dark) 0f else .34f)
+    val primary = rgb(accent)
+    val foreground = text(0f)
+    val onAccent = if (dark) surface(0f) else Color.White
+    val muted = text(.24f)
+    val strong = tone(base, t.seed, if (dark) .29f else .34f)
+    val soft = tone(base, accent, .11f)
+    val scheme = if (dark) darkColorScheme() else lightColorScheme()
+    return scheme.copy(
+        primary = primary, onPrimary = onAccent,
+        primaryContainer = strong, onPrimaryContainer = foreground,
+        secondary = muted, onSecondary = onAccent,
+        secondaryContainer = soft, onSecondaryContainer = foreground,
+        tertiary = tone(accent, ink, .32f), onTertiary = onAccent,
+        tertiaryContainer = tone(base, t.seed, .17f), onTertiaryContainer = foreground,
+        surfaceTint = primary, background = background, onBackground = foreground,
+        surface = background, onSurface = foreground,
+        surfaceVariant = soft, onSurfaceVariant = muted,
+        outline = text(.43f), outlineVariant = text(.79f),
+        inverseSurface = foreground, inverseOnSurface = background,
+        inversePrimary = rgb(if (dark) t.accent else t.highlight),
+        surfaceDim = if (dark) background else text(.93f),
+        surfaceBright = if (dark) surface(.16f) else Color.White,
+        surfaceContainerLowest = if (dark) tone(base, 0, .25f) else Color.White,
+        surfaceContainerLow = surface(if (dark) .028f else .55f),
+        surfaceContainer = surface(if (dark) .052f else .80f),
+        surfaceContainerHigh = surface(if (dark) .082f else 1f),
+        surfaceContainerHighest = if (dark) surface(.12f) else text(.95f),
+    )
 }
 
-fun simbaColorScheme(dark: Boolean, style: DarkStyle = DarkStyle.CABERNET): ColorScheme =
-    if (dark) darkColorsFor(style) else LightColors
+// Класичні палітри зберігають оригінальні темні схеми. Світлі варіанти
+// стосуються лише інтерфейсу й не додають дублікати тем до читалки.
+private val AppPalette.lightTones: PaletteTones?
+    get() = when (this) {
+        AppPalette.MOCHA -> PaletteTones(
+            0xA47864, 0xF4E5D8, 0x38251B, 0x774127, 0x271810, 0xF1E6DF, 0xFFBE98,
+        )
+        AppPalette.GRAPHITE -> PaletteTones(
+            0x8794A5, 0xE6ECF2, 0x192430, 0x384C63, 0x151D28, 0xECEBEF, 0xC1D4EA,
+        )
+        AppPalette.AMOLED -> PaletteTones(
+            0xA0A0A0, 0xFFFFFF, 0x101010, 0x000000, 0x000000, 0xEDEDED, 0xFFFFFF,
+        )
+        else -> tones
+    }
+
+private val schemes = AppPalette.entries.associateWith { style ->
+    val light = style.lightTones?.let { pairedScheme(it, false) } ?: LightColors
+    val dark = when (style) {
+        AppPalette.CABERNET -> CabernetColors
+        AppPalette.MOCHA -> MochaColors
+        AppPalette.GRAPHITE -> GraphiteColors
+        AppPalette.AMOLED -> AmoledColors
+        else -> pairedScheme(requireNotNull(style.tones), true)
+    }
+    light to dark
+}
+
+fun simbaColorScheme(dark: Boolean, style: AppPalette = AppPalette.CABERNET): ColorScheme {
+    val pair = schemes.getValue(style)
+    return if (dark) pair.second else pair.first
+}
+
+val LocalPalette = staticCompositionLocalOf { AppPalette.CABERNET }
+
+@Composable
+fun activeTones(): PaletteTones? =
+    if (LocalDarkTheme.current) LocalPalette.current.tones else LocalPalette.current.lightTones
+
+/** Білий текст на обкладинках та шапках має читатися й у жовтій палітрі. */
+@Composable
+fun bannerBrush(): Brush {
+    val t = activeTones()
+    val stops = if (t == null) listOf(Color(0xFFC62835), Color(0xFF8B1520), Color(0xFF4A0A10))
+    else listOf(tone(t.accent, t.seed, .14f), tone(t.accent, t.night, .42f), tone(t.night, 0, .15f))
+    return Brush.linearGradient(stops)
+}
 
 private val base = Typography()
 private val SimbaTypography = base.copy(
@@ -184,7 +268,7 @@ val LogoTextStyle = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWe
 
 /** @param mode 0 — як у системі, 1 — світла, 2 — темна */
 @Composable
-fun SimbaTheme(mode: Int, darkStyle: DarkStyle = DarkStyle.CABERNET, content: @Composable () -> Unit) {
+fun SimbaTheme(mode: Int, palette: AppPalette = AppPalette.CABERNET, content: @Composable () -> Unit) {
     val dark = when (mode) {
         1 -> false
         2 -> true
@@ -201,9 +285,9 @@ fun SimbaTheme(mode: Int, darkStyle: DarkStyle = DarkStyle.CABERNET, content: @C
             onDispose { }
         }
     }
-    CompositionLocalProvider(LocalDarkTheme provides dark) {
+    CompositionLocalProvider(LocalDarkTheme provides dark, LocalPalette provides palette) {
         MaterialTheme(
-            colorScheme = simbaColorScheme(dark, darkStyle),
+            colorScheme = simbaColorScheme(dark, palette),
             typography = SimbaTypography,
             content = content,
         )
