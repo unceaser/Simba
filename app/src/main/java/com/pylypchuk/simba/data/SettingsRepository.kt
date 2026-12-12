@@ -37,34 +37,59 @@ data class PaletteTones(
 )
 
 enum class AppPalette(@StringRes val label: Int, val tones: PaletteTones? = null) {
-    CABERNET(R.string.palette_cabernet),
-    MOCHA(R.string.palette_mocha),
-    GRAPHITE(R.string.palette_graphite),
-    AMOLED(R.string.palette_amoled),
+    // Порядок у сітці палітр. У налаштуваннях зберігається ім’я, а не індекс.
+    // Greenery 15-0343
+    MATCHA(R.string.palette_matcha, PaletteTones(
+        0x88B04B, 0xEDF3D9, 0x29351F, 0x41631F, 0x192113, 0xE4EED4, 0xBCD986,
+    )),
     // Emerald 17-5641
     EMERALD(R.string.palette_emerald, PaletteTones(
         0x009473, 0xE5F5ED, 0x12362E, 0x00644F, 0x0C211D, 0xD9EFE4, 0x60DDB3,
     )),
+    // Turquoise 15-5519
+    LAGOON(R.string.palette_lagoon, PaletteTones(
+        0x45B5AA, 0xDCF4F5, 0x103338, 0x00616B, 0x09232C, 0xD0EDF1, 0x61DCE1,
+    )),
+
     // Classic Blue 19-4052
     BLUE(R.string.palette_blue, PaletteTones(
         0x0F4C81, 0xE6F1FC, 0x152F4B, 0x0F4C81, 0x101D31, 0xDCE9F9, 0x89C7FF,
-    )),
-    // Illuminating 13-0647
-    SUN(R.string.palette_sun, PaletteTones(
-        0xF5DF4D, 0xFFF5CB, 0x392F13, 0x735400, 0x251F10, 0xF7EACB, 0xF5DF4D,
     )),
     // Very Peri 17-3938
     PERI(R.string.palette_peri, PaletteTones(
         0x6667AB, 0xEFEDFF, 0x292747, 0x504894, 0x1C1932, 0xE9E4FF, 0xBAB4FF,
     )),
+    // Ultra Violet 18-3838
+    AMETHYST(R.string.palette_amethyst, PaletteTones(
+        0x5F4B8B, 0xF2E8FC, 0x332046, 0x693696, 0x21132F, 0xEEE2FA, 0xD1A4FF,
+    )),
+
     // Radiant Orchid 18-3224
     ORCHID(R.string.palette_orchid, PaletteTones(
         0xB163A3, 0xFCEAF6, 0x41223E, 0x843771, 0x291627, 0xF6DFEF, 0xF4AEE0,
     )),
+    // Rose Quartz 13-1520
+    QUARTZ(R.string.palette_quartz, PaletteTones(
+        0xF7CAC9, 0xFBE6EA, 0x421E2D, 0x8C314E, 0x301620, 0xF7E0E5, 0xF7B2BD,
+    )),
+    CABERNET(R.string.palette_cabernet),
+
     // Tangerine Tango 17-1463
     TANGERINE(R.string.palette_tangerine, PaletteTones(
         0xDD4124, 0xFFECDC, 0x432518, 0xA13B15, 0x2A1913, 0xFFE5D6, 0xFFAC7C,
     )),
+    // Mimosa 14-0848
+    AMBER(R.string.palette_amber, PaletteTones(
+        0xF0C05A, 0xFBEBCF, 0x382917, 0x79480C, 0x281B0F, 0xF8E8CD, 0xF0C05A,
+    )),
+    // Illuminating 13-0647
+    SUN(R.string.palette_sun, PaletteTones(
+        0xF5DF4D, 0xFFF5CB, 0x392F13, 0x735400, 0x251F10, 0xF7EACB, 0xF5DF4D,
+    )),
+
+    MOCHA(R.string.palette_mocha),
+    GRAPHITE(R.string.palette_graphite),
+    AMOLED(R.string.palette_amoled),
 }
 
 data class ReadingTheme(

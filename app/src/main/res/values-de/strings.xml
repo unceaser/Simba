@@ -362,6 +362,11 @@
     <string name="speed_fast">Schnell</string>
     <string name="speed_normal">Normal</string>
     <string name="speed_slow">Langsam</string>
+    <string name="palette_matcha">Matcha</string>
+    <string name="palette_lagoon">Lagune</string>
+    <string name="palette_amethyst">Amethyst</string>
+    <string name="palette_quartz">Quarz</string>
+    <string name="palette_amber">Bernstein</string>
     <string name="palette_emerald">Smaragd</string>
     <string name="palette_blue">Saphir</string>
     <string name="palette_sun">Sonne</string>

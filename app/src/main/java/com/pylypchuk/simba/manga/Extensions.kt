@@ -12,6 +12,7 @@ import android.graphics.Canvas
 import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.graphics.drawable.toBitmap
+import com.pylypchuk.simba.Graph
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.source.CatalogueSource
@@ -23,6 +24,11 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -446,48 +452,111 @@ object Extensions {
 
     // ---- встановлення ----
 
-    suspend fun install(ext: AvailableExt): Result<Unit> = withContext(Dispatchers.IO) {
-        _busy.value += ext.pkg
-        try {
-            runCatching {
-                val store = _stores.value.firstOrNull { it.indexUrl == ext.storeUrl }
-                    ?: error("Repository was removed")
-                val tmpDir = File(ctx.cacheDir, "ext_dl").apply { mkdirs() }
-                val tmp = File(tmpDir, "${ext.pkg}.apk")
-                val resp = MangaRuntime.network.client.newCall(GET(ext.apkUrl)).awaitSuccess()
-                resp.body.use { body -> tmp.outputStream().use { body.byteStream().copyTo(it) } }
-                try {
-                    val info = ctx.packageManager.getPackageArchiveInfo(tmp.absolutePath, FLAGS)
-                        ?: error("Invalid APK")
-                    check(isExtension(info)) { "Not an extension" }
-                    check(info.packageName == ext.pkg) { "Package mismatch" }
-                    val sigs = signatures(info)
-                    check(!sigs.isNullOrEmpty()) { "APK is not signed" }
-                    // Перевіряємо, що APK справді від цього репозиторію
-                    check(store.signingKey in sigs) { "Signature does not match the repository" }
-                    val target = File(dir, "${ext.pkg}.ext")
-                    if (target.isFile) {
-                        val cur = ctx.packageManager.getPackageArchiveInfo(target.absolutePath, FLAGS)
-                        val curSigs = cur?.let { signatures(it) }.orEmpty()
-                        check(curSigs.isEmpty() || sigs.containsAll(curSigs)) { "Signed with a different key than the installed one" }
-                    }
-                    val staged = File(dir, "${ext.pkg}.ext.part")
-                    staged.delete()
-                    tmp.copyTo(staged, overwrite = true)
-                    staged.setReadOnly()
-                    target.setWritable(true)
-                    target.delete()
-                    if (!staged.renameTo(target)) throw IOException("Unable to save extension")
-                } finally {
-                    tmp.delete()
+    data class UpdateProgress(val current: AvailableExt, val index: Int, val total: Int)
+    data class UpdateResult(val total: Int, val failed: Int)
+
+    private val _updating = MutableStateFlow<UpdateProgress?>(null)
+    val updating = _updating.asStateFlow()
+    private val results = Channel<UpdateResult>(Channel.CONFLATED)
+    val updateResults = results.receiveAsFlow()
+
+    fun updatesFor(installed: List<InstalledExt>, available: List<AvailableExt>): Map<String, AvailableExt> {
+        val byPkg = available.associateBy { it.pkg }
+        return installed.mapNotNull { old ->
+            byPkg[old.pkg]?.takeIf { it.versionCode > old.versionCode && it.lib in SUPPORTED_LIBS }
+        }.associateBy { it.pkg }
+    }
+
+    fun updateAll() {
+        val updates = updatesFor(_installed.value, _available.value)
+        // Резервуємо всю чергу одразу, щоб повторний дотик або імпорт не перезаписали той самий файл.
+        if (updates.isEmpty() || !_busy.compareAndSet(emptySet(), updates.keys)) return
+        Graph.io.launch {
+            var failed = 0
+            try {
+                updates.values.forEachIndexed { index, ext ->
+                    _updating.value = UpdateProgress(ext, index + 1, updates.size)
+                    if (installReserved(ext, updateOnly = true).isFailure) failed++
                 }
-                loadOne(ext.pkg)
-                Unit
+            } finally {
+                _updating.value = null
+                _busy.update { it - updates.keys }
             }
-        } finally {
-            _busy.value -= ext.pkg
+            results.trySend(UpdateResult(updates.size, failed))
         }
     }
+
+    suspend fun install(ext: AvailableExt): Result<Unit> = withContext(Dispatchers.IO) {
+        if (ext.pkg in _busy.getAndUpdate { it + ext.pkg }) {
+            return@withContext Result.failure(IOException("Installation already in progress"))
+        }
+        try {
+            val isUpdate = _installed.value.any { it.pkg == ext.pkg && it.versionCode < ext.versionCode }
+            installReserved(ext, updateOnly = isUpdate)
+        } finally {
+            _busy.update { it - ext.pkg }
+        }
+    }
+
+    private suspend fun installReserved(ext: AvailableExt, updateOnly: Boolean): Result<Unit> =
+        runCatching {
+            val store = _stores.value.firstOrNull { it.indexUrl == ext.storeUrl }
+                ?: error("Repository was removed")
+            val tmpDir = File(ctx.cacheDir, "ext_dl").apply { mkdirs() }
+            val tmp = File(tmpDir, "${ext.pkg}.apk")
+            try {
+                val resp = MangaRuntime.network.client.newCall(GET(ext.apkUrl)).awaitSuccess()
+                resp.body.use { body -> tmp.outputStream().use { body.byteStream().copyTo(it) } }
+                val info = ctx.packageManager.getPackageArchiveInfo(tmp.absolutePath, FLAGS)
+                    ?: error("Invalid APK")
+                check(isExtension(info)) { "Not an extension" }
+                check(info.packageName == ext.pkg) { "Package mismatch" }
+                if (updateOnly) {
+                    check(PackageInfoCompat.getLongVersionCode(info) == ext.versionCode) { "Version mismatch" }
+                    check(extensionLib(info) in SUPPORTED_LIBS) { "Unsupported extension" }
+                    check(_stores.value.contains(store)) { "Repository was removed" }
+                }
+                val sigs = signatures(info)
+                check(!sigs.isNullOrEmpty()) { "APK is not signed" }
+                // Перевіряємо, що APK справді від цього репозиторію
+                check(store.signingKey in sigs) { "Signature does not match the repository" }
+                val target = File(dir, "${ext.pkg}.ext")
+                if (updateOnly) check(target.isFile) { "Extension was removed" }
+                if (target.isFile) {
+                    val cur = ctx.packageManager.getPackageArchiveInfo(target.absolutePath, FLAGS)
+                    if (updateOnly) {
+                        check(cur != null && PackageInfoCompat.getLongVersionCode(cur) < ext.versionCode) {
+                            "Installed version changed"
+                        }
+                    }
+                    val curSigs = cur?.let { signatures(it) }.orEmpty()
+                    check(curSigs.isEmpty() || sigs.containsAll(curSigs)) { "Signed with a different key than the installed one" }
+                }
+                // Залишаємо старий файл до успішного завантаження класів нової версії.
+                val staged = File(dir, "${ext.pkg}.ext.part")
+                staged.delete()
+                tmp.copyTo(staged, overwrite = true)
+                check(staged.setReadOnly()) { "Unable to protect extension" }
+                val backup = File(dir, "${ext.pkg}.bak")
+                if (updateOnly) {
+                    backup.delete()
+                    target.copyTo(backup)
+                    check(backup.setReadOnly()) { "Unable to protect backup" }
+                }
+                try {
+                    android.system.Os.rename(staged.path, target.path)
+                    loadOne(ext.pkg, requireLoaded = updateOnly)
+                } catch (e: Throwable) {
+                    if (updateOnly) android.system.Os.rename(backup.path, target.path)
+                    throw e
+                } finally {
+                    staged.delete()
+                }
+                if (updateOnly) backup.delete()
+            } finally {
+                tmp.delete()
+            }
+        }
 
     suspend fun uninstall(pkg: String) = withContext(Dispatchers.IO) {
         File(dir, "$pkg.ext").apply { setWritable(true) }.delete()
@@ -516,9 +585,10 @@ object Extensions {
         extensionOf(sourceId)?.let { loadOne(it.pkg) }
     }
 
-    private suspend fun loadOne(pkg: String) {
+    private suspend fun loadOne(pkg: String, requireLoaded: Boolean = false) {
         val f = File(dir, "$pkg.ext")
         val ext = if (f.isFile) runCatching { load(f) }.getOrNull() else null
+        if (requireLoaded) check(ext?.status == InstalledExt.Status.Loaded) { "Unable to load extension" }
         lock.withLock {
             _installed.value = (_installed.value.filterNot { it.pkg == pkg } + listOfNotNull(ext)).sortedBy { it.name.lowercase() }
         }
@@ -550,8 +620,7 @@ object Extensions {
             lang = lang, nsfw = nsfw, icon = icon, signature = sigs.lastOrNull(), status = status, sources = sources,
         )
 
-        val lib = meta?.getFloat(META_LIB)?.takeUnless { it == 0f }?.toString()?.toDouble()
-            ?: versionName.substringBeforeLast('.').toDoubleOrNull()
+        val lib = extensionLib(info)
         if (lib == null || lib !in SUPPORTED_LIBS) return result(InstalledExt.Status.Unsupported(lib))
         if (sigs.isEmpty()) return result(InstalledExt.Status.Failed("Unsigned"))
         val trustedKeys = _stores.value.map { it.signingKey }.toSet()
@@ -579,6 +648,10 @@ object Extensions {
             result(InstalledExt.Status.Failed(listOfNotNull(root::class.simpleName, root.message).joinToString(": ")))
         }
     }
+
+    private fun extensionLib(info: PackageInfo): Double? =
+        info.applicationInfo?.metaData?.getFloat(META_LIB)?.takeUnless { it == 0f }?.toString()?.toDoubleOrNull()
+            ?: info.versionName?.substringBeforeLast('.')?.toDoubleOrNull()
 
     private fun isExtension(info: PackageInfo) = info.reqFeatures.orEmpty().any { it.name == FEATURE }
 

@@ -368,6 +368,11 @@
     <string name="speed_fast">Veloce</string>
     <string name="speed_normal">Normale</string>
     <string name="speed_slow">Lenta</string>
+    <string name="palette_matcha">Matcha</string>
+    <string name="palette_lagoon">Laguna</string>
+    <string name="palette_amethyst">Ametista</string>
+    <string name="palette_quartz">Quarzo</string>
+    <string name="palette_amber">Ambra</string>
     <string name="palette_emerald">Smeraldo</string>
     <string name="palette_blue">Zaffiro</string>
     <string name="palette_sun">Sole</string>

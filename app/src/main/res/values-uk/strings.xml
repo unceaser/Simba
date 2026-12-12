@@ -374,6 +374,11 @@
     <string name="speed_fast">Швидко</string>
     <string name="speed_normal">Звичайно</string>
     <string name="speed_slow">Повільно</string>
+    <string name="palette_matcha">Матча</string>
+    <string name="palette_lagoon">Лагуна</string>
+    <string name="palette_amethyst">Аметист</string>
+    <string name="palette_quartz">Кварц</string>
+    <string name="palette_amber">Бурштин</string>
     <string name="palette_emerald">Смарагд</string>
     <string name="palette_blue">Сапфір</string>
     <string name="palette_sun">Сонце</string>

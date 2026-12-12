@@ -198,19 +198,22 @@ fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onQuotes: () -> Unit
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
-                    val columns = (maxWidth.value / (90 * LocalDensity.current.fontScale)).toInt().coerceIn(2, 5)
+                    val capacity = (maxWidth.value / (90 * LocalDensity.current.fontScale)).toInt()
+                    val columns = when {
+                        capacity >= 5 -> 5
+                        capacity >= 3 -> 3
+                        else -> 2
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val palettes = AppPalette.entries.sortedBy { it.tones == null }
-                        palettes.chunked(columns).forEach { row ->
+                        AppPalette.entries.chunked(columns).forEach { row ->
                             val empty = columns - row.size
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                repeat(empty / 2) { Spacer(Modifier.weight(1f)) }
                                 row.forEach { style ->
                                     PaletteSwatch(style, app.palette == style, Modifier.weight(1f)) {
                                         Graph.settings.updateApp { it.copy(palette = style) }
                                     }
                                 }
-                                repeat(empty - empty / 2) { Spacer(Modifier.weight(1f)) }
+                                repeat(empty) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }

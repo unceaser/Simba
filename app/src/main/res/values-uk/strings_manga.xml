@@ -164,6 +164,10 @@
     <string name="m_installed">Встановлені</string>
     <string name="m_available">Доступні</string>
     <string name="m_install">Встановити</string>
+    <string name="m_ext_update_all">Оновити всі (%1$d)</string>
+    <string name="m_ext_updating">Оновлюємо %1$d з %2$d · %3$s</string>
+    <string name="m_ext_updated">Оновлено розширень: %1$d</string>
+    <string name="m_ext_partial">Оновлено: %1$d · Не вдалося: %2$d</string>
     <string name="m_update">Оновити</string>
     <string name="m_uninstall">Видалити</string>
     <string name="m_trust">Довіряти</string>

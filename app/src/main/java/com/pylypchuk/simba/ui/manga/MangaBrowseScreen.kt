@@ -339,6 +339,15 @@ private fun ExtensionsTab(snackbar: SnackbarHostState) {
     val available by Extensions.available.collectAsState()
     val installed by Extensions.installed.collectAsState()
     val busy by Extensions.busy.collectAsState()
+    val updating by Extensions.updating.collectAsState()
+    LaunchedEffect(snackbar) {
+        Extensions.updateResults.collect { result ->
+            val count = result.total - result.failed
+            val message = if (result.failed == 0) L.s(R.string.m_ext_updated, count)
+                else L.s(R.string.m_ext_partial, count, result.failed)
+            snackbar.showSnackbar(message)
+        }
+    }
     val refreshing by Extensions.refreshing.collectAsState()
     val prefs by MangaGraph.library.prefs.collectAsState()
     val scope = rememberCoroutineScope()
@@ -357,15 +366,12 @@ private fun ExtensionsTab(snackbar: SnackbarHostState) {
     }
 
     val installedPkgs = remember(installed) { installed.associateBy { it.pkg } }
-    val availableByPkg = remember(available) { available.associateBy { it.pkg } }
+    val updates = remember(installed, available) { Extensions.updatesFor(installed, available) }
     val q = query.trim()
     fun AvailableExt.visible() = (prefs.showNsfw || !nsfw) &&
         (langFilter?.let { lang == it } ?: (lang in langs)) &&
         (q.isEmpty() || name.contains(q, true) || sources.any { it.name.contains(q, true) })
 
-    val updates = remember(installed, available) {
-        installed.filter { i -> availableByPkg[i.pkg]?.let { it.versionCode > i.versionCode } == true }
-    }
     val shownAvailable = remember(available, installed, prefs, langFilter, q) {
         available.filter { it.pkg !in installedPkgs && it.visible() }.sortedBy { it.name.lowercase() }
     }
@@ -447,13 +453,43 @@ private fun ExtensionsTab(snackbar: SnackbarHostState) {
                 }
             }
         }
-        if (updates.isNotEmpty()) {
-            item(key = "h_upd") { SectionTitle(stringResource(R.string.m_updates)) }
-            items(updates, key = { "u_${it.pkg}" }) { e ->
-                InstalledRow(e, busy = e.pkg in busy, update = availableByPkg[e.pkg], onUpdate = { availableByPkg[e.pkg]?.let { install(it) } }, onTrust = { trustAsk = e })
+        val progress = updating
+        if (progress != null || updates.isNotEmpty()) {
+            item(key = "h_upd") {
+                if (progress != null) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            stringResource(R.string.m_ext_updating, progress.index, progress.total, progress.current.name),
+                            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+                        )
+                        LinearProgressIndicator(
+                            progress = { (progress.index - 1f) / progress.total },
+                            modifier = Modifier.fillMaxWidth().clip(CircleShape),
+                        )
+                    }
+                } else {
+                    FlowRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        SectionTitle(stringResource(R.string.m_updates))
+                        if (updates.size > 1) {
+                            Button(onClick = Extensions::updateAll, enabled = busy.isEmpty() && !refreshing) {
+                                Text(stringResource(R.string.m_ext_update_all, updates.size))
+                            }
+                        }
+                    }
+                }
+            }
+            items(installed.filter { it.pkg in updates }, key = { "u_${it.pkg}" }) { e ->
+                val next = updates.getValue(e.pkg)
+                InstalledRow(e, busy = e.pkg in busy && (progress == null || progress.current.pkg == e.pkg),
+                    update = next, onUpdate = { install(next) }, onTrust = { trustAsk = e },
+                    updateEnabled = progress == null)
             }
         }
-        val others = installed.filter { e -> e !in updates && (q.isEmpty() || e.name.contains(q, true) || e.sources.any { it.name.contains(q, true) }) }
+        val others = installed.filter { e -> e.pkg !in updates && (q.isEmpty() || e.name.contains(q, true) || e.sources.any { it.name.contains(q, true) }) }
         if (others.isNotEmpty()) {
             item(key = "h_inst") { SectionTitle(stringResource(R.string.m_installed)) }
             items(others, key = { "i_${it.pkg}" }) { e ->
@@ -508,7 +544,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun InstalledRow(e: InstalledExt, busy: Boolean, update: AvailableExt?, onUpdate: () -> Unit, onTrust: () -> Unit) {
+private fun InstalledRow(e: InstalledExt, busy: Boolean, update: AvailableExt?, onUpdate: () -> Unit, onTrust: () -> Unit, updateEnabled: Boolean = true) {
     val scope = rememberCoroutineScope()
     Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -541,7 +577,7 @@ private fun InstalledRow(e: InstalledExt, busy: Boolean, update: AvailableExt?, 
             }
             when {
                 busy -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                update != null -> FilledTonalButton(onClick = onUpdate) { Text(stringResource(R.string.m_update)) }
+                update != null -> FilledTonalButton(onClick = onUpdate, enabled = updateEnabled) { Text(stringResource(R.string.m_update)) }
                 e.status == InstalledExt.Status.Untrusted -> FilledTonalButton(onClick = onTrust) { Text(stringResource(R.string.m_trust)) }
                 else -> IconButton(onClick = { scope.launch { Extensions.uninstall(e.pkg) } }) {
                     Icon(Icons.Filled.Delete, stringResource(R.string.m_uninstall), tint = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -164,6 +164,10 @@
     <string name="m_installed">Instaladas</string>
     <string name="m_available">Disponibles</string>
     <string name="m_install">Instalar</string>
+    <string name="m_ext_update_all">Actualizar todas (%1$d)</string>
+    <string name="m_ext_updating">Actualizando %1$d de %2$d · %3$s</string>
+    <string name="m_ext_updated">Extensiones actualizadas: %1$d</string>
+    <string name="m_ext_partial">Actualizadas: %1$d · Fallidas: %2$d</string>
     <string name="m_update">Actualizar</string>
     <string name="m_uninstall">Desinstalar</string>
     <string name="m_trust">Confiar</string>
