@@ -1,5 +1,6 @@
 export type ThemeChoice = 'auto' | 'light' | 'dark';
-export type Palette = 'cabernet' | 'mocha' | 'graphite' | 'amoled';
+import type { Palette } from '../lib/palettes';
+export type { Palette };
 
 interface SimbaTheme {
   readonly theme: ThemeChoice;
@@ -42,11 +43,10 @@ export function warmOtherTheme() {
 export function switchTheme(next: { theme?: ThemeChoice; palette?: Palette }, from?: Element) {
   const s = window.simba;
   const nextMode = resolve(next.theme ?? s.theme);
-  const nextLook = nextMode === 'dark' ? `dark/${next.palette ?? s.palette}` : 'light';
-  const curLook = s.mode === 'dark' ? `dark/${s.palette}` : 'light';
+  const sameLook = nextMode === s.mode && (next.palette ?? s.palette) === s.palette;
   const apply = () => s.set(next);
 
-  if (nextLook === curLook || !from || !document.startViewTransition || reducedMotion.matches) {
+  if (sameLook || !from || !document.startViewTransition || reducedMotion.matches) {
     apply();
     return;
   }

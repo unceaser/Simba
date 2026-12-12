@@ -34,7 +34,7 @@ const en = {
   highlights: [
     { value: '11', label: 'formats', text: 'EPUB, FB2, MOBI, PDF, DOCX, CBZ and more' },
     { value: '6', label: 'ways to turn a page', text: 'From a paper curl to a continuous scroll' },
-    { value: '10', label: 'reader themes', text: 'Plus your own colors and fonts' },
+    { value: '32', label: 'reader themes', text: 'Plus your own colors and fonts' },
     { value: '6', label: 'languages', text: 'English, Ukrainian, German, Spanish, Italian, French' },
   ],
   reading: {
@@ -49,7 +49,7 @@ const en = {
     ],
     demoTitle: 'Try the reader themes',
     demoHint: 'Tap the page to turn it',
-    altLook: 'The Look panel: ten color themes for the reader, from Day and Paper to Crimson and AMOLED',
+    altLook: 'Page colors in the Look panel',
     altPaper: 'A page of Pride and Prejudice on the Paper theme',
     altCrimson: 'The same page on the Crimson theme',
     altFont: 'The Look panel: typeface, text size, letter spacing and bold text',
@@ -104,9 +104,16 @@ const en = {
   },
   themes: {
     kicker: 'Make it yours',
-    title: 'Light and four shades of dark',
-    text: 'Cabernet, Mocha, Graphite and AMOLED are dark palettes inspired by Pantone colors. Try them here — this page changes too.',
-    names: { light: 'Light', cabernet: 'Cabernet', mocha: 'Mocha', graphite: 'Graphite', amoled: 'AMOLED' },
+    title: '15 palettes for day and night',
+    text: 'Pick a Pantone-inspired palette. Try it in light and dark mode on this page and in the library preview.',
+    modes: { auto: 'System default', light: 'Light', dark: 'Dark' },
+    names: {
+      matcha: 'Matcha', emerald: 'Emerald', lagoon: 'Lagoon',
+      blue: 'Sapphire', peri: 'Periwinkle', amethyst: 'Amethyst',
+      orchid: 'Orchid', quartz: 'Quartz', cabernet: 'Cabernet',
+      tangerine: 'Tangerine', amber: 'Amber', sun: 'Sunshine',
+      mocha: 'Mocha', graphite: 'Graphite', amoled: 'AMOLED',
+    },
     alt: 'The library in the {name} palette',
   },
   cats: {

@@ -36,7 +36,7 @@ const es: Dict = {
   highlights: [
     { value: '11', label: 'formatos', text: 'EPUB, FB2, MOBI, PDF, DOCX, CBZ y más' },
     { value: '6', label: 'formas de pasar página', text: 'Del papel que se curva al desplazamiento continuo' },
-    { value: '10', label: 'temas de lectura', text: 'Y además tus propios colores y fuentes' },
+    { value: '32', label: 'temas de lectura', text: 'Y además tus propios colores y fuentes' },
     { value: '6', label: 'idiomas', text: 'Inglés, ucraniano, alemán, español, italiano y francés' },
   ],
   reading: {
@@ -51,7 +51,7 @@ const es: Dict = {
     ],
     demoTitle: 'Prueba los temas de lectura',
     demoHint: 'Toca la página para pasarla',
-    altLook: 'El panel Aspecto: diez temas de color para el lector, de Día y Papel a Carmesí y AMOLED',
+    altLook: 'Colores de página en el panel Aspecto',
     altPaper: 'Una página del «Quijote» con el tema Papel',
     altCrimson: 'La misma página con el tema Carmesí',
     altFont: 'El panel Aspecto: tipo de letra, tamaño del texto, espaciado entre letras y texto en negrita',
@@ -106,9 +106,16 @@ const es: Dict = {
   },
   themes: {
     kicker: 'A tu gusto',
-    title: 'Claro y cuatro tonos de oscuro',
-    text: 'Cabernet, Moca, Grafito y AMOLED son paletas oscuras inspiradas en los colores Pantone. Pruébalas aquí: esta página también cambia.',
-    names: { light: 'Claro', cabernet: 'Cabernet', mocha: 'Moca', graphite: 'Grafito', amoled: 'AMOLED' },
+    title: '15 paletas para el día y la noche',
+    text: 'Elige una paleta inspirada en los colores Pantone. Pruébala en modo claro y oscuro en esta página y en la vista previa de la biblioteca.',
+    modes: { auto: 'Según el sistema', light: 'Claro', dark: 'Oscuro' },
+    names: {
+      matcha: 'Matcha', emerald: 'Esmeralda', lagoon: 'Laguna',
+      blue: 'Zafiro', peri: 'Vinca', amethyst: 'Amatista',
+      orchid: 'Orquídea', quartz: 'Cuarzo', cabernet: 'Cabernet',
+      tangerine: 'Mandarina', amber: 'Ámbar', sun: 'Sol',
+      mocha: 'Moca', graphite: 'Grafito', amoled: 'AMOLED',
+    },
     alt: 'La biblioteca con la paleta {name}',
   },
   cats: {

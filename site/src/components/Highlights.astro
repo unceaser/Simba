@@ -86,14 +86,14 @@ const t = ui[lang];
     line-height: 1;
     letter-spacing: -.03em;
     font-variant-numeric: tabular-nums;
-    background: linear-gradient(135deg, #e5483d, var(--crimson-2));
+    background: linear-gradient(135deg, var(--primary), var(--crimson-2));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
     padding-bottom: .1em;
   }
   :global(:root[data-mode='dark']) .stat__value {
-    background-image: linear-gradient(135deg, #ff8a7a, var(--primary));
+    background-image: linear-gradient(135deg, var(--on-bg), var(--primary));
   }
 
   .stat__num {

@@ -36,7 +36,7 @@ const de: Dict = {
   highlights: [
     { value: '11', label: 'Formate', text: 'EPUB, FB2, MOBI, PDF, DOCX, CBZ und mehr' },
     { value: '6', label: 'Arten zu blättern', text: 'Vom Umblättern wie auf Papier bis zum endlosen Scrollen' },
-    { value: '10', label: 'Lese-Designs', text: 'Dazu eigene Farben und Schriften' },
+    { value: '32', label: 'Lese-Designs', text: 'Dazu eigene Farben und Schriften' },
     { value: '6', label: 'Sprachen', text: 'Englisch, Ukrainisch, Deutsch, Spanisch, Italienisch, Französisch' },
   ],
   reading: {
@@ -51,7 +51,7 @@ const de: Dict = {
     ],
     demoTitle: 'Probier die Lese-Designs aus',
     demoHint: 'Tippe auf die Seite, um umzublättern',
-    altLook: 'Das Ansicht-Panel: zehn Farbdesigns für den Reader, von Tag und Papier bis Karmesin und AMOLED',
+    altLook: 'Seitenfarben im Bereich Ansicht',
     altPaper: 'Eine Seite aus Kafkas „Verwandlung“ im Design Papier',
     altCrimson: 'Dieselbe Seite im Design Karmesin',
     altFont: 'Das Ansicht-Panel: Schriftart, Textgröße, Zeichenabstand und fetter Text',
@@ -106,9 +106,16 @@ const de: Dict = {
   },
   themes: {
     kicker: 'Ganz nach deinem Geschmack',
-    title: 'Hell – und vier Nuancen von Dunkel',
-    text: 'Cabernet, Mokka, Graphit und AMOLED sind dunkle Paletten, inspiriert von Pantone-Farben. Probier sie hier aus – auch diese Seite ändert sich.',
-    names: { light: 'Hell', cabernet: 'Cabernet', mocha: 'Mokka', graphite: 'Graphit', amoled: 'AMOLED' },
+    title: '15 Paletten für Tag und Nacht',
+    text: 'Wähle eine von Pantone inspirierte Palette. Probiere sie im hellen und dunklen Modus auf dieser Seite und in der Bibliotheksvorschau aus.',
+    modes: { auto: 'Wie im System', light: 'Hell', dark: 'Dunkel' },
+    names: {
+      matcha: 'Matcha', emerald: 'Smaragd', lagoon: 'Lagune',
+      blue: 'Saphir', peri: 'Immergrün', amethyst: 'Amethyst',
+      orchid: 'Orchidee', quartz: 'Quarz', cabernet: 'Cabernet',
+      tangerine: 'Mandarine', amber: 'Bernstein', sun: 'Sonne',
+      mocha: 'Mokka', graphite: 'Graphit', amoled: 'AMOLED',
+    },
     alt: 'Die Bibliothek in der Palette {name}',
   },
   cats: {

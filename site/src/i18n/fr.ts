@@ -37,7 +37,7 @@ const fr: Dict = {
   highlights: [
     { value: '11', label: 'formats', text: 'EPUB, FB2, MOBI, PDF, DOCX, CBZ et d’autres' },
     { value: '6', label: 'façons de tourner la page', text: 'De la page qui se courbe comme du papier au défilement continu' },
-    { value: '10', label: 'thèmes de lecture', text: 'Et vos propres couleurs et polices' },
+    { value: '32', label: 'thèmes de lecture', text: 'Et vos propres couleurs et polices' },
     { value: '6', label: 'langues', text: 'Anglais, ukrainien, allemand, espagnol, italien, français' },
   ],
   reading: {
@@ -52,7 +52,7 @@ const fr: Dict = {
     ],
     demoTitle: 'Essayez les thèmes de lecture',
     demoHint: 'Touchez la page pour la tourner',
-    altLook: 'Le panneau Affichage : dix thèmes de couleur pour la liseuse, de Jour et Papier à Cramoisi et AMOLED',
+    altLook: 'Couleurs des pages dans le panneau Affichage',
     altPaper: 'Une page du « Comte de Monte-Cristo » avec le thème Papier',
     altCrimson: 'La même page avec le thème Cramoisi',
     altFont: 'Le panneau Affichage : police de caractères, taille du texte, espacement des lettres et texte en gras',
@@ -107,9 +107,16 @@ const fr: Dict = {
   },
   themes: {
     kicker: 'À votre goût',
-    title: 'Clair et quatre nuances de sombre',
-    text: 'Cabernet, Moka, Graphite et AMOLED sont des palettes sombres inspirées des couleurs Pantone. Essayez-les ici : cette page change aussi.',
-    names: { light: 'Clair', cabernet: 'Cabernet', mocha: 'Moka', graphite: 'Graphite', amoled: 'AMOLED' },
+    title: '15 palettes pour le jour et la nuit',
+    text: 'Choisissez une palette inspirée des couleurs Pantone. Essayez-la en mode clair et sombre sur cette page et dans l’aperçu de la bibliothèque.',
+    modes: { auto: 'Comme le système', light: 'Clair', dark: 'Sombre' },
+    names: {
+      matcha: 'Matcha', emerald: 'Émeraude', lagoon: 'Lagon',
+      blue: 'Saphir', peri: 'Pervenche', amethyst: 'Améthyste',
+      orchid: 'Orchidée', quartz: 'Quartz', cabernet: 'Cabernet',
+      tangerine: 'Mandarine', amber: 'Ambre', sun: 'Soleil',
+      mocha: 'Moka', graphite: 'Graphite', amoled: 'AMOLED',
+    },
     alt: 'La bibliothèque avec la palette {name}',
   },
   cats: {

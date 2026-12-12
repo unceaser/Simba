@@ -36,7 +36,7 @@ const it: Dict = {
   highlights: [
     { value: '11', label: 'formati', text: 'EPUB, FB2, MOBI, PDF, DOCX, CBZ e altri' },
     { value: '6', label: 'modi di girare pagina', text: 'Dalla pagina che si piega come carta allo scorrimento continuo' },
-    { value: '10', label: 'temi di lettura', text: 'E in più colori e font tutti tuoi' },
+    { value: '32', label: 'temi di lettura', text: 'E in più colori e font tutti tuoi' },
     { value: '6', label: 'lingue', text: 'Inglese, ucraino, tedesco, spagnolo, italiano, francese' },
   ],
   reading: {
@@ -51,7 +51,7 @@ const it: Dict = {
     ],
     demoTitle: 'Prova i temi di lettura',
     demoHint: 'Tocca la pagina per girarla',
-    altLook: 'Il pannello Aspetto: dieci temi di colore per il lettore, da Giorno e Carta a Cremisi e AMOLED',
+    altLook: 'Colori delle pagine nel pannello Aspetto',
     altPaper: 'Una pagina di «Pinocchio» con il tema Carta',
     altCrimson: 'La stessa pagina con il tema Cremisi',
     altFont: 'Il pannello Aspetto: carattere, dimensione del testo, spaziatura tra le lettere e testo in grassetto',
@@ -106,9 +106,16 @@ const it: Dict = {
   },
   themes: {
     kicker: 'Su misura per te',
-    title: 'Chiaro e quattro sfumature di scuro',
-    text: 'Cabernet, Moka, Grafite e AMOLED sono tavolozze scure ispirate ai colori Pantone. Provale qui: cambia anche questa pagina.',
-    names: { light: 'Chiaro', cabernet: 'Cabernet', mocha: 'Moka', graphite: 'Grafite', amoled: 'AMOLED' },
+    title: '15 palette per il giorno e la notte',
+    text: 'Scegli una palette ispirata ai colori Pantone. Provala in modalità chiara e scura su questa pagina e nell’anteprima della libreria.',
+    modes: { auto: 'Come il sistema', light: 'Chiaro', dark: 'Scuro' },
+    names: {
+      matcha: 'Matcha', emerald: 'Smeraldo', lagoon: 'Laguna',
+      blue: 'Zaffiro', peri: 'Pervinca', amethyst: 'Ametista',
+      orchid: 'Orchidea', quartz: 'Quarzo', cabernet: 'Cabernet',
+      tangerine: 'Mandarino', amber: 'Ambra', sun: 'Sole',
+      mocha: 'Moka', graphite: 'Grafite', amoled: 'AMOLED',
+    },
     alt: 'La libreria con la tavolozza {name}',
   },
   cats: {

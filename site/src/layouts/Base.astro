@@ -1,6 +1,7 @@
 ---
 import { Font } from 'astro:assets';
 import '../styles/global.css';
+import { paletteCss, paletteIds, scheme } from '../lib/palettes';
 import { languages, localePath, ui, type Lang } from '../i18n/ui';
 import { REPO_URL, type Release } from '../lib/release';
 
@@ -43,6 +44,9 @@ const jsonLd = {
 // Inline, before the first paint: the saved theme and palette, and the language of a first-time visitor
 // (the English page sends them to the first of the site's languages their browser asks for)
 const elsewhere = Object.fromEntries(langs.filter((l) => l !== 'en').map((l) => [l, localePath(l)]));
+const backgrounds = Object.fromEntries(paletteIds.map(id => [id, {
+  light: scheme(id, 'light').bg, dark: scheme(id, 'dark').bg,
+}]));
 const headScript = `(() => {
   const d = document.documentElement;
   const get = (k, v) => { try { return localStorage.getItem(k) || v; } catch { return v; } };
@@ -59,18 +63,18 @@ const headScript = `(() => {
   if (document.prerendering) document.addEventListener('prerenderingchange', pickLang, { once: true }); else pickLang();`
       : ''
   }
-  const bg = { light: '#FFF8F6', cabernet: '#160F10', mocha: '#15110F', graphite: '#121214', amoled: '#000000' };
+  const bg = ${JSON.stringify(backgrounds)};
   const dark = matchMedia('(prefers-color-scheme: dark)');
   let theme = get('simba-theme', 'auto');
   let palette = get('simba-palette', 'cabernet');
   if (!['auto', 'light', 'dark'].includes(theme)) theme = 'auto';
-  if (!(palette in bg) || palette === 'light') palette = 'cabernet';
+  if (!Object.hasOwn(bg, palette)) palette = 'cabernet';
   const apply = () => {
     const mode = theme === 'auto' ? (dark.matches ? 'dark' : 'light') : theme;
     d.dataset.theme = theme;
     d.dataset.mode = mode;
     d.dataset.palette = palette;
-    const color = mode === 'dark' ? bg[palette] : bg.light;
+    const color = bg[palette][mode];
     for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = color;
     dispatchEvent(new CustomEvent('simba:theme'));
   };
@@ -102,6 +106,7 @@ const speculation = JSON.stringify({ prerender: [{ urls: others.map((l) => local
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#FFF8F6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#160F10" media="(prefers-color-scheme: dark)" />
+    <style is:inline set:html={paletteCss}></style>
     <script is:inline set:html={headScript} />
 
     <link rel="canonical" href={canonical} />

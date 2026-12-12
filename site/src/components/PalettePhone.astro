@@ -1,0 +1,94 @@
+---
+import type { Lang } from '../i18n/ui';
+import { shot } from '../lib/shots';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+
+<div class="phone">
+  <div class="phone__screen" data-library-preview role="img"
+    data-light={shot(lang, 'lib-light').src} data-dark={shot(lang, 'lib-dark').src}>
+    <canvas width="540" height="1200"></canvas>
+  </div>
+</div>
+
+<style>
+  .phone { --w: min(82vw, 300px); }
+  .phone__screen { transition-property: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+
+<script>
+  // Keep the original localized artwork. Tint the UI at display resolution only.
+  const frame = document.querySelector<HTMLElement>('[data-library-preview]')!;
+  const canvas = frame.querySelector('canvas')!;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const { width, height } = canvas;
+  const images = new Map<string, HTMLImageElement>();
+
+  function render() {
+    const { palette, mode } = window.simba;
+    const src = frame.dataset[mode]!;
+    let image = images.get(src);
+    if (!image) {
+      image = new Image();
+      images.set(src, image);
+      image.onload = render;
+      image.src = src;
+    }
+    if (!image.naturalWidth) return;
+    ctx.drawImage(image, 0, 0, width, height);
+    if (palette === 'cabernet') return;
+
+    const rgb = (token: string) => {
+      frame.style.color = 'var(--' + token + ')';
+      return getComputedStyle(frame).color.match(/\d+/g)!.map(Number);
+    };
+    const bg = rgb('bg'), ink = rgb('on-bg'), primary = rgb('primary');
+    const surface = rgb('surface-low'), start = rgb('crimson-1'), end = rgb('crimson-3');
+    frame.style.removeProperty('color');
+    const pixels = ctx.getImageData(0, 0, width, height);
+    const data = pixels.data;
+    const dark = mode === 'dark';
+    const clamp = (n: number) => Math.max(0, Math.min(1, n));
+    // Coordinates in the 348dp library layout shared by all six languages.
+    for (let i = 0; i < data.length; i += 4) {
+      const x = (i / 4 % width) * 348 / width;
+      const y = Math.floor(i / 4 / width) * 348 / width;
+      if ((x - 30.5) ** 2 + (y - 68.5) ** 2 < 17 ** 2 ||
+          (x > 26 && x < 96 && y > 174 && y < 279) ||
+          (y > 502 && y < 583 && ((x > 145 && x < 238) || (x > 267 && x < 335))) ||
+          (y > 763 && x > 13)) continue;
+      const r = data[i], g = data[i + 1];
+      // The gradient is crimson in both source images. Keep the white lettering
+      // and the translucent cat by separating red intensity from white coverage.
+      const banner = y > 96 && y < 308 && r - g > 34;
+      const white = clamp((g - .16 * (r - g)) / 240);
+      const depth = clamp(((r - g) / Math.max(.01, 1 - white) - 58) / 126);
+      const accent = clamp((r - g - 10) / 133);
+      const tone = dark ? g - 15 : 248 - g;
+      const card = clamp(tone / 8);
+      const text = clamp((tone - 8) / 210);
+      for (let c = 0; c < 3; c++) {
+        if (banner) {
+          const gradient = end[c] + (start[c] - end[c]) * depth;
+          data[i + c] = gradient + (255 - gradient) * white;
+        } else {
+          const paper = bg[c] + (surface[c] - bg[c]) * card;
+          const neutral = paper + (ink[c] - paper) * text;
+          data[i + c] = neutral + (primary[c] - neutral) * accent;
+        }
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+  }
+
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    render();
+    addEventListener('simba:theme', render);
+  }, { rootMargin: '500px' });
+  observer.observe(frame);
+</script>

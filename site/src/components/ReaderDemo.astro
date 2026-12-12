@@ -5,6 +5,7 @@ import hyphenEs from 'hyphen/es';
 import hyphenFr from 'hyphen/fr';
 import hyphenIt from 'hyphen/it';
 import hyphenUk from 'hyphen/uk';
+import { modes, paletteIds, palettes } from '../lib/palettes';
 import Icon from './Icon.astro';
 import { fill, ui, type Lang } from '../i18n/ui';
 
@@ -22,19 +23,30 @@ const paragraphs = d.paragraphs.map((p) => hyphenators[lang].hyphenateSync(p));
 // A book that opens with a line of dialogue gets no drop cap: a big dash looks like a mistake
 const dropCap = !/^[—–-]/.test(d.paragraphs[0]);
 
-/** The ten reader themes of the app (SettingsRepository.kt): background, text, accent. */
-const themes = [
+// Original reader themes (SettingsRepository.kt): background, text, accent.
+const light = [
   ['day', '#FFFFFF', '#1F1B1B', '#B3261E'],
   ['paper', '#FBF7F0', '#2D2A26', '#A4262C'],
   ['sepia', '#F3E7D3', '#5B4636', '#8E3B2E'],
   ['rose', '#FFF0EE', '#3D2325', '#C62828'],
   ['mint', '#E6F0E8', '#22332A', '#2E6B4F'],
   ['sky', '#E9F0F7', '#1E2A36', '#2F5C8A'],
+] as const;
+const dark = [
   ['dusk', '#2B2D31', '#D5D2CC', '#F28B82'],
   ['night', '#161214', '#C9BFC0', '#E57373'],
   ['crimson', '#230A0E', '#EAC8C8', '#FF8A80'],
   ['amoled', '#000000', '#A8A8A8', '#EF5350'],
 ] as const;
+
+const themes = modes.flatMap(mode => [
+  ...(mode === 'light' ? light : dark).map(([id, bg, fg, ac]) =>
+    ({ id, mode, bg, fg, ac, name: d.themes[id] })),
+  ...paletteIds.filter(id => palettes[id].reader).map(key => {
+    const [bg, fg, ac] = palettes[key][mode];
+    return { id: key + '_' + mode, mode, bg, fg, ac, name: t.themes.names[key] };
+  }),
+]);
 
 const pageText = fill(d.page, { n: '1', total: '1' });
 ---
@@ -89,16 +101,25 @@ const pageText = fill(d.page, { n: '1', total: '1' });
     <p class="reader__hint"><Icon name="touch" />{t.reading.demoHint}</p>
   </div>
 
+  <fieldset class="mode-switch">
+    <legend class="visually-hidden">{d.themeLabel}</legend>
+    {modes.map(mode => (
+      <label>
+        <input class="visually-hidden" type="radio" name="reader-mode" value={mode} checked={mode === 'light'} />
+        {t.themes.modes[mode]}
+      </label>
+    ))}
+  </fieldset>
   <fieldset class="swatches">
     <legend>{d.themeLabel}</legend>
     {
-      themes.map(([id, bg, fg, ac]) => (
-        <label class="swatch" style={`--sw-bg:${bg};--sw-fg:${fg};--sw-ac:${ac}`}>
+      themes.map(({ id, mode, name, bg, fg, ac }) => (
+        <label class="swatch" data-mode={mode} style={`--sw-bg:${bg};--sw-fg:${fg};--sw-ac:${ac}`}>
           <input type="radio" name="reader-theme" value={id} checked={id === 'paper'} />
           <span class="swatch__dot" aria-hidden="true">
             Aa
           </span>
-          <span class="swatch__name">{d.themes[id]}</span>
+          <span class="swatch__name">{name}</span>
         </label>
       ))
     }
@@ -109,6 +130,38 @@ const pageText = fill(d.page, { n: '1', total: '1' });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   for (const root of document.querySelectorAll<HTMLElement>('[data-reader]')) {
+    const choices = [...root.querySelectorAll<HTMLInputElement>('input[name="reader-theme"]')];
+    const modes = root.querySelectorAll<HTMLInputElement>('input[name="reader-mode"]');
+    const last = new Map([['light', 'paper'], ['dark', 'night']]);
+    function applyTheme() {
+      const current = choices.find(choice => choice.checked)!;
+      const label = current.closest('label')!;
+      const mode = label.dataset.mode!;
+      last.set(mode, current.value);
+      for (const button of modes) button.checked = button.value === mode;
+      for (const choice of choices) {
+        const sample = choice.closest('label')!;
+        sample.hidden = sample.dataset.mode !== mode;
+      }
+      for (const key of ['bg', 'fg', 'ac']) {
+        root.style.setProperty('--pg-' + key, label.style.getPropertyValue('--sw-' + key));
+      }
+    }
+    for (const button of modes) {
+      button.addEventListener('change', () => {
+        const previous = last.get(button.value);
+        const current = choices.find(choice => choice.checked)!;
+        const next = current.value.includes('_')
+          ? current.value.split('_')[0] + '_' + button.value
+          : previous;
+        choices.find(choice => choice.value === next)!.checked = true;
+        applyTheme();
+      });
+    }
+    for (const choice of choices) choice.addEventListener('change', applyTheme);
+    applyTheme();
+    addEventListener('pageshow', applyTheme);
+
     const book = root.querySelector<HTMLElement>('.book')!;
     const under = root.querySelector<HTMLElement>('.sheet--under')!;
     const top = root.querySelector<HTMLElement>('.sheet--top')!;
@@ -240,16 +293,6 @@ const pageText = fill(d.page, { n: '1', total: '1' });
     --pg-fg: #2d2a26;
     --pg-ac: #a4262c;
   }
-  .reader:has(input[value='day']:checked) { --pg-bg: #ffffff; --pg-fg: #1f1b1b; --pg-ac: #b3261e; }
-  .reader:has(input[value='paper']:checked) { --pg-bg: #fbf7f0; --pg-fg: #2d2a26; --pg-ac: #a4262c; }
-  .reader:has(input[value='sepia']:checked) { --pg-bg: #f3e7d3; --pg-fg: #5b4636; --pg-ac: #8e3b2e; }
-  .reader:has(input[value='rose']:checked) { --pg-bg: #fff0ee; --pg-fg: #3d2325; --pg-ac: #c62828; }
-  .reader:has(input[value='mint']:checked) { --pg-bg: #e6f0e8; --pg-fg: #22332a; --pg-ac: #2e6b4f; }
-  .reader:has(input[value='sky']:checked) { --pg-bg: #e9f0f7; --pg-fg: #1e2a36; --pg-ac: #2f5c8a; }
-  .reader:has(input[value='dusk']:checked) { --pg-bg: #2b2d31; --pg-fg: #d5d2cc; --pg-ac: #f28b82; }
-  .reader:has(input[value='night']:checked) { --pg-bg: #161214; --pg-fg: #c9bfc0; --pg-ac: #e57373; }
-  .reader:has(input[value='crimson']:checked) { --pg-bg: #230a0e; --pg-fg: #eac8c8; --pg-ac: #ff8a80; }
-  .reader:has(input[value='amoled']:checked) { --pg-bg: #000000; --pg-fg: #a8a8a8; --pg-ac: #ef5350; }
 
   .reader__stage {
     display: grid;
@@ -477,9 +520,13 @@ const pageText = fill(d.page, { n: '1', total: '1' });
   }
 
   /* Theme swatches, like the Look panel of the app */
+  .mode-switch { width: min(100%, 430px); }
+  .swatch[hidden] { display: none; }
   .swatches {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: .9rem .5rem;
     width: min(100%, 430px);
     padding: 0;
@@ -494,6 +541,10 @@ const pageText = fill(d.page, { n: '1', total: '1' });
     }
   }
   .swatch {
+    width: calc((100% - 2rem) / 5);
+    @media (width < 380px) { width: calc((100% - 1.5rem) / 4); }
+    position: relative;
+    overflow-wrap: anywhere;
     display: grid;
     justify-items: center;
     gap: .35rem;
