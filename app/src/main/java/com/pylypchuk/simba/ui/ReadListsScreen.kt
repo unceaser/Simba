@@ -199,7 +199,10 @@ fun ReadListsScreen(onBack: () -> Unit, onOpenList: (String) -> Unit) {
                                     Icon(Icons.Filled.DragHandle, stringResource(R.string.drag_to_reorder), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
-                            CoverStack(listBooks, Modifier.width(96.dp).height(84.dp), coverWidth = 48.dp)
+                            Box {
+                                CoverStack(listBooks, Modifier.width(96.dp).height(84.dp), coverWidth = 48.dp)
+                                if (l.auto) AutoBadge(Modifier.align(Alignment.TopEnd))
+                            }
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(l.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
@@ -341,6 +344,18 @@ fun ReadListScreen(listId: String, onBack: () -> Unit, onOpenBook: (BookEntry) -
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
+                if (list.auto && list.note.isNotBlank()) {
+                    item(key = "reason") {
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        ) {
+                            AutoBadge(Modifier)
+                            Text(list.note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
                 item(key = "header") {
                     Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -490,18 +505,21 @@ fun AddToReadListSheet(book: BookEntry, lists: List<ReadList>, onDismiss: () -> 
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 24.dp),
             )
             Spacer(Modifier.height(8.dp))
-            lists.forEach { l ->
-                val checked = book.id in l.bookIds
-                Row(
-                    Modifier.fillMaxWidth().clickable { Graph.readlists.toggleBook(l.id, book.id) }.padding(horizontal = 16.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(checked = checked, onCheckedChange = { Graph.readlists.toggleBook(l.id, book.id) })
-                    Text(l.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = 8.dp))
-                    Text(
-                        pluralStringResource(R.plurals.books, l.bookIds.size, l.bookIds.size),
-                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            LazyColumn(Modifier.weight(1f, fill = false)) {
+                items(lists, key = { it.id }) { l ->
+                    val checked = book.id in l.bookIds
+                    Row(
+                        Modifier.fillMaxWidth().clickable { Graph.readlists.toggleBook(l.id, book.id) }.padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = checked, onCheckedChange = { Graph.readlists.toggleBook(l.id, book.id) })
+                        Text(l.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                        if (l.auto) AutoBadge(Modifier.padding(horizontal = 6.dp))
+                        Text(
+                            pluralStringResource(R.plurals.books, l.bookIds.size, l.bookIds.size),
+                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             if (lists.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical = 6.dp))

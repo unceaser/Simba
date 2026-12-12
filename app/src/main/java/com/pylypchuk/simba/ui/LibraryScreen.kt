@@ -76,6 +76,7 @@ import com.pylypchuk.simba.Graph
 import com.pylypchuk.simba.R
 import com.pylypchuk.simba.data.BookEntry
 import com.pylypchuk.simba.data.Fmt
+import com.pylypchuk.simba.book.BookSmartCatalog
 import com.pylypchuk.simba.data.ReadList
 import com.pylypchuk.simba.data.SortMode
 import com.pylypchuk.simba.data.StatsCalc
@@ -85,9 +86,7 @@ import com.pylypchuk.simba.manga.MangaGraph
 import com.pylypchuk.simba.manga.Extensions
 import com.pylypchuk.simba.ui.manga.MangaCard
 import com.pylypchuk.simba.ui.manga.MangaListItem
-import com.pylypchuk.simba.ui.manga.MangaListsRow
 import com.pylypchuk.simba.ui.manga.AddToMangaListSheet
-import com.pylypchuk.simba.ui.manga.DeleteMangaListsSheet
 import com.pylypchuk.simba.manga.MangaUpdates
 import com.pylypchuk.simba.manga.SmartCatalog
 import com.pylypchuk.simba.L
@@ -131,11 +130,8 @@ fun LibraryScreen(
     val mangas = remember(mangaMap) { mangaMap.values.filter { it.favorite } }
     var removeManga by remember { mutableStateOf<MangaEntry?>(null) }
     val mangaLists by Graph.mangaLists.lists.collectWhile(active)
-    var smartBusy by remember { mutableStateOf(false) }
     var creatingMangaList by remember { mutableStateOf(false) }
     var addToMangaList by remember { mutableStateOf<String?>(null) }
-    // Вибір збірок для видалення: null — вікно закрите, інакше — що позначено від початку
-    var deletingLists by remember { mutableStateOf<Set<String>?>(null) }
     val updProgress by MangaUpdates.progress.collectWhile(active)
     val updSummary by MangaUpdates.summary.collectWhile(active)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -155,6 +151,27 @@ fun LibraryScreen(
     val app by Graph.settings.app.collectAsState()
     // Дві окремі полиці: книги (читалка Simba) і манга/манхва (читалка зображень)
     val mangaShelf = app.shelf == 1
+    val shelfLists = if (mangaShelf) mangaLists else lists
+    var deletingLists by remember(mangaShelf) { mutableStateOf<Set<String>?>(null) }
+    var smartBusy by remember { mutableStateOf(false) }
+    fun rebuildCatalog() {
+        if (smartBusy) return
+        smartBusy = true
+        scope.launch {
+            val message = try {
+                val n = withContext(Dispatchers.IO) {
+                    if (mangaShelf) SmartCatalog.rebuild() else BookSmartCatalog.rebuild()
+                }
+                if (n > 0) L.p(R.plurals.sc_done, n)
+                else L.s(if (mangaShelf) R.string.sc_none else R.string.sc_books_none)
+            } catch (_: java.io.IOException) {
+                L.s(R.string.sc_save_error)
+            } finally {
+                smartBusy = false
+            }
+            snackbar.showSnackbar(message)
+        }
+    }
     val shelfSessions = if (mangaShelf) mangaSessions else sessions
     val weekMs = remember(shelfSessions) { StatsCalc.thisWeekMs(shelfSessions) }
     val last7 = remember(shelfSessions) { StatsCalc.last7Days(shelfSessions) }
@@ -380,38 +397,22 @@ fun LibraryScreen(
                                 }
                             }
                         }
-                        if (dash && app.homeReadLists && !mangaShelf) {
-                            item(span = { GridItemSpan(maxLineSpan) }, key = "readlists") {
+                        if (dash && app.homeReadLists) {
+                            item(span = { GridItemSpan(maxLineSpan) }, key = if (mangaShelf) "manga_lists" else "readlists") {
+                                val byId = if (mangaShelf) emptyMap() else remember(books) { books.associateBy { it.id } }
                                 Box(Modifier.animateItem()) {
-                                    ReadListsRow(
-                                        lists = lists,
-                                        books = books,
-                                        onOpen = { onOpenList(it.id) },
-                                        onCreate = { creatingList = true },
-                                        onAll = onReadLists,
-                                    )
-                                }
-                            }
-                        }
-                        if (dash && app.homeReadLists && mangaShelf) {
-                            item(span = { GridItemSpan(maxLineSpan) }, key = "manga_lists") {
-                                Box(Modifier.animateItem()) {
-                                    MangaListsRow(
-                                        lists = mangaLists,
-                                        mangas = mangaMap,
-                                        smartBusy = smartBusy,
-                                        onSmart = {
-                                            smartBusy = true
-                                            scope.launch {
-                                                val n = withContext(Dispatchers.Default) { SmartCatalog.rebuild() }
-                                                smartBusy = false
-                                                snackbar.showSnackbar(
-                                                    if (n > 0) L.p(R.plurals.sc_done, n) else L.s(R.string.sc_none),
-                                                )
-                                            }
+                                    CollectionShelf(
+                                        lists = shelfLists,
+                                        manga = mangaShelf,
+                                        groupFor = { list ->
+                                            if (mangaShelf) LibGroup(list.id, list.name, mangas = list.bookIds.mapNotNull { mangaMap[it] })
+                                            else LibGroup(list.id, list.name, books = list.bookIds.mapNotNull { byId[it] })
                                         },
-                                        onCreate = { creatingMangaList = true },
-                                        onOpen = { onOpenMangaList(it.id) },
+                                        onAll = if (mangaShelf) null else onReadLists,
+                                        smartBusy = smartBusy,
+                                        onSmart = ::rebuildCatalog,
+                                        onCreate = { if (mangaShelf) creatingMangaList = true else creatingList = true },
+                                        onOpen = { if (mangaShelf) onOpenMangaList(it.id) else onOpenList(it.id) },
                                         onManage = { l -> deletingLists = setOfNotNull(l?.id) },
                                     )
                                 }
@@ -591,9 +592,10 @@ fun LibraryScreen(
     }
     addToMangaList?.let { id -> AddToMangaListSheet(id) { addToMangaList = null } }
     deletingLists?.let { initial ->
-        DeleteMangaListsSheet(mangaLists, initial, onDismiss = { deletingLists = null }) { ids ->
+        val repository = if (mangaShelf) Graph.mangaLists else Graph.readlists
+        DeleteListsSheet(mangaShelf, shelfLists, initial, onDismiss = { deletingLists = null }) { ids ->
             deletingLists = null
-            val removed = Graph.mangaLists.deleteMany(ids)
+            val removed = repository.deleteMany(ids)
             if (removed.isNotEmpty()) {
                 scope.launch {
                     snackbar.currentSnackbarData?.dismiss()
@@ -602,7 +604,7 @@ fun LibraryScreen(
                         actionLabel = L.s(R.string.m_undo),
                         duration = SnackbarDuration.Long,
                     )
-                    if (r == SnackbarResult.ActionPerformed) Graph.mangaLists.restore(removed)
+                    if (r == SnackbarResult.ActionPerformed) repository.restore(removed)
                 }
             }
         }

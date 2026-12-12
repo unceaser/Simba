@@ -42,7 +42,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.delay
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -62,7 +61,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -134,7 +132,6 @@ import com.pylypchuk.simba.L
 import com.pylypchuk.simba.R
 import com.pylypchuk.simba.data.BookEntry
 import com.pylypchuk.simba.data.Fmt
-import com.pylypchuk.simba.data.ReadList
 import com.pylypchuk.simba.data.SortMode
 import com.pylypchuk.simba.ui.components.BookCover
 import com.pylypchuk.simba.ui.components.CatBadge
@@ -574,72 +571,6 @@ fun FilterRow(selected: LibFilter, count: (LibFilter) -> Int, onSelect: (LibFilt
                     { Icon(Icons.Filled.Check, null, Modifier.size(18.dp)) }
                 } else null,
                 shape = RoundedCornerShape(20.dp),
-            )
-        }
-    }
-}
-
-/** Ряд збірок у бібліотеці: картки з "стосиком" обкладинок + кнопка створення. */
-@Composable
-fun ReadListsRow(
-    lists: List<ReadList>,
-    books: List<BookEntry>,
-    onOpen: (ReadList) -> Unit,
-    onCreate: () -> Unit,
-    onAll: () -> Unit,
-) {
-    val byId = remember(books) { books.associateBy { it.id } }
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.readlists_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            if (lists.isNotEmpty()) TextButton(onClick = onAll) { Text(stringResource(R.string.see_all)) }
-        }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
-            item(key = "new") {
-                Surface(
-                    onClick = onCreate,
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.width(132.dp).height(168.dp)
-                        .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(20.dp)),
-                ) {
-                    Column(
-                        Modifier.fillMaxSize().padding(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(34.dp))
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            stringResource(R.string.readlist_new), style = MaterialTheme.typography.labelLarge,
-                            textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-            }
-            items(lists, key = { it.id }) { l ->
-                ReadListCard(l, l.bookIds.mapNotNull { byId[it] }, Modifier.width(132.dp)) { onOpen(l) }
-            }
-        }
-    }
-}
-
-/** Картка збірки: до трьох обкладинок "віялом", назва й кількість книг. */
-@Composable
-fun ReadListCard(list: ReadList, books: List<BookEntry>, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier.height(168.dp),
-    ) {
-        Column(Modifier.padding(12.dp)) {
-            CoverStack(books, Modifier.fillMaxWidth().height(96.dp))
-            Spacer(Modifier.height(8.dp))
-            Text(list.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                pluralStringResource(R.plurals.books, books.size, books.size),
-                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

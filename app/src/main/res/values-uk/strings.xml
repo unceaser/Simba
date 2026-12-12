@@ -142,6 +142,17 @@
 
     <!-- Readlists -->
     <string name="readlists_title">Збірки</string>
+    <string name="sc_books_sub">Розкласти книги по збірках</string>
+    <string name="sc_books_none">Поки немає спільних ознак для збірок. Додайте ще книги або вкажіть жанри й серії.</string>
+    <string name="sc_books_reading_note">Відкривали за останні 30 днів і ще не дочитали</string>
+    <string name="sc_books_series_note">Книги із серії «%1$s»</string>
+    <string name="sc_books_quotes">З цитатами</string>
+    <string name="sc_books_quotes_note">У цих книгах ви зберегли цитати</string>
+    <string name="sc_books_bookmarks">Із закладками</string>
+    <string name="sc_books_bookmarks_note">У цих книгах ви залишили закладки</string>
+    <string name="sc_books_finished_note">Дочитали до кінця або позначили як прочитані</string>
+    <string name="sc_books_delete_hint">Виберіть непотрібні збірки. Книги залишаться в бібліотеці.</string>
+    <string name="sc_save_error">Не вдалося зберегти збірки. Спробуйте ще раз.</string>
     <string name="readlist_new">Нова збірка</string>
     <string name="readlist_name">Назва</string>
     <string name="readlist_name_hint">Напр., Літнє читання</string>
@@ -337,7 +348,6 @@
     <!-- Settings -->
     <string name="settings_title">Налаштування</string>
     <string name="settings_my_data">Мої дані</string>
-    <string name="settings_readlists_sub">Власні добірки книг</string>
     <string name="settings_quotes_sub">Усі цитати, збережені з книг</string>
     <string name="settings_language">Мова</string>
     <string name="settings_language_sub">Мова інтерфейсу застосунку</string>

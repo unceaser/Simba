@@ -131,6 +131,17 @@
 
     <!-- Readlists -->
     <string name="readlists_title">Readlists</string>
+    <string name="sc_books_sub">Sort my books into readlists</string>
+    <string name="sc_books_none">No groups found yet. Add more books or fill in genres and series.</string>
+    <string name="sc_books_reading_note">Opened in the last 30 days and still in progress</string>
+    <string name="sc_books_series_note">Books in the series “%1$s”</string>
+    <string name="sc_books_quotes">With quotes</string>
+    <string name="sc_books_quotes_note">You saved quotes from these books</string>
+    <string name="sc_books_bookmarks">With bookmarks</string>
+    <string name="sc_books_bookmarks_note">You bookmarked pages in these books</string>
+    <string name="sc_books_finished_note">Read to the end or marked as finished</string>
+    <string name="sc_books_delete_hint">Select the readlists you no longer need. Your books will stay in the library.</string>
+    <string name="sc_save_error">Could not save collections. Please try again.</string>
     <string name="readlist_new">New readlist</string>
     <string name="readlist_name">Name</string>
     <string name="readlist_name_hint">e.g. Summer reading</string>
@@ -326,7 +337,6 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_my_data">My data</string>
-    <string name="settings_readlists_sub">Your own book collections</string>
     <string name="settings_quotes_sub">All quotes saved from your books</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_sub">The language of the app interface</string>

@@ -437,7 +437,6 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
                         // Одна статистика на дві полиці: відкриваємо ту, що зараз на головній, перемкнути можна всередині
                         onStats = { push(if (Graph.settings.app.value.shelf == 1) Screen.MangaStats else Screen.Stats) },
                         onQuotes = { push(Screen.Quotes) },
-                        onReadLists = { push(Screen.ReadLists) },
                     )
 
                     Screen.Quotes -> QuotesScreen(

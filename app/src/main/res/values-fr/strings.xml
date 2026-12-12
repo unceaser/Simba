@@ -136,6 +136,17 @@
 
     <!-- Readlists -->
     <string name="readlists_title">Listes de lecture</string>
+    <string name="sc_books_sub">Classer mes livres par collection</string>
+    <string name="sc_books_none">Aucun groupe trouvé. Ajoutez des livres ou précisez les genres et les séries.</string>
+    <string name="sc_books_reading_note">Ouverts ces 30 derniers jours et encore en cours de lecture</string>
+    <string name="sc_books_series_note">Livres de la série « %1$s »</string>
+    <string name="sc_books_quotes">Avec citations</string>
+    <string name="sc_books_quotes_note">Vous avez enregistré des citations de ces livres</string>
+    <string name="sc_books_bookmarks">Avec marque-pages</string>
+    <string name="sc_books_bookmarks_note">Vous avez ajouté des marque-pages dans ces livres</string>
+    <string name="sc_books_finished_note">Lus jusqu’au bout ou marqués comme lus</string>
+    <string name="sc_books_delete_hint">Sélectionnez les collections à supprimer. Les livres resteront dans la bibliothèque.</string>
+    <string name="sc_save_error">Impossible d’enregistrer les collections. Réessayez.</string>
     <string name="readlist_new">Nouvelle liste</string>
     <string name="readlist_name">Nom</string>
     <string name="readlist_name_hint">p. ex. Lectures d’été</string>
@@ -331,7 +342,6 @@
     <!-- Settings -->
     <string name="settings_title">Paramètres</string>
     <string name="settings_my_data">Mes données</string>
-    <string name="settings_readlists_sub">Vos propres collections de livres</string>
     <string name="settings_quotes_sub">Toutes les citations enregistrées</string>
     <string name="settings_language">Langue</string>
     <string name="settings_language_sub">Langue de l’interface de l’application</string>

@@ -31,7 +31,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import com.pylypchuk.simba.manga.MangaGraph
@@ -96,7 +95,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onQuotes: () -> Unit, onReadLists: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onQuotes: () -> Unit) {
     var reposOpen by remember { mutableStateOf(false) }
     val app by Graph.settings.app.collectAsState()
     val reader by Graph.settings.reader.collectAsState()
@@ -126,7 +125,6 @@ fun SettingsScreen(onBack: () -> Unit, onStats: () -> Unit, onQuotes: () -> Unit
 
             SettingsCard(stringResource(R.string.settings_my_data)) {
                 LinkRow(Icons.Filled.Insights, stringResource(R.string.stats_title), stringResource(R.string.settings_stats_all_sub), onStats)
-                LinkRow(Icons.Filled.CollectionsBookmark, stringResource(R.string.readlists_title), stringResource(R.string.settings_readlists_sub), onReadLists)
                 LinkRow(Icons.Filled.FormatQuote, stringResource(R.string.quotes_title), stringResource(R.string.settings_quotes_sub), onQuotes)
                 val backups = rememberBackupMenu()
                 LinkRow(Icons.Filled.Restore, stringResource(R.string.bk_menu_title), stringResource(R.string.bk_menu_sub), backups)

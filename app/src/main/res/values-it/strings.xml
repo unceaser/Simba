@@ -136,6 +136,17 @@
 
     <!-- Readlists -->
     <string name="readlists_title">Liste di lettura</string>
+    <string name="sc_books_sub">Organizza i libri in raccolte</string>
+    <string name="sc_books_none">Nessun gruppo trovato. Aggiungi altri libri o specifica generi e serie.</string>
+    <string name="sc_books_reading_note">Aperti negli ultimi 30 giorni e ancora da finire</string>
+    <string name="sc_books_series_note">Libri della serie «%1$s»</string>
+    <string name="sc_books_quotes">Con citazioni</string>
+    <string name="sc_books_quotes_note">Hai salvato citazioni da questi libri</string>
+    <string name="sc_books_bookmarks">Con segnalibri</string>
+    <string name="sc_books_bookmarks_note">Hai aggiunto segnalibri a questi libri</string>
+    <string name="sc_books_finished_note">Letti fino alla fine o contrassegnati come letti</string>
+    <string name="sc_books_delete_hint">Seleziona le raccolte che non ti servono più. I libri resteranno nella libreria.</string>
+    <string name="sc_save_error">Impossibile salvare le raccolte. Riprova.</string>
     <string name="readlist_new">Nuova lista</string>
     <string name="readlist_name">Nome</string>
     <string name="readlist_name_hint">ad es. Letture estive</string>
@@ -331,7 +342,6 @@
     <!-- Settings -->
     <string name="settings_title">Impostazioni</string>
     <string name="settings_my_data">I miei dati</string>
-    <string name="settings_readlists_sub">Le tue raccolte di libri</string>
     <string name="settings_quotes_sub">Tutte le citazioni salvate dai libri</string>
     <string name="settings_language">Lingua</string>
     <string name="settings_language_sub">Lingua dell’interfaccia dell’app</string>

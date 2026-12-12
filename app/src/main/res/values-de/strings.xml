@@ -130,6 +130,17 @@
 
     <!-- Readlists -->
     <string name="readlists_title">Leselisten</string>
+    <string name="sc_books_sub">Bücher in Sammlungen ordnen</string>
+    <string name="sc_books_none">Noch keine Gruppen gefunden. Füge weitere Bücher hinzu oder ergänze Genres und Reihen.</string>
+    <string name="sc_books_reading_note">In den letzten 30 Tagen geöffnet und noch nicht ausgelesen</string>
+    <string name="sc_books_series_note">Bücher aus der Reihe „%1$s“</string>
+    <string name="sc_books_quotes">Mit Zitaten</string>
+    <string name="sc_books_quotes_note">Aus diesen Büchern hast du Zitate gespeichert</string>
+    <string name="sc_books_bookmarks">Mit Lesezeichen</string>
+    <string name="sc_books_bookmarks_note">In diesen Büchern hast du Lesezeichen gesetzt</string>
+    <string name="sc_books_finished_note">Zu Ende gelesen oder als gelesen markiert</string>
+    <string name="sc_books_delete_hint">Wähle die Sammlungen aus, die du nicht mehr brauchst. Deine Bücher bleiben in der Bibliothek.</string>
+    <string name="sc_save_error">Sammlungen konnten nicht gespeichert werden. Versuche es erneut.</string>
     <string name="readlist_new">Neue Leseliste</string>
     <string name="readlist_name">Name</string>
     <string name="readlist_name_hint">z. B. Sommerlektüre</string>
@@ -325,7 +336,6 @@
     <!-- Settings -->
     <string name="settings_title">Einstellungen</string>
     <string name="settings_my_data">Meine Daten</string>
-    <string name="settings_readlists_sub">Deine eigenen Buchsammlungen</string>
     <string name="settings_quotes_sub">Alle aus Büchern gespeicherten Zitate</string>
     <string name="settings_language">Sprache</string>
     <string name="settings_language_sub">Sprache der App-Oberfläche</string>
