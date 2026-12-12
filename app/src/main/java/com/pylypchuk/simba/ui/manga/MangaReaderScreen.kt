@@ -39,6 +39,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListItemInfo
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -68,8 +70,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -146,7 +148,7 @@ private class ChapterPages(val chapter: ChapterEntry) {
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val lastStep = java.util.concurrent.ConcurrentHashMap<Int, Int>()
 
-    suspend fun load(mangaId: String, sourceId: Long) {
+    suspend fun load(mangaId: String, sourceId: Long, fromEnd: Boolean) {
         try {
             val local = MangaGraph.downloads.pages(mangaId, chapter.url)
             if (MangaGraph.downloads.isDownloaded(mangaId, chapter.url) && local.isNotEmpty()) {
@@ -185,7 +187,9 @@ private class ChapterPages(val chapter: ChapterEntry) {
                 }
             }
             retry = fetch
-            kotlinx.coroutines.coroutineScope { pages.indices.forEach { i -> launch { fetch(i) } } }
+            // До попереднього розділу заходимо знизу. Завантажуємо спершу його останні сторінки.
+            val order = if (fromEnd) pages.indices.reversed() else pages.indices
+            kotlinx.coroutines.coroutineScope { order.forEach { i -> launch { fetch(i) } } }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -363,8 +367,8 @@ fun MangaReaderScreen(mangaId: String, startChapterUrl: String, onBack: () -> Un
     // разом, і повернення до попереднього не завантажує його знову
     val loadScope = rememberCoroutineScope()
     val loaders = remember { HashMap<String, ChapterPages>() }
-    val loaderFor: (ChapterEntry) -> ChapterPages = { c ->
-        loaders.getOrPut(c.url) { ChapterPages(c).also { l -> loadScope.launch { l.load(mangaId, manga.sourceId) } } }
+    fun loaderFor(c: ChapterEntry, fromEnd: Boolean = false): ChapterPages = loaders.getOrPut(c.url) {
+        ChapterPages(c).also { l -> loadScope.launch { l.load(mangaId, manga.sourceId, fromEnd) } }
     }
     val loader = loaderFor(chapter)
 
@@ -384,8 +388,10 @@ fun MangaReaderScreen(mangaId: String, startChapterUrl: String, onBack: () -> Un
     LaunchedEffect(chapterUrl, count) {
         if (count == 0) return@LaunchedEffect
         snapshotFlow { current }.distinctUntilChanged().collect { p ->
+            // Під час переходу нова сторінка вже відома, а лічильник ще від попереднього розділу.
+            if (chapterUrl != chapter.url) return@collect
             val page = p.coerceIn(0, count - 1)
-            MangaGraph.library.setProgress(mangaId, chapterUrl, page, count, read = p >= count - 1)
+            MangaGraph.library.setProgress(mangaId, chapter.url, page, count, read = p >= count - 1)
             UserActivity.poke()
             tracker.pageTurn()
         }
@@ -405,7 +411,7 @@ fun MangaReaderScreen(mangaId: String, startChapterUrl: String, onBack: () -> Un
                     start = chapter,
                     startPage = current,
                     seamless = prefs.seamless,
-                    loaderFor = loaderFor,
+                    loaderFor = ::loaderFor,
                     onPosition = { c, page ->
                         if (c.url != chapterUrl) chapterUrl = c.url
                         current = page
@@ -486,8 +492,14 @@ private fun ErrorBox(message: String, onRetry: (() -> Unit)?, modifier: Modifier
 /** Рядок стрічки: сторінка розділу, роздільник між розділами, кінець, завантаження чи помилка розділу. */
 private sealed interface Row_ {
     val key: String
-    /** Смуга [strip] сторінки [i]; перша смуга має той самий ключ, що й заглушка сторінки, поки та вантажиться. */
-    data class Page(val ch: ChapterEntry, val loader: ChapterPages, val i: Int, val strip: Int = 0) : Row_ {
+    /** Смуга [strip] сторінки [i]. */
+    data class Page(
+        val ch: ChapterEntry,
+        val loader: ChapterPages,
+        val i: Int,
+        val strip: Int,
+        val pendingFromEnd: Boolean,
+    ) : Row_ {
         override val key get() = if (strip == 0) "p|${ch.url}|$i" else "p|${ch.url}|$i|$strip"
     }
     data class Divider(val done: ChapterEntry, val next: ChapterEntry) : Row_ { override val key get() = "d|${done.url}" }
@@ -496,13 +508,41 @@ private sealed interface Row_ {
     data class Error(val ch: ChapterEntry, val message: String) : Row_ { override val key get() = "x|${ch.url}" }
 }
 
+/** Після зміни стрічки layoutInfo ще один кадр може містити індекси старих рядків. */
+private fun List<Row_>.measuredRow(item: LazyListItemInfo): Row_? =
+    getOrNull(item.index)?.takeIf { it.key == item.key }
+
+/** При додаванні зверху тримаємо на місці видиму сторінку або межу під заглушкою. */
+private fun LazyListState.keepWebtoonPosition(old: List<Row_>, rows: List<Row_>) {
+    val first = layoutInfo.visibleItemsInfo.firstOrNull() ?: return
+    val before = old.measuredRow(first) ?: return
+    val index = if (rows.measuredRow(first) != null) first.index else rows.indexOfFirst { it.key == first.key }
+    val below = old.getOrNull(first.index + 1)
+    val replaced = when (before) {
+        is Row_.Loading -> below is Row_.Divider && index < 0
+        is Row_.Page -> before.pendingFromEnd && (rows.getOrNull(index) as? Row_.Page)?.pendingFromEnd == false
+        else -> false
+    }
+    if (replaced && below != null) {
+        // Замість заглушки з'явився цілий розділ або смуги довгої сторінки.
+        // Рахуємо від нижнього краю заглушки, навіть якщо наступний рядок ще за екраном.
+        val key = below.key
+        val anchor = rows.indexOfFirst { it.key == key }
+        if (anchor >= 0) requestScrollToItem(anchor, -first.offset - first.size)
+    } else if (index - first.index >= 100) {
+        // LazyColumn шукає ключі в межах 100 додаткових рядків. При менших зсувах
+        // лишаємо прив'язку самій стрічці, щоб не переривати жест чи інерцію.
+        requestScrollToItem(index, -first.offset)
+    }
+}
+
 @Composable
 private fun WebtoonView(
     chapters: List<ChapterEntry>,
     start: ChapterEntry,
     startPage: Int,
     seamless: Boolean,
-    loaderFor: (ChapterEntry) -> ChapterPages,
+    loaderFor: (ChapterEntry, Boolean) -> ChapterPages,
     onPosition: (ChapterEntry, Int) -> Unit,
     onChapterDone: (ChapterEntry, Int) -> Unit,
     onNext: (ChapterEntry) -> Unit,
@@ -515,9 +555,11 @@ private fun WebtoonView(
     fun prevOf(c: ChapterEntry) = byUrl[c.url]?.let { chapters.getOrNull(it + 1) }
 
     // Розділи, що зараз у стрічці (у безшовному режимі їх стає більше під час читання)
-    val segments = remember { mutableStateListOf(start) }
-    val rows: List<Row_> = segments.flatMapIndexed { si, ch ->
-        val l = loaderFor(ch)
+    val initial = remember { loaderFor(start, false) }
+    val segments = remember { mutableStateListOf(initial) }
+    val initialIndex = segments.indexOf(initial)
+    val rows: List<Row_> = segments.flatMapIndexed { si, l ->
+        val ch = l.chapter
         val out = ArrayList<Row_>()
         when {
             l.error != null -> out += Row_.Error(ch, l.error!!)
@@ -525,12 +567,13 @@ private fun WebtoonView(
             else -> l.states.forEachIndexed { i, st ->
                 // Довга сторінка — кілька смуг; розмір відомий із заголовка, щойно файл завантажено
                 val n = (st as? PageState.Ready)?.let { r -> imageSize(r.file)?.let { stripCount(it[0], it[1]) } } ?: 1
-                for (j in 0 until n) out += Row_.Page(ch, l, i, j)
+                val pendingFromEnd = si < initialIndex && st is PageState.Loading
+                for (j in 0 until n) out += Row_.Page(ch, l, i, j, pendingFromEnd)
             }
         }
         val next = nextOf(ch)
         if (si < segments.lastIndex) {
-            out += Row_.Divider(ch, segments[si + 1])
+            out += Row_.Divider(ch, segments[si + 1].chapter)
         } else if (!seamless || next == null) {
             out += Row_.End(ch, next)
         } else if (l.ready) {
@@ -549,10 +592,14 @@ private fun WebtoonView(
     var scale by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
     var targetW by remember { mutableIntStateOf(0) }
-    val latestRows by androidx.compose.runtime.rememberUpdatedState(rows)
+    var latestRows by remember(list) { mutableStateOf(rows) }
+    SideEffect {
+        if (seamless) list.keepWebtoonPosition(latestRows, rows)
+        latestRows = rows
+    }
 
     jump.jump = { p ->
-        val url = (latestRows.getOrNull(list.firstVisibleItemIndex) as? Row_.Page)?.ch?.url ?: segments.first().url
+        val url = start.url
         val idx = latestRows.indexOfFirst { it is Row_.Page && it.ch.url == url && it.i == p }
         if (idx >= 0) list.scrollToItem(idx)
     }
@@ -562,15 +609,15 @@ private fun WebtoonView(
         var lastUrl: String? = null
         snapshotFlow {
             val first = list.layoutInfo.visibleItemsInfo.firstOrNull { (it.key as? String)?.startsWith("p|") == true }
-            first?.let { latestRows.getOrNull(it.index) as? Row_.Page }
+            first?.let { latestRows.measuredRow(it) as? Row_.Page }
         }.distinctUntilChanged().collect { r ->
             if (r == null) return@collect
             val was = lastUrl
             if (was != null && was != r.ch.url) {
                 // Перейшли вниз до наступного розділу — попередні, що були вище, прочитані повністю
-                val from = segments.indexOfFirst { it.url == was }
-                val to = segments.indexOfFirst { it.url == r.ch.url }
-                if (from in 0 until to) for (k in from until to) segments[k].let { onChapterDone(it, loaderFor(it).states.size) }
+                val from = segments.indexOfFirst { it.chapter.url == was }
+                val to = segments.indexOf(r.loader)
+                if (from in 0 until to) for (k in from until to) segments[k].let { onChapterDone(it.chapter, it.states.size) }
             }
             lastUrl = r.ch.url
             onPosition(r.ch, r.i)
@@ -582,16 +629,16 @@ private fun WebtoonView(
     LaunchedEffect(list) {
         snapshotFlow {
             list.layoutInfo.visibleItemsInfo.mapNotNull { info ->
-                when (val r = latestRows.getOrNull(info.index)) {
+                when (val r = latestRows.measuredRow(info)) {
                     is Row_.End -> r.ch
                     is Row_.Divider -> r.done
                     else -> null
                 }
             }.map { it.url }.toSet()
         }.distinctUntilChanged().collect { urls ->
-            for (u in urls) segments.firstOrNull { it.url == u }?.let { c ->
-                val n = loaderFor(c).states.size
-                if (n > 0) onChapterDone(c, n)
+            for (u in urls) segments.firstOrNull { it.chapter.url == u }?.let { loader ->
+                val n = loader.states.size
+                if (n > 0) onChapterDone(loader.chapter, n)
             }
         }
     }
@@ -601,27 +648,30 @@ private fun WebtoonView(
         LaunchedEffect(list) {
             snapshotFlow {
                 val info = list.layoutInfo
-                val last = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+                val last = info.visibleItemsInfo.lastOrNull() ?: return@snapshotFlow false to false
                 // "Близько до кінця" рахуємо в сторінках: довга сторінка займає кілька рядків стрічки
-                val nearEnd = when (val r = latestRows.getOrNull(last)) {
-                    is Row_.Page -> r.ch.url == segments.last().url && r.i >= r.loader.states.size - 4
-                    else -> last >= info.totalItemsCount - 4
+                val nearEnd = when (val r = latestRows.measuredRow(last)) {
+                    is Row_.Page -> r.loader == segments.last() && r.i >= r.loader.states.size - 4
+                    null -> false
+                    else -> last.index >= info.totalItemsCount - 4
                 }
-                val atTop = !list.canScrollBackward && list.isScrollInProgress
+                // Заглушка на самому верху ще не є початком розділу. Не перестрибуємо через нього.
+                val atTop = !list.canScrollBackward && list.isScrollInProgress &&
+                    when (val head = latestRows.measuredRow(info.visibleItemsInfo.first())) {
+                        is Row_.Page -> head.loader == segments.first() && !head.pendingFromEnd
+                        is Row_.Error -> head.ch.url == segments.first().chapter.url
+                        else -> false
+                    }
                 nearEnd to atTop
             }.distinctUntilChanged().collect { (nearEnd, atTop) ->
                 if (nearEnd) {
                     val tail = segments.last()
-                    val next = nextOf(tail)
-                    if (next != null && loaderFor(tail).ready) segments.add(next)
+                    val next = nextOf(tail.chapter)
+                    if (next != null && tail.ready) segments.add(loaderFor(next, false))
                 }
                 if (atTop) {
-                    val head = segments.first()
-                    val prev = prevOf(head)
-                    if (prev != null) {
-                        loaderFor(prev)
-                        segments.add(0, prev)
-                    }
+                    val prev = prevOf(segments.first().chapter)
+                    if (prev != null) segments.add(0, loaderFor(prev, true))
                 }
             }
         }
