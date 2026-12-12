@@ -244,7 +244,8 @@
   }
   .btn--primary {
     --btn-fg: #fff;
-    background: var(--tab-gradient);
+    /* Cover the transparent border without repeating the opposite gradient edge. */
+    background: var(--tab-gradient) border-box no-repeat;
     box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--crimson-2) 70%, transparent);
     &:hover { box-shadow: 0 16px 30px -12px color-mix(in srgb, var(--crimson-2) 80%, transparent); }
   }
