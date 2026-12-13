@@ -336,6 +336,22 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
+    <string name="settings_interface">Interface</string>
+    <string name="settings_about">About Simba</string>
+    <string name="settings_about_sub">Formats, developers and license</string>
+    <string name="settings_display_mode">Mode</string>
+    <string name="settings_library_view">Library layout</string>
+    <string name="settings_grid">Grid</string>
+    <string name="settings_list">List</string>
+    <string name="settings_shortcuts">Shortcuts</string>
+    <string name="settings_shortcuts_sub">Stats and quotes for books, stats and catalog for manga</string>
+    <string name="settings_books_sub">Font, page turns and sleep timer</string>
+    <string name="settings_book_look">Page appearance</string>
+    <string name="settings_book_look_sub">Fonts, margins, theme and page turning</string>
+    <string name="settings_controls">Controls and display</string>
+    <string name="settings_app">App</string>
+    <string name="settings_repos_short">Manga source extensions</string>
+    <string name="settings_backup_short">Back up and restore</string>
     <string name="settings_my_data">My data</string>
     <string name="settings_quotes_sub">All quotes saved from your books</string>
     <string name="settings_language">Language</string>
@@ -390,7 +406,7 @@
     <string name="palette_graphite">Graphite</string>
     <string name="palette_amoled">AMOLED</string>
     <string name="settings_home">Home screen</string>
-    <string name="settings_home_sub">What to show above your books</string>
+    <string name="settings_home_sub">Shelf cards</string>
     <string name="home_continue">“Continue reading” card</string>
     <string name="home_shortcuts">Statistics and quotes</string>
     <string name="home_readlists">Readlists</string>

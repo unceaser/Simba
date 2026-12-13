@@ -341,6 +341,22 @@
 
     <!-- Settings -->
     <string name="settings_title">Ajustes</string>
+    <string name="settings_interface">Interfaz</string>
+    <string name="settings_about">Acerca de Simba</string>
+    <string name="settings_about_sub">Formatos, desarrolladores y licencia</string>
+    <string name="settings_display_mode">Modo</string>
+    <string name="settings_library_view">Vista de la biblioteca</string>
+    <string name="settings_grid">Cuadrícula</string>
+    <string name="settings_list">Lista</string>
+    <string name="settings_shortcuts">Accesos directos</string>
+    <string name="settings_shortcuts_sub">Estadísticas y citas para libros, estadísticas y catálogo para manga</string>
+    <string name="settings_books_sub">Fuente, paso de página y temporizador</string>
+    <string name="settings_book_look">Aspecto de la página</string>
+    <string name="settings_book_look_sub">Fuente, márgenes, tema y paso de página</string>
+    <string name="settings_controls">Controles y pantalla</string>
+    <string name="settings_app">App</string>
+    <string name="settings_repos_short">Extensiones para fuentes de manga</string>
+    <string name="settings_backup_short">Crear y restaurar copias de seguridad</string>
     <string name="settings_my_data">Mis datos</string>
     <string name="settings_quotes_sub">Todas las citas guardadas de tus libros</string>
     <string name="settings_language">Idioma</string>
@@ -395,7 +411,7 @@
     <string name="palette_graphite">Grafito</string>
     <string name="palette_amoled">AMOLED</string>
     <string name="settings_home">Pantalla de inicio</string>
-    <string name="settings_home_sub">Qué mostrar encima de tus libros</string>
+    <string name="settings_home_sub">Tarjetas de las estanterías</string>
     <string name="home_continue">Tarjeta «Seguir leyendo»</string>
     <string name="home_shortcuts">Estadísticas y citas</string>
     <string name="home_readlists">Listas de lectura</string>

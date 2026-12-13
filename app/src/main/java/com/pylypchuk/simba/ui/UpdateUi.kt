@@ -19,8 +19,8 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -186,45 +186,70 @@ private fun OfferDialog(r: Release) {
     )
 }
 
-/** Блок "Оновлення" в кінці налаштувань: версія, стан і перемикач автоматичної перевірки. */
+@Composable
+internal fun UpdateSummary(): String {
+    val state by AppUpdater.state.collectAsState()
+    return activeUpdateLabel(state) ?: stringResource(R.string.upd_version, BuildConfig.VERSION_NAME)
+}
+
+@Composable
+private fun activeUpdateLabel(state: UpdateState): String? = when (state) {
+    UpdateState.Checking -> stringResource(R.string.upd_checking)
+    is UpdateState.Available -> stringResource(R.string.upd_available, state.release.version)
+    is UpdateState.Downloading -> {
+        val pct = if (state.total > 0) " ${(state.done * 100 / state.total).coerceIn(0, 100)} %" else ""
+        stringResource(R.string.upd_downloading) + pct
+    }
+    is UpdateState.Ready -> stringResource(R.string.upd_ready_version, state.release.version)
+    else -> null
+}
+
+/** Дія під описом залишає достатньо місця для довгих повідомлень і великого шрифту. */
 @Composable
 fun UpdateRows() {
     val state by AppUpdater.state.collectAsState()
     val auto by AppUpdater.auto.collectAsState()
     val last by AppUpdater.lastCheck.collectAsState()
-    val ctx = LocalContext.current
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.SystemUpdate, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(stringResource(R.string.upd_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyLarge)
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+        Icon(Icons.Filled.SystemUpdate, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(stringResource(R.string.upd_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleMedium)
             val muted = MaterialTheme.colorScheme.onSurfaceVariant
-            val (line, color) = when (val s = state) {
-                UpdateState.Checking -> stringResource(R.string.upd_checking) to muted
-                UpdateState.UpToDate -> stringResource(R.string.upd_latest) to muted
-                is UpdateState.Available -> stringResource(R.string.upd_available, s.release.version) to MaterialTheme.colorScheme.primary
-                is UpdateState.Downloading -> {
-                    val pct = if (s.total > 0) " ${(s.done * 100 / s.total).coerceIn(0, 100)} %" else ""
-                    stringResource(R.string.upd_downloading) + pct to muted
-                }
-                is UpdateState.Ready -> stringResource(R.string.upd_ready_version, s.release.version) to MaterialTheme.colorScheme.primary
-                is UpdateState.Failed -> errorText(s.error) to MaterialTheme.colorScheme.error
-                UpdateState.Idle -> (if (last > 0) "" else stringResource(R.string.upd_never)) to muted
+            val line = when (val s = state) {
+                UpdateState.UpToDate -> stringResource(R.string.upd_latest)
+                is UpdateState.Failed -> errorText(s.error)
+                UpdateState.Idle -> if (last > 0) null else stringResource(R.string.upd_never)
+                else -> activeUpdateLabel(s)
             }
-            if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall, color = color)
+            val color = when (state) {
+                is UpdateState.Available, is UpdateState.Ready -> MaterialTheme.colorScheme.primary
+                is UpdateState.Failed -> MaterialTheme.colorScheme.error
+                else -> muted
+            }
+            if (line != null) Text(line, style = MaterialTheme.typography.bodyMedium, color = color)
             if (last > 0 && (state == UpdateState.UpToDate || state == UpdateState.Idle)) {
                 Text(stringResource(R.string.upd_checked, checkedLabel(last)), style = MaterialTheme.typography.bodySmall, color = muted)
             }
         }
-        when (state) {
-            UpdateState.Checking, is UpdateState.Downloading ->
-                CircularProgressIndicator(Modifier.padding(end = 12.dp).size(22.dp), strokeWidth = 2.dp)
-            is UpdateState.Available, is UpdateState.Ready ->
-                FilledTonalButton(onClick = { AppUpdater.openDialog(); AppUpdater.download() }) {
-                    Text(stringResource(if (state is UpdateState.Ready) R.string.upd_install else R.string.upd_update))
-                }
-            else -> TextButton(onClick = { AppUpdater.check(manual = true) }) { Text(stringResource(R.string.upd_check)) }
+    }
+    when (val s = state) {
+        UpdateState.Checking -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        is UpdateState.Downloading -> {
+            if (s.total > 0) {
+                LinearProgressIndicator(progress = { (s.done.toFloat() / s.total).coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
+            } else {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }
+        is UpdateState.Available, is UpdateState.Ready ->
+            Button(onClick = { AppUpdater.openDialog(); AppUpdater.download() }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(if (s is UpdateState.Ready) R.string.upd_install else R.string.upd_update))
+            }
+        else -> FilledTonalButton(onClick = { AppUpdater.check(manual = true) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.upd_check))
         }
     }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     SwitchRow(stringResource(R.string.upd_auto), stringResource(R.string.upd_auto_sub), auto) { AppUpdater.setAuto(it) }
 }
 

@@ -341,6 +341,22 @@
 
     <!-- Settings -->
     <string name="settings_title">Impostazioni</string>
+    <string name="settings_interface">Interfaccia</string>
+    <string name="settings_about">Informazioni su Simba</string>
+    <string name="settings_about_sub">Formati, sviluppatori e licenza</string>
+    <string name="settings_display_mode">Modalità</string>
+    <string name="settings_library_view">Vista della libreria</string>
+    <string name="settings_grid">Griglia</string>
+    <string name="settings_list">Elenco</string>
+    <string name="settings_shortcuts">Accesso rapido</string>
+    <string name="settings_shortcuts_sub">Statistiche e citazioni per i libri, statistiche e catalogo per i manga</string>
+    <string name="settings_books_sub">Carattere, cambio pagina e timer</string>
+    <string name="settings_book_look">Aspetto della pagina</string>
+    <string name="settings_book_look_sub">Font, margini, tema e cambio pagina</string>
+    <string name="settings_controls">Comandi e schermo</string>
+    <string name="settings_app">App</string>
+    <string name="settings_repos_short">Estensioni per le fonti manga</string>
+    <string name="settings_backup_short">Backup e ripristino</string>
     <string name="settings_my_data">I miei dati</string>
     <string name="settings_quotes_sub">Tutte le citazioni salvate dai libri</string>
     <string name="settings_language">Lingua</string>
@@ -395,7 +411,7 @@
     <string name="palette_graphite">Grafite</string>
     <string name="palette_amoled">AMOLED</string>
     <string name="settings_home">Schermata iniziale</string>
-    <string name="settings_home_sub">Cosa mostrare sopra i tuoi libri</string>
+    <string name="settings_home_sub">Schede sugli scaffali</string>
     <string name="home_continue">Scheda «Continua a leggere»</string>
     <string name="home_shortcuts">Statistiche e citazioni</string>
     <string name="home_readlists">Liste di lettura</string>

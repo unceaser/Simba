@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -40,9 +42,11 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.AlertDialog
@@ -51,7 +55,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -66,7 +69,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -102,6 +104,10 @@ import com.pylypchuk.simba.manga.MangaGraph
 import com.pylypchuk.simba.manga.MangaImages
 import com.pylypchuk.simba.manga.MangaMode
 import com.pylypchuk.simba.manga.RemoteImage
+import com.pylypchuk.simba.reader.SwitchRow
+import com.pylypchuk.simba.ui.SettingsCard
+import com.pylypchuk.simba.ui.SettingsChoice
+import com.pylypchuk.simba.ui.SettingsLink
 import com.pylypchuk.simba.ui.components.CatBadge
 import eu.kanade.tachiyomi.source.CatalogueSource
 import kotlinx.coroutines.Dispatchers
@@ -513,7 +519,7 @@ private fun ExtensionsTab(snackbar: SnackbarHostState) {
         }
     }
 
-    if (reposOpen) ReposSheet(snackbar) { reposOpen = false }
+    if (reposOpen) ReposSheet { reposOpen = false }
     trustAsk?.let { e ->
         AlertDialog(
             onDismissRequest = { trustAsk = null },
@@ -625,9 +631,13 @@ private fun AvailableRow(e: AvailableExt, busy: Boolean, onInstall: () -> Unit) 
 }
 
 @Composable
-private fun ReposSheet(snackbar: SnackbarHostState, onDismiss: () -> Unit) {
+private fun ReposSheet(onDismiss: () -> Unit) {
+    val snackbar = remember { SnackbarHostState() }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        ReposContent(snackbar, Modifier.padding(bottom = 24.dp).navigationBarsPadding().imePadding())
+        Box(Modifier.navigationBarsPadding().imePadding()) {
+            ReposContent(snackbar, Modifier.padding(bottom = 24.dp))
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        }
     }
 }
 
@@ -780,117 +790,127 @@ private fun DownloadsTab() {
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-fun MangaSettingsSheet(onImport: () -> Unit = {}, onDismiss: () -> Unit) {
-    val prefs by MangaGraph.library.prefs.collectAsState()
-    val available by Extensions.available.collectAsState()
-    val installed by Extensions.installed.collectAsState()
-    var cache by remember { mutableStateOf(0L) }
-    var langsOpen by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { cache = withContext(Dispatchers.IO) { MangaImages.cacheSize() } }
+internal fun MangaPreferences() {
+    var reposOpen by rememberSaveable { mutableStateOf(false) }
+    val importMihon = rememberMihonImport()
+    MangaPreferenceGroups(onImport = importMihon, onRepos = { reposOpen = true })
+    if (reposOpen) ReposSheet { reposOpen = false }
+}
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+@Composable
+fun MangaSettingsSheet(onImport: () -> Unit = {}, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.background) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding(),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp).padding(bottom = 16.dp).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.m_settings), style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(12.dp))
-            SwitchRow(stringResource(R.string.m_show_nsfw), stringResource(R.string.m_show_nsfw_sub), prefs.showNsfw) { v ->
-                MangaGraph.library.updatePrefs { it.copy(showNsfw = v) }
-            }
-            SwitchRow(stringResource(R.string.m_keep_screen), null, prefs.keepScreenOn) { v ->
-                MangaGraph.library.updatePrefs { it.copy(keepScreenOn = v) }
-            }
-            SwitchRow(stringResource(R.string.m_seamless), stringResource(R.string.m_seamless_sub), prefs.seamless) { v ->
-                MangaGraph.library.updatePrefs { it.copy(seamless = v) }
-            }
-            SwitchRow(stringResource(R.string.opt_volume_keys), stringResource(R.string.opt_volume_keys_sub), prefs.volumeKeys) { v ->
-                MangaGraph.library.updatePrefs { it.copy(volumeKeys = v) }
-            }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Text(stringResource(R.string.m_default_mode), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp))
-            Spacer(Modifier.height(6.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MangaMode.entries.forEach { m ->
-                    FilterChip(
-                        selected = prefs.defaultMode == m,
-                        onClick = { MangaGraph.library.updatePrefs { it.copy(defaultMode = m) } },
-                        label = { Text(stringResource(m.label())) },
-                    )
-                }
-            }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Surface(onClick = { langsOpen = true }, color = androidx.compose.ui.graphics.Color.Transparent, shape = RoundedCornerShape(12.dp)) {
-                Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-                    Text(stringResource(R.string.m_languages), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp))
-                    Text(
-                        MangaGraph.library.languages().filter { it.isNotBlank() }.joinToString { langName(it) },
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Surface(onClick = onImport, color = androidx.compose.ui.graphics.Color.Transparent, shape = RoundedCornerShape(12.dp)) {
-                Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-                    Text(stringResource(R.string.bk_title), style = MaterialTheme.typography.titleSmall)
-                    Text(stringResource(R.string.bk_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            TextButton(onClick = {
-                scope.launch {
-                    withContext(Dispatchers.IO) { MangaImages.clearCaches() }
-                    cache = 0
-                }
-            }) { Text(stringResource(R.string.m_clear_cache, formatBytes(cache))) }
+            // У каталозі репозиторії відкриваються з вкладки розширень.
+            MangaPreferenceGroups(onImport = onImport)
         }
-    }
-
-    if (langsOpen) {
-        val all = remember(available, installed) {
-            (available.map { it.lang } + installed.flatMap { e -> e.sources.map { it.lang } } + listOf(L.locale.language, "en", "all"))
-                .filter { it.isNotBlank() }.distinct().sortedBy { langName(it) }
-        }
-        var chosen by remember { mutableStateOf(MangaGraph.library.languages()) }
-        AlertDialog(
-            onDismissRequest = { langsOpen = false },
-            title = { Text(stringResource(R.string.m_languages)) },
-            text = {
-                LazyColumn(Modifier.height(380.dp)) {
-                    items(all) { l ->
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                                .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(langName(l), Modifier.weight(1f))
-                            Switch(checked = l in chosen, onCheckedChange = { chosen = if (it) chosen + l else chosen - l })
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    MangaGraph.library.updatePrefs { it.copy(languages = chosen) }
-                    langsOpen = false
-                }) { Text(stringResource(R.string.m_apply)) }
-            },
-            dismissButton = { TextButton(onClick = { langsOpen = false }) { Text(stringResource(R.string.cancel)) } },
-        )
     }
 }
 
 @Composable
-private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun MangaPreferenceGroups(onImport: () -> Unit, onRepos: (() -> Unit)? = null) {
+    val prefs by MangaGraph.library.prefs.collectAsState()
+    var langsOpen by rememberSaveable { mutableStateOf(false) }
+
+    SettingsCard(stringResource(R.string.m_default_mode)) {
+        Column(Modifier.fillMaxWidth().selectableGroup()) {
+            MangaMode.entries.forEach { mode ->
+                SettingsChoice(stringResource(mode.label()), prefs.defaultMode == mode) {
+                    MangaGraph.library.updatePrefs { it.copy(defaultMode = mode) }
+                }
             }
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        SwitchRow(stringResource(R.string.m_seamless), stringResource(R.string.m_seamless_sub), prefs.seamless) { v ->
+            MangaGraph.library.updatePrefs { it.copy(seamless = v) }
+        }
     }
+
+    SettingsCard(stringResource(R.string.settings_controls)) {
+        SwitchRow(stringResource(R.string.opt_volume_keys), stringResource(R.string.opt_volume_keys_sub), prefs.volumeKeys) { v ->
+            MangaGraph.library.updatePrefs { it.copy(volumeKeys = v) }
+        }
+        SwitchRow(stringResource(R.string.m_keep_screen), null, prefs.keepScreenOn) { v ->
+            MangaGraph.library.updatePrefs { it.copy(keepScreenOn = v) }
+        }
+    }
+
+    val languages = remember(prefs.languages) { MangaGraph.library.languages().filter { it.isNotBlank() } }
+    SettingsCard(stringResource(R.string.m_tab_sources)) {
+        SettingsLink(
+            Icons.Filled.Translate, stringResource(R.string.m_languages),
+            languages.joinToString { langName(it) },
+        ) { langsOpen = true }
+        if (onRepos != null) {
+            SettingsLink(Icons.Filled.Extension, stringResource(R.string.m_repos), stringResource(R.string.settings_repos_short), onRepos)
+        }
+        SwitchRow(stringResource(R.string.m_show_nsfw), stringResource(R.string.m_show_nsfw_sub), prefs.showNsfw) { v ->
+            MangaGraph.library.updatePrefs { it.copy(showNsfw = v) }
+        }
+    }
+
+    SettingsCard(stringResource(R.string.settings_my_data)) {
+        SettingsLink(Icons.Filled.Restore, stringResource(R.string.bk_title), stringResource(R.string.bk_sub), onImport)
+        ClearImageCacheButton()
+    }
+    if (langsOpen) SourceLanguagesDialog(languages) { langsOpen = false }
+}
+
+@Composable
+private fun ClearImageCacheButton() {
+    var cache by remember { mutableStateOf<Long?>(null) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { cache = withContext(Dispatchers.IO) { MangaImages.cacheSize() } }
+    TextButton(
+        enabled = cache != null,
+        onClick = {
+            cache = null
+            scope.launch {
+                cache = withContext(Dispatchers.IO) {
+                    MangaImages.clearCaches()
+                    MangaImages.cacheSize()
+                }
+            }
+        },
+    ) {
+        Text(stringResource(R.string.m_clear_cache, cache?.let { formatBytes(it) } ?: "…"))
+    }
+}
+
+@Composable
+private fun SourceLanguagesDialog(languages: List<String>, onDismiss: () -> Unit) {
+    val available by Extensions.available.collectAsState()
+    val installed by Extensions.installed.collectAsState()
+    val all = remember(available, installed, languages) {
+        val sources = available.map { it.lang } + installed.flatMap { e -> e.sources.map { it.lang } }
+        (sources + languages + listOf(L.locale.language, "en", "all"))
+            .filter { it.isNotBlank() }.distinct().sortedBy { langName(it) }
+    }
+    var chosen by rememberSaveable { mutableStateOf(languages) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.m_languages)) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                items(all, key = { it }) { language ->
+                    SwitchRow(langName(language), null, language in chosen) { checked ->
+                        chosen = if (checked) chosen + language else chosen - language
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                MangaGraph.library.updatePrefs { it.copy(languages = chosen.toSet()) }
+                onDismiss()
+            }) { Text(stringResource(R.string.m_apply)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable

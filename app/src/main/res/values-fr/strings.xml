@@ -341,6 +341,22 @@
 
     <!-- Settings -->
     <string name="settings_title">Paramètres</string>
+    <string name="settings_interface">Interface</string>
+    <string name="settings_about">À propos de Simba</string>
+    <string name="settings_about_sub">Formats, développeurs et licence</string>
+    <string name="settings_display_mode">Mode</string>
+    <string name="settings_library_view">Affichage de la bibliothèque</string>
+    <string name="settings_grid">Grille</string>
+    <string name="settings_list">Liste</string>
+    <string name="settings_shortcuts">Raccourcis</string>
+    <string name="settings_shortcuts_sub">Statistiques et citations pour les livres, statistiques et catalogue pour les mangas</string>
+    <string name="settings_books_sub">Police, défilement et minuteur</string>
+    <string name="settings_book_look">Présentation de la page</string>
+    <string name="settings_book_look_sub">Police, marges, thème et changement de page</string>
+    <string name="settings_controls">Commandes et écran</string>
+    <string name="settings_app">Application</string>
+    <string name="settings_repos_short">Extensions pour les sources de mangas</string>
+    <string name="settings_backup_short">Sauvegarder et restaurer</string>
     <string name="settings_my_data">Mes données</string>
     <string name="settings_quotes_sub">Toutes les citations enregistrées</string>
     <string name="settings_language">Langue</string>
@@ -395,7 +411,7 @@
     <string name="palette_graphite">Graphite</string>
     <string name="palette_amoled">AMOLED</string>
     <string name="settings_home">Écran d’accueil</string>
-    <string name="settings_home_sub">Ce qui s’affiche au-dessus de vos livres</string>
+    <string name="settings_home_sub">Cartes sur les étagères</string>
     <string name="home_continue">Carte «\u00A0Reprendre la lecture\u00A0»</string>
     <string name="home_shortcuts">Statistiques et citations</string>
     <string name="home_readlists">Listes de lecture</string>

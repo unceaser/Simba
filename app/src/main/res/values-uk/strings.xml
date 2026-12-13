@@ -347,6 +347,22 @@
 
     <!-- Settings -->
     <string name="settings_title">Налаштування</string>
+    <string name="settings_interface">Інтерфейс</string>
+    <string name="settings_about">Про Simba</string>
+    <string name="settings_about_sub">Формати, розробники й ліцензія</string>
+    <string name="settings_display_mode">Режим</string>
+    <string name="settings_library_view">Вигляд бібліотеки</string>
+    <string name="settings_grid">Сітка</string>
+    <string name="settings_list">Список</string>
+    <string name="settings_shortcuts">Швидкий доступ</string>
+    <string name="settings_shortcuts_sub">Статистика й цитати для книг, статистика й каталог для манги</string>
+    <string name="settings_books_sub">Шрифт, гортання й таймер сну</string>
+    <string name="settings_book_look">Вигляд сторінки</string>
+    <string name="settings_book_look_sub">Шрифт, поля, тема й гортання</string>
+    <string name="settings_controls">Керування й екран</string>
+    <string name="settings_app">Застосунок</string>
+    <string name="settings_repos_short">Розширення для джерел манги</string>
+    <string name="settings_backup_short">Створення й відновлення копій</string>
     <string name="settings_my_data">Мої дані</string>
     <string name="settings_quotes_sub">Усі цитати, збережені з книг</string>
     <string name="settings_language">Мова</string>
@@ -401,7 +417,7 @@
     <string name="palette_graphite">Графіт</string>
     <string name="palette_amoled">AMOLED</string>
     <string name="settings_home">Головний екран</string>
-    <string name="settings_home_sub">Що показувати над вашими книгами</string>
+    <string name="settings_home_sub">Картки на полицях</string>
     <string name="home_continue">Картка «Продовжити читання»</string>
     <string name="home_shortcuts">Статистика й цитати</string>
     <string name="home_readlists">Збірки</string>

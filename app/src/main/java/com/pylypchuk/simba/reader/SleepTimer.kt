@@ -278,10 +278,13 @@ fun SleepTimerSheet(onDismiss: () -> Unit) {
                     )
                 }
             }
-            SwitchRow(stringResource(R.string.sleep_lock), stringResource(R.string.sleep_lock_sub), s.sleepLock) { v ->
-                Graph.settings.updateReader { it.copy(sleepLock = v) }
+            if (s.sleepMinutes > 0) {
+                SwitchRow(stringResource(R.string.sleep_lock), stringResource(R.string.sleep_lock_sub), s.sleepLock) { v ->
+                    Graph.settings.updateReader { it.copy(sleepLock = v) }
+                }
             }
-            if (s.sleepLock) {
+            // Дозвіл можна відкликати й після вимкнення блокування.
+            if (granted || (s.sleepMinutes > 0 && s.sleepLock)) {
                 if (granted) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
@@ -306,13 +309,13 @@ fun SleepTimerSheet(onDismiss: () -> Unit) {
                         }
                     }
                 }
+                Text(
+                    stringResource(R.string.sleep_uninstall_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Start,
+                )
             }
-            Text(
-                stringResource(R.string.sleep_uninstall_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Start,
-            )
         }
     }
 }

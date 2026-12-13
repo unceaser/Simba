@@ -53,6 +53,7 @@ import com.pylypchuk.simba.ui.LibraryScreen
 import com.pylypchuk.simba.ui.QuotesScreen
 import com.pylypchuk.simba.ui.ReadListScreen
 import com.pylypchuk.simba.ui.ReadListsScreen
+import com.pylypchuk.simba.ui.SettingsPage
 import com.pylypchuk.simba.ui.SettingsScreen
 import com.pylypchuk.simba.ui.StatsScreen
 import com.pylypchuk.simba.ui.manga.MangaBrowseScreen
@@ -76,7 +77,7 @@ private val NavEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
 sealed interface Screen {
     data object Library : Screen
-    data object Settings : Screen
+    data class Settings(val page: SettingsPage = SettingsPage.OVERVIEW) : Screen
     data object Quotes : Screen
     data object Stats : Screen
     data object ReadLists : Screen
@@ -109,7 +110,7 @@ private val StackSaver = Saver<MutableList<Screen>, ArrayList<String>>(
         ArrayList(list.map { s ->
             when (s) {
                 Screen.Library -> "L"
-                Screen.Settings -> "S"
+                is Screen.Settings -> "S|${s.page.name}"
                 Screen.Quotes -> "Q"
                 Screen.Stats -> "T"
                 Screen.ReadLists -> "RL"
@@ -153,7 +154,7 @@ private val StackSaver = Saver<MutableList<Screen>, ArrayList<String>>(
             val p = str.split('|')
             when (p[0]) {
                 "L" -> Screen.Library
-                "S" -> Screen.Settings
+                "S" -> Screen.Settings(SettingsPage.entries.find { it.name == p.getOrNull(1) } ?: SettingsPage.OVERVIEW)
                 "Q" -> Screen.Quotes
                 "T" -> Screen.Stats
                 "RL" -> Screen.ReadLists
@@ -180,6 +181,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // На Android 15 після зміни мови вікно може відновитися з подвійними відступами.
+        // Вимикаємо їх до першого доступу до decorView в enableEdgeToEdge().
+        @Suppress("DEPRECATION")
+        if (Build.VERSION.SDK_INT >= 35) window.setDecorFitsSystemWindows(false)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
@@ -389,7 +394,7 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
                     onImportFiles = { importBooks(it, openAfter = false) },
                     onImportFolder = { importFolder(it) },
                     onOpen = { push(Screen.Reader(it.id)) },
-                    onSettings = { push(Screen.Settings) },
+                    onSettings = { push(Screen.Settings()) },
                     onStats = { push(Screen.Stats) },
                     onQuotes = { push(Screen.Quotes) },
                     onReadLists = { push(Screen.ReadLists) },
@@ -432,7 +437,9 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
                 when (screen) {
                     Screen.Library -> Unit
 
-                    Screen.Settings -> SettingsScreen(
+                    is Screen.Settings -> SettingsScreen(
+                        page = screen.page,
+                        onPage = { push(Screen.Settings(it)) },
                         onBack = back,
                         // Одна статистика на дві полиці: відкриваємо ту, що зараз на головній, перемкнути можна всередині
                         onStats = { push(if (Graph.settings.app.value.shelf == 1) Screen.MangaStats else Screen.Stats) },
