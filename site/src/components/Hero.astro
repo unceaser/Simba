@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import simbaCat from '../assets/cats/simba-cat.webp';
 import Icon from './Icon.astro';
 import Phone from './Phone.astro';
-import { ui, type Lang } from '../i18n/ui';
+import { languages, localePath, ui, type Lang } from '../i18n/ui';
 import { REPO_URL, type Release } from '../lib/release';
 
 interface Props {
@@ -18,10 +18,34 @@ const t = ui[lang];
 <section class="hero" aria-labelledby="hero-title">
   <div class="container">
     <div class="hero__card">
-      <Image src={simbaCat} alt="" width={560} class="hero__cat" loading="eager" aria-hidden="true" />
+      <Image src={simbaCat} alt="" width={560} widths={[300, 560]} sizes="300px" class="hero__cat" loading="eager" fetchpriority="high" aria-hidden="true" />
 
       <div class="hero__text">
-        <p class="hero__eyebrow">{t.hero.eyebrow}</p>
+        <div class="hero__intro">
+          <p class="hero__eyebrow">{t.hero.eyebrow}</p>
+          {lang === 'en' && (
+            <div id="suggested-language" hidden>
+              {(Object.keys(languages) as Lang[]).filter(l => l !== 'en').map(l => (
+                <a href={localePath(l)} lang={l} hreflang={l} data-lang={l} hidden>{languages[l]}</a>
+              ))}
+            </div>
+          )}
+          {lang === 'en' && (
+            <script is:inline>
+              (() => {
+                const box = document.getElementById('suggested-language');
+                const links = Array.from(box.querySelectorAll('a'));
+                let saved;
+                try { saved = localStorage.getItem('simba-lang'); } catch {}
+                const preferred = saved || (navigator.languages || [navigator.language])
+                  .map(tag => tag.split('-')[0].toLowerCase())
+                  .find(code => code === 'en' || links.some(link => link.lang === code));
+                const link = links.find(a => a.lang === preferred);
+                if (link) box.hidden = link.hidden = false;
+              })();
+            </script>
+          )}
+        </div>
         <h1 id="hero-title">
           <span class="hero__name">Simba</span>
           <span class="hero__lead">{t.hero.lead}</span>
@@ -150,6 +174,21 @@ const t = ui[lang];
     justify-items: start;
   }
 
+  .hero__intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+  }
+  #suggested-language a {
+    font-size: .9375rem;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    padding-block: .5rem;
+  }
+  .hero__ver:empty {
+    display: none;
+  }
   .hero__eyebrow {
     padding: .4rem .9rem;
     border-radius: 999px;

@@ -4,9 +4,9 @@ import type { Dict } from './en';
 const it: Dict = {
   short: 'IT',
   meta: {
-    title: 'Simba Reader – un lettore accogliente di libri, documenti e manga per Android',
+    title: 'Simba Reader – Lettore di EPUB, PDF e manga per Android',
     description:
-      'Simba Reader è un lettore gratuito di libri, documenti e manga per Android: EPUB, FB2, MOBI, PDF e altri formati. Riprende da dove avevi lasciato, salva le tue citazioni e mostra le tue statistiche di lettura.',
+      'Leggi libri EPUB, FB2, MOBI e PDF gratis e senza pubblicità su Android. Scarica manga da leggere offline, salva citazioni e controlla il tempo di lettura.',
     ogAlt: 'Simba su due telefoni: la libreria e una pagina di un libro',
   },
   nav: {
@@ -63,7 +63,7 @@ const it: Dict = {
     text: 'Libri e manga stanno su scaffali separati, ognuno con i suoi filtri, le sue statistiche e la sua scheda «Continua a leggere». Raggruppa uno scaffale per autori, generi, serie e formati, come un’app musicale raggruppa gli album.',
     features: [
       { icon: 'folder', title: 'Un’intera cartella in un colpo', text: 'Scegli i singoli file o aggiungi una cartella con tutte le sottocartelle. I doppioni vengono saltati.' },
-      { icon: 'list', title: 'Liste di lettura', text: 'Raccolte tutte tue, come le playlist. Riordinale trascinandole.' },
+      { icon: 'list', title: 'Liste di lettura', text: 'Crea le tue raccolte o lascia che il catalogo smart raggruppi i libri per autore, genere e serie.' },
       { icon: 'tag', title: 'Generi e serie', text: 'Letti dai metadati EPUB e FB2, oppure impostati da te dal menu del libro.' },
       { icon: 'pages', title: 'PDF e fumetti', text: 'A pagine o a scorrimento verticale, con zoom a due dita e modalità notte.' },
     ],

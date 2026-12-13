@@ -15,10 +15,10 @@ export interface Release {
 
 /** Used when GitHub can't be reached at build time; the page refreshes it in the browser. */
 const FALLBACK: Release = {
-  version: '1.5.7',
+  version: '',
   url: `${REPO_URL}/releases/latest`,
-  size: 12_816_927,
-  date: '2026-12-07T00:00:00Z',
+  size: 0,
+  date: '',
   page: `${REPO_URL}/releases/latest`,
 };
 

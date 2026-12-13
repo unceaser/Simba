@@ -1,4 +1,5 @@
 ---
+import { shot } from '../lib/shots';
 import { Font } from 'astro:assets';
 import '../styles/global.css';
 import { paletteCss, paletteIds, scheme } from '../lib/palettes';
@@ -33,17 +34,20 @@ const jsonLd = {
   image: ogImage,
   operatingSystem: 'Android 8.0+',
   applicationCategory: 'ReferenceApplication',
-  softwareVersion: release.version,
-  downloadUrl: release.url,
+  isAccessibleForFree: true,
+  license: `${REPO_URL}/blob/main/LICENSE`,
+  screenshot: url(shot(lang, 'lib-light').src),
+  featureList: [...t.reading.features, ...t.library.features, ...t.manga.features].map((item) => item.title),
+  softwareVersion: release.version || undefined,
+  downloadUrl: /\.apk$/i.test(release.url) ? release.url : undefined,
+  installUrl: canonical + '#download',
   inLanguage: langs,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   author: { '@type': 'Person', name: 'Y. Pylypchuk' },
   sameAs: [REPO_URL],
 };
 
-// Inline, before the first paint: the saved theme and palette, and the language of a first-time visitor
-// (the English page sends them to the first of the site's languages their browser asks for)
-const elsewhere = Object.fromEntries(langs.filter((l) => l !== 'en').map((l) => [l, localePath(l)]));
+// Restore the theme before first paint without changing the requested URL.
 const backgrounds = Object.fromEntries(paletteIds.map(id => [id, {
   light: scheme(id, 'light').bg, dark: scheme(id, 'dark').bg,
 }]));
@@ -51,18 +55,6 @@ const headScript = `(() => {
   const d = document.documentElement;
   const get = (k, v) => { try { return localStorage.getItem(k) || v; } catch { return v; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-  ${
-    lang === 'en'
-      ? `const pickLang = () => {
-    if (get('simba-lang', '')) return;
-    const pages = ${JSON.stringify(elsewhere)};
-    const first = (navigator.languages || [navigator.language]).find((l) => /^(${langs.join('|')})\\b/i.test(l)) || '';
-    const to = pages[first.slice(0, 2).toLowerCase()];
-    if (to) location.replace(to + location.hash);
-  };
-  if (document.prerendering) document.addEventListener('prerenderingchange', pickLang, { once: true }); else pickLang();`
-      : ''
-  }
   const bg = ${JSON.stringify(backgrounds)};
   const dark = matchMedia('(prefers-color-scheme: dark)');
   let theme = get('simba-theme', 'auto');
@@ -137,7 +129,7 @@ const speculation = JSON.stringify({ prerender: [{ urls: others.map((l) => local
     <Font cssVariable="--font-book" />
 
     <script type="speculationrules" is:inline set:html={speculation} />
-    <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
+    <script id="simba-app-schema" type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
   </head>
   <body>
     <slot />

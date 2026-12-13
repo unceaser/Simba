@@ -16,7 +16,8 @@ const all = ui[lang];
 const t = all.download;
 
 const size = formatSize(release.size, all.date);
-const released = formatReleased(t.released, release.date, all.date);
+const released = release.date ? formatReleased(t.released, release.date, all.date) : '';
+const button = fill(t.button, { v: release.version }).replace(/ +/g, ' ').trim();
 const [sizeBefore, sizeAfter] = t.steps[0].text.split('{size}');
 
 // Starts the APK download on a phone right away. The link names the version, and the site is rebuilt
@@ -42,11 +43,11 @@ const qr = await QRCode.toString(qrTarget, {
         <div class="dl__cta" data-release data-date-locale={all.date} data-button={t.button} data-released={t.released}>
           <a class="btn btn--primary btn--xl" href={release.url} data-rel-url>
             <Icon name="download" />
-            <span data-rel-button>{fill(t.button, { v: release.version })}</span>
+            <span data-rel-button>{button}</span>
           </a>
           <p class="dl__meta">
             <span data-rel-size>{size}</span>
-            <span aria-hidden="true">·</span>
+            <span data-rel-separator hidden={!size || !released} aria-hidden="true">·</span>
             <span data-rel-date>{released}</span>
           </p>
         </div>
@@ -60,7 +61,7 @@ const qr = await QRCode.toString(qrTarget, {
                 </span>
                 <div>
                   <p class="step__title">{s.title}</p>
-                  <p class="step__text">
+                  <p class="step__text" data-rel-step={i === 0 ? '' : undefined} hidden={i === 0 && !size}>
                     {i === 0 ? (
                       <>
                         {sizeBefore}
@@ -148,8 +149,19 @@ const qr = await QRCode.toString(qrTarget, {
     document.querySelectorAll<HTMLAnchorElement>('[data-rel-page]').forEach((a) => (a.href = r.page));
     setText('[data-rel-version]', r.version);
     setText('[data-rel-button]', box.dataset.button!.replace('{v}', r.version));
-    if (r.size) setText('[data-rel-size]', formatSize(r.size, locale));
-    if (r.date) setText('[data-rel-date]', formatReleased(box.dataset.released!, r.date, locale));
+    setText('[data-rel-size]', formatSize(r.size, locale));
+    setText('[data-rel-date]', r.date ? formatReleased(box.dataset.released!, r.date, locale) : '');
+    box.querySelector<HTMLElement>('[data-rel-separator]')!.hidden = !r.size || !r.date;
+    document.querySelector<HTMLElement>('[data-rel-step]')!.hidden = !r.size;
+
+    // Keep rendered metadata in sync when the API recovers after an offline build.
+    const schema = document.getElementById('simba-app-schema');
+    if (schema?.textContent) {
+      const app = JSON.parse(schema.textContent);
+      app.softwareVersion = r.version;
+      app.downloadUrl = /\.apk$/i.test(r.url) ? r.url : undefined;
+      schema.textContent = JSON.stringify(app);
+    }
   }
 
   const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1200));

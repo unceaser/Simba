@@ -65,7 +65,7 @@ const langs = Object.keys(languages) as Lang[];
 }
 
 <script>
-  // Remember an explicit choice, so the English page doesn't send the visitor to their browser's language again
+  // Respect an explicit language choice on subsequent visits.
   for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-lang]')) {
     a.addEventListener('click', () => {
       try {
