@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Манга й манхва (розширення Mihon/Tachiyomi) -->
 <resources>
+    <string name="m_back_to_top">Back to top</string>
+    <string name="m_locate_chapter">Go to current chapter</string>
+    <string name="m_newest_first">Newest first</string>
+    <string name="m_oldest_first">Oldest first</string>
+    <string name="m_delete_downloads_confirm">Delete all downloaded chapters of “%1$s”? Your reading progress will be kept.</string>
+    <string name="m_show_more">Show more</string>
+    <string name="m_show_less">Show less</string>
+    <string name="m_view_cover">View cover</string>
+
     <string name="m_add">Add</string>
     <string name="m_no_network">No connection to %1$s. Check the internet connection and that Simba is allowed to use the network (App info → network access).</string>
     <string name="m_source_settings">Source settings</string>

@@ -57,8 +57,6 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -1090,7 +1088,9 @@ private fun ReaderMenu(
     onPrev: () -> Unit,
     onNext: () -> Unit,
 ) {
-    val bar = Color(0xF01A1012)
+    val bar = if (com.pylypchuk.simba.ui.theme.LocalDarkTheme.current) {
+        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = .96f)
+    } else Color.Black.copy(alpha = .88f)
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(
             visible, enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut(),
@@ -1107,35 +1107,16 @@ private fun ReaderMenu(
                         )
                     }
                     var open by remember { mutableStateOf(false) }
-                    Box {
-                        IconButton(onClick = { open = true }) { Icon(Icons.Filled.AutoStories, stringResource(R.string.m_reader_mode)) }
-                        DropdownMenu(open, onDismissRequest = { open = false }) {
-                            MangaMode.entries.forEach { m ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            stringResource(m.label()),
-                                            color = if (m == mode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                        )
-                                    },
-                                    onClick = { open = false; onMode(m) },
-                                )
-                            }
-                            androidx.compose.material3.HorizontalDivider()
-                            // Пункти з галочкою меню не закривають: видно, що галочка змінилась, і можна змінити ще одну
-                            if (mode == MangaMode.WEBTOON) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.m_seamless)) },
-                                    trailingIcon = { androidx.compose.material3.Checkbox(checked = seamless, onCheckedChange = null) },
-                                    onClick = { onSeamless(!seamless) },
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.opt_volume_keys)) },
-                                trailingIcon = { androidx.compose.material3.Checkbox(checked = volumeKeys, onCheckedChange = null) },
-                                onClick = { onVolumeKeys(!volumeKeys) },
-                            )
-                        }
+                    IconButton(onClick = { open = true }) {
+                        Icon(Icons.Filled.AutoStories, stringResource(R.string.m_reader_mode))
+                    }
+                    if (open) {
+                        MangaModeSheet(
+                            mode = mode, onMode = onMode,
+                            seamless = seamless, onSeamless = onSeamless,
+                            volumeKeys = volumeKeys, onVolumeKeys = onVolumeKeys,
+                            onDismiss = { open = false },
+                        )
                     }
                 }
             }

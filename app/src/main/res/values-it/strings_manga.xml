@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Манга й манхва (розширення Mihon/Tachiyomi) -->
 <resources>
+    <string name="m_back_to_top">Torna in alto</string>
+    <string name="m_locate_chapter">Vai al capitolo attuale</string>
+    <string name="m_newest_first">Più recenti</string>
+    <string name="m_oldest_first">Più vecchi</string>
+    <string name="m_delete_downloads_confirm">Eliminare tutti i capitoli scaricati di «%1$s»? I progressi di lettura verranno conservati.</string>
+    <string name="m_show_more">Mostra di più</string>
+    <string name="m_show_less">Mostra di meno</string>
+    <string name="m_view_cover">Vedi copertina</string>
+
     <string name="m_add">Aggiungi</string>
     <string name="m_no_network">Nessuna connessione a %1$s. Controlla internet e che Simba abbia accesso alla rete (Info app → accesso alla rete).</string>
     <string name="m_source_settings">Impostazioni fonte</string>

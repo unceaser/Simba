@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Манга й манхва (розширення Mihon/Tachiyomi) -->
 <resources>
+    <string name="m_back_to_top">Повернутися на початок</string>
+    <string name="m_locate_chapter">Перейти до поточного розділу</string>
+    <string name="m_newest_first">Спочатку нові</string>
+    <string name="m_oldest_first">Спочатку старі</string>
+    <string name="m_delete_downloads_confirm">Видалити всі завантажені розділи «%1$s»? Прогрес читання збережеться.</string>
+    <string name="m_show_more">Показати більше</string>
+    <string name="m_show_less">Згорнути</string>
+    <string name="m_view_cover">Переглянути обкладинку</string>
+
     <string name="m_add">Додати</string>
     <string name="m_no_network">Немає з\'єднання з %1$s. Перевірте інтернет і чи дозволено Simba доступ до мережі (Інформація про застосунок → доступ до мережі).</string>
     <string name="m_source_settings">Налаштування джерела</string>
