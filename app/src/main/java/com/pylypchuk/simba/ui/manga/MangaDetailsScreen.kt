@@ -112,21 +112,24 @@ fun MangaDetailsScreen(
 
     suspend fun refresh(force: Boolean) {
         if (source == null) return
-        if (!force && manga.initialized && manga.chapters.isNotEmpty()) return
+        if (!force && !manga.needsChapterRefresh()) return
+        val cached = manga.chapters.isNotEmpty()
         refreshing = true
         error = null
         try {
-            withContext(Dispatchers.IO) { MangaUpdates.refresh(mangaId, details = true) }
+            withContext(Dispatchers.IO) {
+                MangaUpdates.refresh(mangaId, details = force || !cached, onOpen = !force)
+            }
             loadedChapters = true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            error = errorText(e)
+            if (force || !cached) error = errorText(e)
         } finally {
             refreshing = false
         }
     }
-    LaunchedEffect(source) { refresh(force = false) }
+    LaunchedEffect(mangaId, source) { refresh(force = false) }
 
     val chapters = remember(manga.chapters, ascending) { if (ascending) manga.chapters.reversed() else manga.chapters }
     val queuedKeys = remember(queue) { queue.associateBy { it.key } }

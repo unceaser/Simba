@@ -1,5 +1,7 @@
 package com.pylypchuk.simba.manga
 
+import eu.kanade.tachiyomi.network.revalidateChapterRequests
+import eu.kanade.tachiyomi.source.model.SChapter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +22,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.withPermit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+
+/** Під час відкриття не замінюємо збережений список його неповною копією. */
+internal fun MangaEntry.isTruncatedUpdate(incoming: List<SChapter>): Boolean {
+    if (incoming.size >= chapters.size) return false
+    val known = chapters.mapTo(HashSet()) { it.url }
+    return incoming.all { it.url in known }
+}
 
 /**
  * Оновлення розділів усієї манги в бібліотеці однією кнопкою. Тайтли одного джерела перевіряємо
@@ -67,24 +76,34 @@ object MangaUpdates {
     // Синхронізуємо фонову, ручну й загальну перевірки одного тайтлу.
     private val locks = Array(32) { Mutex() }
 
-    suspend fun refresh(id: String, details: Boolean = false, eligible: (MangaEntry) -> Boolean = { true }): Int =
+    suspend fun refresh(
+        id: String,
+        details: Boolean = false,
+        onOpen: Boolean = false,
+        eligible: (MangaEntry) -> Boolean = { true },
+    ): Int =
         locks[id.hashCode() and (locks.size - 1)].withLock {
             val lib = MangaGraph.library
             val cur = lib.get(id)?.takeIf(eligible) ?: return@withLock 0
+            if (onOpen && !cur.needsChapterRefresh()) return@withLock 0
             val source = Extensions.source(cur.sourceId) ?: error("Source is not installed")
             val fetchDetails = details || !cur.initialized
-            val upd = source.getMangaUpdate(
-                cur.toSManga(), cur.chapters.map { it.toSChapter() },
-                fetchDetails = fetchDetails, fetchChapters = true,
-            )
+            val upd = revalidateChapterRequests {
+                source.getMangaUpdate(
+                    cur.toSManga(), cur.chapters.map { it.toSChapter() },
+                    fetchDetails = fetchDetails, fetchChapters = true,
+                )
+            }
+            val chapters = SenkuroChapters.supplement(source, cur, upd.chapters)
             currentCoroutineContext().ensureActive()
             if (lib.get(id)?.let(eligible) != true) return@withLock 0
             // Не стираємо прогрес, коли сайт тимчасово повернув порожню відповідь.
             if (upd.chapters.isEmpty() && cur.chapters.isNotEmpty()) error("Empty chapter list")
+            if (onOpen && cur.isTruncatedUpdate(chapters)) return@withLock 0
             if (fetchDetails) lib.applyDetails(id, upd.manga)
-            lib.applyChapters(id, upd.chapters)
+            lib.applyChapters(id, chapters)
             val known = cur.chapters.mapTo(HashSet()) { it.url }
-            if (known.isEmpty()) 0 else upd.chapters.count { it.url !in known }
+            if (known.isEmpty()) 0 else chapters.count { it.url !in known }
         }
 
     internal suspend fun checkSubscriptions() {

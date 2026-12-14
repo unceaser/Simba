@@ -2,6 +2,8 @@
 
 package eu.kanade.tachiyomi.network
 
+import kotlinx.coroutines.asContextElement
+import kotlinx.coroutines.withContext
 import okhttp3.CacheControl
 import okhttp3.FormBody
 import okhttp3.Headers
@@ -14,6 +16,11 @@ import kotlin.time.Duration.Companion.minutes
 private val DEFAULT_CACHE_CONTROL = CacheControl.Builder().maxAge(10.minutes).build()
 private val DEFAULT_HEADERS = Headers.Builder().build()
 private val DEFAULT_BODY: RequestBody = FormBody.Builder().build()
+private val refreshingChapters = ThreadLocal<Boolean>()
+
+/** Лише стандартні GET-запити поточної перевірки. Інші запити й власні правила джерел не змінюємо. */
+internal suspend fun <T> revalidateChapterRequests(block: suspend () -> T): T =
+    withContext(refreshingChapters.asContextElement(true)) { block() }
 
 fun GET(
     url: String,
@@ -31,10 +38,11 @@ fun GET(
     headers: Headers = DEFAULT_HEADERS,
     cache: CacheControl = DEFAULT_CACHE_CONTROL,
 ): Request {
+    val revalidate = cache === DEFAULT_CACHE_CONTROL && refreshingChapters.get() == true
     return Request.Builder()
         .url(url)
         .headers(headers)
-        .cacheControl(cache)
+        .cacheControl(if (revalidate) CacheControl.FORCE_NETWORK else cache)
         .build()
 }
 

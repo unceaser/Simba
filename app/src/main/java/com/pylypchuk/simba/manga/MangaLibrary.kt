@@ -59,7 +59,12 @@ data class MangaEntry(
     val mode: MangaMode? = null,
     /** null — підписку вимкнено. Інакше зберігаємо початок списку останньої перевірки. */
     val alertHistory: List<String>? = null,
+    /** Час останнього успішного оновлення списку розділів. */
+    val chaptersCheckedAt: Long = 0L,
 ) {
+    fun needsChapterRefresh(now: Long = System.currentTimeMillis()): Boolean =
+        !initialized || chapters.isEmpty() || chaptersCheckedAt <= 0L || now - chaptersCheckedAt !in 0L until 300_000L
+
     val unread: Int get() = chapters.count { !it.read }
     val lastChapter: ChapterEntry? get() = chapters.firstOrNull { it.url == lastChapterUrl }
 
@@ -219,6 +224,7 @@ class MangaLibrary(private val context: Context, scope: CoroutineScope) {
     fun applyChapters(id: String, list: List<SChapter>) = update(id) { e ->
         val old = e.chapters.associateBy { it.url }
         e.copy(
+            chaptersCheckedAt = System.currentTimeMillis(),
             chapters = list.map { c ->
                 val o = old[c.url]
                 ChapterEntry(
