@@ -176,6 +176,13 @@
     <string name="m_no_sources_text">Додайте репозиторій розширень і встановіть розширення для потрібних сайтів.</string>
     <string name="m_go_extensions">До розширень</string>
     <string name="m_popular">Популярне</string>
+    <string name="m_cubari_pinned">Закріплені</string>
+    <string name="m_cubari_history">Історія</string>
+    <string name="m_cubari_input">Посилання або назва</string>
+    <string name="m_cubari_hint">Вставте посилання Cubari, щоб відкрити тайтл. Пошук за назвою працює лише в історії Cubari.</string>
+    <string name="m_cubari_no_pins">Закріплених тайтлів поки немає.</string>
+    <string name="m_cubari_no_history">Історія Cubari поки порожня.</string>
+    <string name="m_cubari_no_match">В історії Cubari такого тайтлу немає.</string>
     <string name="m_latest">Нове</string>
     <string name="m_repos">Репозиторії</string>
     <string name="m_repo_add">Додати репозиторій</string>

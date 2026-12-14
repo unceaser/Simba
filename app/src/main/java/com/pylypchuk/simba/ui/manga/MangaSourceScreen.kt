@@ -42,6 +42,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.IndeterminateCheckBox
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreVert
@@ -55,6 +58,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -113,6 +118,37 @@ import kotlinx.coroutines.withContext
 
 private enum class Listing { POPULAR, LATEST, SEARCH }
 
+@Composable
+private fun CubariSearchCard(value: String, onChange: (String) -> Unit, onSubmit: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        shape = RoundedCornerShape(22.dp), color = colors.surfaceContainerLow,
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.m_cubari_hint), style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = value, onValueChange = onChange, singleLine = true,
+                    modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp),
+                    label = { Text(stringResource(R.string.m_cubari_input)) },
+                    leadingIcon = { Icon(Icons.Filled.Link, null) },
+                    trailingIcon = if (value.isEmpty()) null else ({
+                        IconButton(onClick = { onChange("") }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) }
+                    }),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { if (value.isNotBlank()) onSubmit() }),
+                )
+                FilledIconButton(onClick = onSubmit, enabled = value.isNotBlank(), modifier = Modifier.size(48.dp)) {
+                    if (isCubariTitle(value)) Icon(Icons.Filled.Search, stringResource(R.string.m_search))
+                    else Icon(Icons.AutoMirrored.Filled.ArrowForward, stringResource(R.string.m_open))
+                }
+            }
+        }
+    }
+}
+
 /**
  * Назва джерела в шапці — завжди один рядок: поруч до чотирьох кнопок, і довга назва ("HoneyManga")
  * інакше переноситься, а мова під нею обрізається. Спершу шрифт трохи зменшується (до 16 sp), і лише тоді — "…".
@@ -136,6 +172,7 @@ fun MangaSourceScreen(
     onOpenManga: (String) -> Unit,
     onWebView: (String, Long) -> Unit,
     onSettings: (Long) -> Unit,
+    onGlobalSearch: (String) -> Unit,
 ) {
     val installed by Extensions.installed.collectAsState()
     val source = remember(installed, sourceId) { Extensions.source(sourceId) }
@@ -149,6 +186,7 @@ fun MangaSourceScreen(
         return
     }
 
+    val cubari = source.isCubari()
     var listing by rememberSaveable {
         mutableStateOf(
             when {
@@ -159,7 +197,8 @@ fun MangaSourceScreen(
         )
     }
     var query by rememberSaveable { mutableStateOf(initialQuery.orEmpty()) }
-    var searchOpen by rememberSaveable { mutableStateOf(initialQuery != null) }
+    var draft by rememberSaveable { mutableStateOf(initialQuery.orEmpty()) }
+    var searchOpen by rememberSaveable { mutableStateOf(!cubari && initialQuery != null) }
     var filters by remember { mutableStateOf(source.getFilterList()) }
     var filtersOpen by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -186,7 +225,7 @@ fun MangaSourceScreen(
                     when (listing) {
                         Listing.POPULAR -> source.getPopularManga(next)
                         Listing.LATEST -> source.getLatestUpdates(next)
-                        Listing.SEARCH -> source.getSearchManga(next, query.trim(), filters)
+                        Listing.SEARCH -> source.searchTitles(next, query.trim(), filters)
                     }
                 }
                 val known = items.map { it.url }.toHashSet()
@@ -271,7 +310,7 @@ fun MangaSourceScreen(
                     }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                 },
                 actions = {
-                    if (!searchOpen) IconButton(onClick = { searchOpen = true }) { Icon(Icons.Filled.Search, stringResource(R.string.m_search)) }
+                    if (!cubari && !searchOpen) IconButton(onClick = { searchOpen = true }) { Icon(Icons.Filled.Search, stringResource(R.string.m_search)) }
                     if (filters.isNotEmpty()) IconButton(onClick = { filtersOpen = true }) { Icon(Icons.Filled.FilterList, stringResource(R.string.m_filters)) }
                     if (source is eu.kanade.tachiyomi.source.ConfigurableSource) {
                         IconButton(onClick = { onSettings(source.id) }) {
@@ -308,20 +347,36 @@ fun MangaSourceScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            if (cubari) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "cubari") {
+                    CubariSearchCard(draft, onChange = {
+                        draft = it
+                        if (it.isEmpty() && listing == Listing.SEARCH) {
+                            query = ""
+                            listing = Listing.POPULAR
+                        }
+                    }, onSubmit = {
+                        keyboard?.hide()
+                        query = draft.trim()
+                        listing = Listing.SEARCH
+                        reloadKey++
+                    })
+                }
+            }
             item(span = { GridItemSpan(maxLineSpan) }, key = "modes") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = listing == Listing.POPULAR,
                         onClick = { listing = Listing.POPULAR; searchOpen = false },
-                        label = { Text(stringResource(R.string.m_popular)) },
-                        leadingIcon = { Icon(Icons.Filled.Whatshot, null, Modifier.size(18.dp)) },
+                        label = { Text(stringResource(if (cubari) R.string.m_cubari_pinned else R.string.m_popular)) },
+                        leadingIcon = { Icon(if (cubari) Icons.Filled.PushPin else Icons.Filled.Whatshot, null, Modifier.size(18.dp)) },
                     )
                     if (source.supportsLatest) {
                         FilterChip(
                             selected = listing == Listing.LATEST,
                             onClick = { listing = Listing.LATEST; searchOpen = false },
-                            label = { Text(stringResource(R.string.m_latest)) },
-                            leadingIcon = { Icon(Icons.Filled.NewReleases, null, Modifier.size(18.dp)) },
+                            label = { Text(stringResource(if (cubari) R.string.m_cubari_history else R.string.m_latest)) },
+                            leadingIcon = { Icon(if (cubari) Icons.Filled.History else Icons.Filled.NewReleases, null, Modifier.size(18.dp)) },
                         )
                     }
                     if (filters.isNotEmpty()) {
@@ -367,6 +422,25 @@ fun MangaSourceScreen(
                                     OutlinedButton(onClick = {
                                         onWebView(runCatching { source.getHomeUrl() }.getOrDefault(source.baseUrl), source.id)
                                     }) { Text(stringResource(R.string.m_webview)) }
+                                }
+                            }
+                        }
+                        cubari && items.isEmpty() && !hasNext -> Column(
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            val byTitle = listing == Listing.SEARCH && isCubariTitle(query)
+                            val message = when (listing) {
+                                Listing.POPULAR -> R.string.m_cubari_no_pins
+                                Listing.LATEST -> R.string.m_cubari_no_history
+                                Listing.SEARCH -> if (byTitle) R.string.m_cubari_no_match else R.string.m_no_results
+                            }
+                            Text(stringResource(message), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                            if (byTitle && draft.trim() == query) {
+                                Button(onClick = { onGlobalSearch(query) }) {
+                                    Icon(Icons.Filled.Search, null, Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(R.string.m_search_all))
                                 }
                             }
                         }
@@ -524,7 +598,7 @@ fun MangaGlobalSearchScreen(query: String, onBack: () -> Unit, onOpenManga: (Str
         results.value = sources.associate { it.id to null }
         sources.forEach { s ->
             launch {
-                val r = runCatching { withContext(Dispatchers.IO) { s.getSearchManga(1, query, s.getFilterList()).mangas } }
+                val r = runCatching { withContext(Dispatchers.IO) { s.searchTitles(1, query, s.getFilterList()).mangas } }
                 results.value = results.value + (s.id to r)
             }
         }

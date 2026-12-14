@@ -175,6 +175,13 @@
     <string name="m_no_sources_text">Añade un repositorio de extensiones e instala extensiones para tus sitios favoritos.</string>
     <string name="m_go_extensions">Ir a extensiones</string>
     <string name="m_popular">Popular</string>
+    <string name="m_cubari_pinned">Fijados</string>
+    <string name="m_cubari_history">Historial</string>
+    <string name="m_cubari_input">Enlace o título</string>
+    <string name="m_cubari_hint">Pega un enlace de Cubari para abrir una serie. La búsqueda por título solo consulta tu historial de Cubari.</string>
+    <string name="m_cubari_no_pins">Aún no hay títulos fijados.</string>
+    <string name="m_cubari_no_history">Tu historial de Cubari está vacío.</string>
+    <string name="m_cubari_no_match">Sin coincidencias en tu historial de Cubari.</string>
     <string name="m_latest">Recientes</string>
     <string name="m_repos">Repositorios</string>
     <string name="m_repo_add">Añadir repositorio</string>

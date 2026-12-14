@@ -38,6 +38,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restore
@@ -250,6 +252,7 @@ private fun langOrder(lang: String, preferred: Set<String>): Int = when {
 
 @Composable
 private fun SourceRow(s: CatalogueSource, ext: InstalledExt, onOpen: (Boolean) -> Unit, onSettings: () -> Unit) {
+    val cubari = s.isCubari()
     Surface(
         onClick = { onOpen(false) },
         shape = RoundedCornerShape(18.dp),
@@ -282,15 +285,15 @@ private fun SourceRow(s: CatalogueSource, ext: InstalledExt, onOpen: (Boolean) -
             }
             Row(Modifier.padding(start = 40.dp)) {
                 TextButton(onClick = { onOpen(false) }) {
-                    Icon(Icons.Filled.Whatshot, null, Modifier.size(16.dp))
+                    Icon(if (cubari) Icons.Filled.PushPin else Icons.Filled.Whatshot, null, Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.m_popular))
+                    Text(stringResource(if (cubari) R.string.m_cubari_pinned else R.string.m_popular))
                 }
                 if (s.supportsLatest) {
                     TextButton(onClick = { onOpen(true) }) {
-                        Icon(Icons.Filled.NewReleases, null, Modifier.size(16.dp))
+                        Icon(if (cubari) Icons.Filled.History else Icons.Filled.NewReleases, null, Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.m_latest))
+                        Text(stringResource(if (cubari) R.string.m_cubari_history else R.string.m_latest))
                     }
                 }
             }

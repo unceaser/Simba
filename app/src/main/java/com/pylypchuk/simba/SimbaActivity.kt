@@ -498,6 +498,7 @@ private fun SimbaRoot(incoming: Uri?, chapterAlert: Intent?, onIncomingHandled: 
 
                     is Screen.MangaSource -> MangaSourceScreen(
                         sourceId = screen.sourceId,
+                        onGlobalSearch = { push(Screen.MangaSearch(it)) },
                         startLatest = screen.latest,
                         initialQuery = screen.query,
                         onBack = back,

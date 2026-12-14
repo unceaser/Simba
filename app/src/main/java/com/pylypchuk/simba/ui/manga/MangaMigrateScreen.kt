@@ -100,7 +100,7 @@ fun MangaMigrateScreen(mangaId: String, onBack: () -> Unit, onMigrated: (String)
         results.value = sources.associate { it.id to null }
         sources.forEach { s ->
             launch {
-                val r = runCatching { withContext(Dispatchers.IO) { s.getSearchManga(1, searchKey, s.getFilterList()).mangas } }
+                val r = runCatching { withContext(Dispatchers.IO) { s.searchTitles(1, searchKey, s.getFilterList()).mangas } }
                 results.value = results.value + (s.id to r)
             }
         }
