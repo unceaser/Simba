@@ -77,16 +77,18 @@ private fun MangaSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (manga?.thumbnail != null) {
+                if (!manga?.thumbnail.isNullOrBlank()) {
                     RemoteImage(manga.thumbnail, manga.sourceId, Modifier.size(40.dp, 56.dp).clip(RoundedCornerShape(9.dp)))
                     Spacer(Modifier.width(12.dp))
                 }
                 Text(
                     title, Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    style = if (manga != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                    fontWeight = if (manga != null) FontWeight.SemiBold else FontWeight.Bold,
+                    maxLines = if (manga != null) 2 else 3, overflow = TextOverflow.Ellipsis,
                 )
-                IconButton(onClick = onDismiss) {
+                Spacer(Modifier.width(12.dp))
+                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Filled.Close, stringResource(R.string.upd_close), Modifier.size(34.dp)
                         .background(colors.surfaceContainerHigh, CircleShape).padding(7.dp))
                 }
