@@ -4,4 +4,21 @@
     <color name="simba_red">#E53935</color>
     <color name="simba_window_light">#FFF8F6</color>
     <color name="simba_window_dark">#140E0E</color>
+
+    <!-- Спільні кольори значка в застосунку й на робочому столі. -->
+    <color name="badge_matcha">#779E40</color>
+    <color name="badge_emerald">#00886D</color>
+    <color name="badge_lagoon">#158C94</color>
+    <color name="badge_blue">#175E98</color>
+    <color name="badge_peri">#6463AB</color>
+    <color name="badge_amethyst">#7545A6</color>
+    <color name="badge_orchid">#A55394</color>
+    <color name="badge_quartz">#C56580</color>
+    <color name="badge_cabernet">#B3202F</color>
+    <color name="badge_tangerine">#C94E23</color>
+    <color name="badge_amber">#D38C23</color>
+    <color name="badge_sun">#E0B923</color>
+    <color name="badge_mocha">#865943</color>
+    <color name="badge_graphite">#4D6179</color>
+    <color name="badge_amoled">#000000</color>
 </resources>

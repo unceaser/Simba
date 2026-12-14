@@ -61,6 +61,9 @@
 
     /* The signature crimson of the "Continue reading" card */
     --crimson-1: #c62835;
+    --badge-center: #b3202f;
+    --badge-edge: #7a111b;
+    --simba-badge: radial-gradient(circle closest-side, var(--badge-center), var(--badge-edge));
     --crimson-2: #8b1520;
     --crimson-3: #4a0a10;
     --hero-gradient: linear-gradient(var(--hero-angle), var(--crimson-1), var(--crimson-2) 55%, var(--crimson-3));
@@ -390,6 +393,11 @@
       pointer-events: none;
       z-index: 2;
     }
+  }
+  .brand__logo, .qr__logo {
+    background: var(--simba-badge);
+    object-fit: contain;
+    padding: 4px;
   }
   .phone__screen {
     display: block;

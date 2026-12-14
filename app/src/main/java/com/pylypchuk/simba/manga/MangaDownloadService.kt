@@ -16,6 +16,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.pylypchuk.simba.L
 import com.pylypchuk.simba.R
+import com.pylypchuk.simba.SimbaActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -78,7 +79,7 @@ class MangaDownloadService : Service() {
             val text = if (failed > 0) L.s(R.string.m_dl_done_failed, doneCount, failed) else L.s(R.string.m_dl_done_text, doneCount)
             nm().notify(
                 ID_DONE,
-                NotificationCompat.Builder(this, CHANNEL)
+                NotificationCompat.Builder(this, NotificationChannels.finished(this).id)
                     .setSmallIcon(android.R.drawable.stat_sys_download_done)
                     .setContentTitle(L.s(R.string.m_dl_done_title))
                     .setContentText(text)
@@ -93,7 +94,7 @@ class MangaDownloadService : Service() {
     private fun progress(list: List<MangaDownloads.Task>): Notification {
         val t = list.firstOrNull { it.error == null }
         val more = list.count { it.error == null } - 1
-        return NotificationCompat.Builder(this, CHANNEL)
+        return NotificationCompat.Builder(this, NotificationChannels.PROGRESS)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(t?.mangaTitle ?: L.s(R.string.m_dl_channel))
             .setContentText(t?.let { if (it.total > 0) "${it.chapterName} · ${it.done}/${it.total}" else it.chapterName })
@@ -115,7 +116,7 @@ class MangaDownloadService : Service() {
     }
 
     private fun openApp(): PendingIntent = PendingIntent.getActivity(
-        this, 0, packageManager.getLaunchIntentForPackage(packageName),
+        this, 0, Intent(this, SimbaActivity::class.java).setAction(Intent.ACTION_MAIN),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
@@ -128,7 +129,6 @@ class MangaDownloadService : Service() {
     }
 
     companion object {
-        private const val CHANNEL = "manga_downloads"
         private const val ID = 4101
         private const val ID_DONE = 4102
         private const val ACTION_CANCEL = "com.pylypchuk.simba.DOWNLOADS_CANCEL"
@@ -136,9 +136,9 @@ class MangaDownloadService : Service() {
         /** Запускає сервіс. Android не дозволяє це з фону — тоді завантаження просто йдуть, поки живий процес. */
         fun start(ctx: Context) {
             val nm = ctx.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-            if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
+            if (nm.getNotificationChannel(NotificationChannels.PROGRESS) == null) {
                 nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL, L.s(R.string.m_dl_channel), NotificationManager.IMPORTANCE_LOW),
+                    NotificationChannel(NotificationChannels.PROGRESS, L.s(R.string.m_dl_channel), NotificationManager.IMPORTANCE_LOW),
                 )
             }
             runCatching { ContextCompat.startForegroundService(ctx, Intent(ctx, MangaDownloadService::class.java)) }

@@ -11,6 +11,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -242,6 +244,14 @@ fun simbaColorScheme(dark: Boolean, style: AppPalette = AppPalette.CABERNET): Co
 }
 
 val LocalPalette = staticCompositionLocalOf { AppPalette.CABERNET }
+
+@Composable
+fun simbaBadgeColors(): List<Color> {
+    val palette = LocalPalette.current
+    val center = colorResource(palette.badge)
+    val edge = if (palette == AppPalette.CABERNET) Color(0xFF7A111B) else lerp(center, Color.Black, .28f)
+    return listOf(center, edge)
+}
 
 @Composable
 fun activeTones(): PaletteTones? =

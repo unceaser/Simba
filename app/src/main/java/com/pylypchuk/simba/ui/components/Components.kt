@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pylypchuk.simba.Graph
 import com.pylypchuk.simba.R
+import com.pylypchuk.simba.ui.theme.simbaBadgeColors
 import com.pylypchuk.simba.data.BookEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -70,12 +71,12 @@ fun CatLogo(modifier: Modifier = Modifier, pulse: Boolean = false, alpha: Float 
     }
 }
 
-/** Логотип у круглому багряному "значку". */
+/** Логотип на тлі вибраної палітри. */
 @Composable
 fun CatBadge(size: Dp, modifier: Modifier = Modifier) {
     Box(
         modifier.size(size).clip(CircleShape).background(
-            Brush.radialGradient(listOf(Color(0xFFB3202F), Color(0xFF7A111B)))
+            Brush.radialGradient(simbaBadgeColors())
         ),
         contentAlignment = Alignment.Center,
     ) {

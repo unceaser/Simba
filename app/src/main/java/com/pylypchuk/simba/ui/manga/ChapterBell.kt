@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pylypchuk.simba.R
 import com.pylypchuk.simba.manga.ChapterNotifications
+import com.pylypchuk.simba.manga.NotificationChannels
 import com.pylypchuk.simba.manga.MangaEntry
 import kotlinx.coroutines.launch
 
@@ -94,7 +95,7 @@ internal fun ChapterBell(manga: MangaEntry, canSubscribe: Boolean, snackbar: Sna
                     val enabled = context.getSystemService(android.app.NotificationManager::class.java)!!.areNotificationsEnabled()
                     val intent = Intent(if (enabled) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                         .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                        .putExtra(Settings.EXTRA_CHANNEL_ID, ChapterNotifications.CHANNEL)
+                    if (enabled) intent.putExtra(Settings.EXTRA_CHANNEL_ID, NotificationChannels.chapters(context).id)
                     settings.launch(intent)
                 }) { Text(stringResource(R.string.settings_title)) }
             },

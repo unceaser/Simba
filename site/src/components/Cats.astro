@@ -19,7 +19,7 @@ const t = ui[lang].cats;
 
 /** The three cats of the About screen (AnimatedCat.kt): badge gradient, heart and bubble colors. */
 const cats = [
-  { id: 'simba', img: simba, blink: simbaBlink, name: t.simba, label: t.labels.simba, badge: ['#B3202F', '#7A111B'], heart: '#FF8A80', bubble: '#8B1520', size: 168 },
+  { id: 'simba', img: simba, blink: simbaBlink, name: t.simba, label: t.labels.simba, badge: ['var(--badge-center)', 'var(--badge-edge)'], heart: '#FF8A80', bubble: '#8B1520', size: 168 },
   { id: 'ragdoll', img: ragdoll, blink: ragdollBlink, name: 'Y. Pylypchuk', label: t.labels.ragdoll, badge: ['#9DB6E0', '#4C6AA3'], heart: '#FFB3C7', bubble: '#2F4F8A', size: 116 },
   { id: 'black', img: black, blink: blackBlink, name: 'Derves', label: t.labels.black, badge: ['#F7C95C', '#CF8A1E'], heart: '#FFD166', bubble: '#6B4A0E', size: 116 },
 ] as const;

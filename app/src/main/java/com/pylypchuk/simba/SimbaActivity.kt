@@ -171,7 +171,7 @@ private val StackSaver = Saver<MutableList<Screen>, ArrayList<String>>(
     },
 )
 
-class MainActivity : ComponentActivity() {
+class SimbaActivity : ComponentActivity() {
     private val incoming = mutableStateOf<Uri?>(null)
     private val chapterAlert = mutableStateOf<Intent?>(null)
 

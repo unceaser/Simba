@@ -17,3 +17,8 @@ Third-party parts keep their own licenses:
 
 - Literata font: SIL Open Font License 1.1.
   Full text: app/src/main/assets/licenses/Literata-OFL.txt
+
+- Notification sound: "Cat purring" by cubilon, CC0 1.0.
+  https://freesound.org/people/cubilon/sounds/130968/
+  https://creativecommons.org/publicdomain/zero/1.0/
+  Simba uses a short excerpt with equalization, level adjustment and fades.

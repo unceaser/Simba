@@ -70,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pylypchuk.simba.R
+import com.pylypchuk.simba.ui.theme.simbaBadgeColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -106,7 +107,7 @@ private object CatShape {
 
 /** Забарвлення котика: пласкі кольори й тонкий контур, без об'ємних градієнтів. */
 class CatLook(
-    val badge: List<Color>,
+    val badge: List<Color>? = null,
     /** Колір контуру. */
     val ink: Color,
     val fur: Color,
@@ -137,7 +138,6 @@ class CatLook(
 object CatLooks {
     /** Simba — рудий таббі, логотип застосунку. */
     val Simba = CatLook(
-        badge = listOf(Color(0xFFB3202F), Color(0xFF7A111B)),
         ink = Color(0xFF4A2420), fur = Color(0xFFE0684E),
         earInner = Color(0xFFF2B49F), fluff = Color(0xFFFBEBDD), stripes = Color(0xFFB5463A),
         muzzle = Color(0xFFFBEBDD),
@@ -352,7 +352,7 @@ fun AnimatedCatBadge(
                 }
                 .shadow(6.dp, CircleShape)
                 .clip(CircleShape)
-                .background(Brush.radialGradient(look.badge))
+                .background(Brush.radialGradient(look.badge ?: simbaBadgeColors()))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                     meow++
                     repeat(3) {

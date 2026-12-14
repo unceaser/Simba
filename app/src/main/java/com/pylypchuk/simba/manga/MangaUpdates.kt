@@ -18,6 +18,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.withPermit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -102,6 +103,7 @@ object MangaUpdates {
         val titles = AtomicInteger()
         val failed = AtomicInteger()
         val parallel = Semaphore(4)
+        val announced = AtomicBoolean()
         bySource.values.map { list ->
             launch {
                 parallel.withPermit {
@@ -110,7 +112,7 @@ object MangaUpdates {
                             if (background) {
                                 withTimeoutOrNull(45_000L) {
                                     refresh(m.id, eligible = eligible)
-                                    ChapterNotifications.check(m.id)
+                                    ChapterNotifications.check(m.id, announced)
                                 }
                             } else {
                                 val added = refresh(m.id, eligible = eligible)

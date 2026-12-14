@@ -12,10 +12,11 @@ import android.net.Uri
 import androidx.core.app.NotificationCompat
 import com.pylypchuk.simba.Graph
 import com.pylypchuk.simba.L
-import com.pylypchuk.simba.MainActivity
+import com.pylypchuk.simba.SimbaActivity
 import com.pylypchuk.simba.R
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 // Пам’ятаємо початок списку окремо від бібліотеки: ручне оновлення не має
 // приховати новий розділ від наступної фонової перевірки.
@@ -32,22 +33,16 @@ internal fun publishedChapters(previous: List<String>, chapters: List<ChapterEnt
 
 internal object ChapterNotifications {
     const val OPEN = "com.pylypchuk.simba.OPEN_CHAPTER_ALERT"
-    const val CHANNEL = "manga_chapters"
     private const val JOB = 4201
     private const val ALERT = 4202
     private val app get() = MangaRuntime.app
     private val manager get() = app.getSystemService(NotificationManager::class.java)!!
 
-    fun allowed(): Boolean {
-        val nm = manager
-        if (!nm.areNotificationsEnabled()) return false
-        val name = L.s(R.string.m_alert_channel)
-        val existing = nm.getNotificationChannel(CHANNEL)
-        if (existing == null || existing.name != name) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, name, NotificationManager.IMPORTANCE_DEFAULT))
-        }
-        return nm.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
-    }
+    private fun enabledChannel(): NotificationChannel? =
+        if (!manager.areNotificationsEnabled()) null
+        else NotificationChannels.chapters(app).takeUnless { it.importance == NotificationManager.IMPORTANCE_NONE }
+
+    fun allowed(): Boolean = enabledChannel() != null
 
     /** Одна системна задача на всі підписки. Додавання тайтлу не скидає годинний інтервал. */
     @Synchronized
@@ -92,7 +87,7 @@ internal object ChapterNotifications {
     fun dismiss(id: String) = manager.cancel(id, ALERT)
 
     private fun open(id: String, chapter: String? = null): PendingIntent {
-        val intent = Intent(app, MainActivity::class.java).setAction(OPEN)
+        val intent = Intent(app, SimbaActivity::class.java).setAction(OPEN)
             .setData(Uri.Builder().scheme("simba").authority("chapters").appendPath(id).build())
         if (chapter != null) intent.putExtra("chapter", chapter)
         return PendingIntent.getActivity(app, if (chapter == null) 0 else 1, intent,
@@ -100,7 +95,7 @@ internal object ChapterNotifications {
     }
 
     @SuppressLint("MissingPermission") // allowed() перевіряє дозвіл застосунку й канал.
-    fun check(id: String) {
+    fun check(id: String, announced: AtomicBoolean) {
         val library = MangaGraph.library
         val manga = library.get(id) ?: return
         val previous = manga.alertHistory ?: return
@@ -114,9 +109,10 @@ internal object ChapterNotifications {
                     add(listOfNotNull(c.name, c.scanlator?.takeIf { it.isNotBlank() }).joinToString(" · "))
                 }
             }.joinToString("\n")
-            val builder = NotificationCompat.Builder(app, CHANNEL)
+            val channel = enabledChannel() ?: return
+            val builder = NotificationCompat.Builder(app, channel.id)
                 .setSmallIcon(R.drawable.ic_chapter_alert)
-                .setColor(0xFFB72F45.toInt())
+                .setColor(app.getColor(Graph.settings.app.value.palette.badge))
                 .setContentTitle(manga.title)
                 .setContentText(latest.name)
                 .setSubText(listOfNotNull(count, source).joinToString(" · "))
@@ -129,7 +125,11 @@ internal object ChapterNotifications {
             manga.thumbnail?.let { url ->
                 MangaImages.localCover(url)?.let { builder.setLargeIcon(it) }
             }
-            if (library.get(id)?.alertHistory !== previous || !allowed()) return
+            if (library.get(id)?.alertHistory !== previous) return
+            // Сповіщення окреме для кожного тайтлу, але муркіт один на всю фонову перевірку.
+            if (channel.sound == NotificationChannels.sound(app) && announced.getAndSet(true)) {
+                builder.setSilent(true)
+            }
             manager.notify(id, ALERT, builder.build())
             if (library.get(id)?.alertHistory == null) manager.cancel(id, ALERT)
         }
