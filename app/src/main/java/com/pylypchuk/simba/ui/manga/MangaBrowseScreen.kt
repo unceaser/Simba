@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -36,7 +35,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Extension
@@ -54,7 +52,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -381,8 +378,9 @@ private fun ExtensionsTab(snackbar: SnackbarHostState) {
     val shownAvailable = remember(available, installed, prefs, langFilter, q) {
         available.filter { it.pkg !in installedPkgs && it.visible() }.sortedBy { it.name.lowercase() }
     }
-    val allLangs = remember(available) {
-        available.map { it.lang }.distinct().sortedWith(compareBy({ langOrder(it, langs) }, { langName(it) }))
+    val allLangs = remember(available, langs, L.locale) {
+        available.map { it.lang }.distinct().map { ExtensionLanguage(it, langName(it)) }
+            .sortedWith(compareBy({ langOrder(it.code, langs) }, { it.name }))
     }
 
     fun install(e: AvailableExt) = scope.launch {
@@ -445,18 +443,7 @@ private fun ExtensionsTab(snackbar: SnackbarHostState) {
                 )
             }
             item(key = "langs") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item {
-                        FilterChip(
-                            selected = langFilter == null, onClick = { langFilter = null },
-                            label = { Text(stringResource(R.string.m_my_langs)) },
-                            leadingIcon = if (langFilter == null) ({ Icon(Icons.Filled.Check, null, Modifier.size(18.dp)) }) else null,
-                        )
-                    }
-                    items(allLangs) { l ->
-                        FilterChip(selected = langFilter == l, onClick = { langFilter = if (langFilter == l) null else l }, label = { Text(langName(l)) })
-                    }
-                }
+                ExtensionLanguageFilter(allLangs, langFilter) { langFilter = it }
             }
         }
         val progress = updating

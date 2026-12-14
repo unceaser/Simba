@@ -7,14 +7,25 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.pylypchuk.simba.R
 import com.pylypchuk.simba.manga.ChapterNotifications
 import com.pylypchuk.simba.manga.MangaEntry
@@ -27,11 +38,12 @@ internal fun ChapterBell(manga: MangaEntry, canSubscribe: Boolean, snackbar: Sna
     val subscribed = manga.alertHistory != null
     var blocked by rememberSaveable(manga.id) { mutableStateOf(false) }
 
-    fun message(res: Int, duration: SnackbarDuration = SnackbarDuration.Short) {
+    fun message(res: Int) {
+        val notice = ChapterNotice(res, context.getString(res),
+            if (res == R.string.m_alert_enabled) context.getString(R.string.m_alert_interval) else null)
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(context.getString(res), duration = duration,
-                withDismissAction = duration == SnackbarDuration.Long)
+            snackbar.showSnackbar(notice)
         }
     }
 
@@ -39,7 +51,7 @@ internal fun ChapterBell(manga: MangaEntry, canSubscribe: Boolean, snackbar: Sna
         if (!ChapterNotifications.allowed()) {
             blocked = true
         } else if (ChapterNotifications.subscribe(manga.id)) {
-            message(R.string.m_alert_enabled, SnackbarDuration.Long)
+            message(R.string.m_alert_enabled)
         } else {
             message(R.string.m_alert_failed)
         }
@@ -90,5 +102,51 @@ internal fun ChapterBell(manga: MangaEntry, canSubscribe: Boolean, snackbar: Sna
                 TextButton(onClick = { blocked = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
+    }
+}
+
+internal data class ChapterNotice(val kind: Int, val title: String, val detail: String?) : SnackbarVisuals {
+    override val message = listOfNotNull(title, detail).joinToString(". ")
+    override val actionLabel: String? = null
+    override val withDismissAction = true
+    override val duration = if (kind == R.string.m_alert_disabled) SnackbarDuration.Short else SnackbarDuration.Long
+}
+
+@Composable
+internal fun ChapterNoticeCard(notice: ChapterNotice, onDismiss: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val icon = when (notice.kind) {
+        R.string.m_alert_enabled -> Icons.Filled.NotificationsActive
+        R.string.m_alert_disabled -> Icons.Filled.NotificationsOff
+        else -> Icons.Outlined.ErrorOutline
+    }
+    Surface(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 520.dp).fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp), color = colors.surfaceContainerHigh,
+        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.22f)), shadowElevation = 6.dp,
+    ) {
+        Row(
+            Modifier.padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            verticalAlignment = if (notice.detail == null) Alignment.CenterVertically else Alignment.Top,
+        ) {
+            Surface(
+                modifier = Modifier.padding(vertical = 5.dp).size(38.dp), shape = CircleShape,
+                color = if (notice.kind == R.string.m_alert_enabled) colors.primary else colors.surfaceContainerHighest,
+            ) {
+                Icon(icon, null, Modifier.padding(9.dp))
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp, top = 6.dp, bottom = 6.dp)) {
+                Text(notice.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface)
+                notice.detail?.let {
+                    Spacer(Modifier.height(4.dp))
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+            }
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.Filled.Close, stringResource(R.string.upd_close), Modifier.size(19.dp),
+                    tint = colors.onSurfaceVariant)
+            }
+        }
     }
 }

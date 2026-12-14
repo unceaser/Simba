@@ -248,7 +248,12 @@ fun MangaDetailsScreen(
             bottomBar = {
                 if (canRead && !compact) ReadBar(started, next.name, readNext, jumpToChapter)
             },
-            snackbarHost = { SnackbarHost(snackbar) },
+            snackbarHost = {
+                SnackbarHost(snackbar) { data ->
+                    val notice = data.visuals as? ChapterNotice
+                    if (notice != null) ChapterNoticeCard(notice, data::dismiss) else Snackbar(data)
+                }
+            },
         ) { padding ->
             // Шапка рухається зі списком і розтягується при пружному прокручуванні.
             HeaderBackdrop(

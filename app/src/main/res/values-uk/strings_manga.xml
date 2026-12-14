@@ -2,8 +2,11 @@
 <!-- Манга й манхва (розширення Mihon/Tachiyomi) -->
 <resources>
     <string name="m_alert_channel">Нові розділи</string>
-    <string name="m_alert_enabled">Сповіщення ввімкнено. Simba шукає нові розділи щогодини. Щоб заощадити заряд, Android може відкласти перевірку.</string>
-    <string name="m_alert_disabled">Сповіщення для цього тайтлу вимкнено.</string>
+    <string name="m_alert_enabled">Сповіщення ввімкнено</string>
+    <string name="m_alert_interval">Simba перевіряє нові розділи щогодини. Android може відкласти перевірку для економії заряду.</string>
+    <string name="m_alert_disabled">Сповіщення вимкнено</string>
+    <string name="m_ext_language">Мова розширень</string>
+    <string name="m_find_language">Знайти мову</string>
     <string name="m_alert_permission">Дозвольте сповіщення від Simba, щоб дізнаватися про вихід нових розділів.</string>
     <string name="m_alert_failed">Не вдалося запланувати перевірку розділів. Спробуйте ще раз.</string>
     <string name="m_alert_read">Читати</string>

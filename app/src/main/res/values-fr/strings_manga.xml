@@ -2,8 +2,11 @@
 <!-- Манга й манхва (розширення Mihon/Tachiyomi) -->
 <resources>
     <string name="m_alert_channel">Nouveaux chapitres</string>
-    <string name="m_alert_enabled">Notifications activées. Simba recherche de nouveaux chapitres toutes les heures. Android peut retarder la vérification pour économiser la batterie.</string>
-    <string name="m_alert_disabled">Notifications désactivées pour ce titre.</string>
+    <string name="m_alert_enabled">Notifications activées</string>
+    <string name="m_alert_interval">Simba recherche de nouveaux chapitres toutes les heures. Android peut retarder la vérification pour économiser la batterie.</string>
+    <string name="m_alert_disabled">Notifications désactivées</string>
+    <string name="m_ext_language">Langue des extensions</string>
+    <string name="m_find_language">Rechercher une langue</string>
     <string name="m_alert_permission">Autorisez les notifications de Simba pour suivre les nouveaux chapitres.</string>
     <string name="m_alert_failed">Impossible de planifier la vérification. Réessayez.</string>
     <string name="m_alert_read">Lire</string>
