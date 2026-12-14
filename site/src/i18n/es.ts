@@ -30,7 +30,7 @@ const es: Dict = {
     cta: 'Descargar APK',
     github: 'Código en GitHub',
     meta: ['Sin anuncios', 'Sin cuenta', '6 idiomas'],
-    altLibrary: 'La biblioteca de Simba: una tarjeta para seguir leyendo, el tiempo de lectura de esta semana, citas y listas de lectura',
+    altLibrary: 'La biblioteca de Simba con una tarjeta para seguir leyendo, el tiempo de lectura semanal, citas y filtros de libros',
     altCurl: 'Una página del «Quijote» se curva bajo el dedo',
   },
   highlights: [

@@ -23,7 +23,8 @@ Run these from this folder. They need Node.js 22.23.4 or newer.
 - `src/pages/`: one page per language. Each only renders `Home` with its language.
 - `src/components/`: the sections of the page. `Home.astro` puts them together.
 - `src/styles/global.css`: the design tokens, colour themes and layout.
-- `src/assets/shots/<lang>/`: the app screenshots, one folder per site language. They were made on an emulator with demo content, which is described in the README there. A screenshot missing from a language's folder falls back to the English one.
+- `src/assets/shots/<lang>/` holds the app screenshots. The README there lists the demo content and credits. Missing screenshots fall back to English.
+- `src/assets/previews/<lang>/` holds the theme picker images. Each palette has light and dark library screenshots. The browser loads the selected preview when it approaches the viewport.
 - `src/lib/release.ts`: the latest release. It is read from the GitHub API at build time and refreshed in the browser.
 - `public/`: the favicon, icons, web manifest and the link preview images (`og-<language>.jpg`).
 
@@ -34,6 +35,7 @@ Run these from this folder. They need Node.js 22.23.4 or newer.
 3. Add `src/pages/<code>/index.astro` (a copy of another language's page) and the code to `i18n` and the sitemap in `astro.config.mjs`.
 4. Add hyphenation patterns for it in `src/components/ReaderDemo.astro` (the `hyphen` package).
 5. Add `public/og-<code>.jpg`, 1200 × 630.
+6. Add localized screenshots in `src/assets/shots/<code>/` and a 540 × 1200 WebP file named `<palette>-<mode>.webp` in `src/assets/previews/<code>/` for each combination in `src/lib/palettes.ts`.
 
 ## Publishing
 

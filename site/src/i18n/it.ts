@@ -30,7 +30,7 @@ const it: Dict = {
     cta: 'Scarica l’APK',
     github: 'Codice su GitHub',
     meta: ['Niente pubblicità', 'Nessun account', '6 lingue'],
-    altLibrary: 'La libreria di Simba: una scheda per continuare a leggere, il tempo di lettura della settimana, citazioni e liste di lettura',
+    altLibrary: 'La libreria di Simba con la scheda per riprendere la lettura, il tempo di lettura settimanale, le citazioni e i filtri',
     altCurl: 'Una pagina di «Pinocchio» che si piega sotto il dito',
   },
   highlights: [

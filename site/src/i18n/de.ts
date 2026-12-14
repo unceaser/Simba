@@ -30,7 +30,7 @@ const de: Dict = {
     cta: 'APK herunterladen',
     github: 'Quellcode auf GitHub',
     meta: ['Keine Werbung', 'Kein Konto', '6 Sprachen'],
-    altLibrary: 'Simbas Bibliothek: eine Karte zum Weiterlesen, die Lesezeit dieser Woche, Zitate und Leselisten',
+    altLibrary: 'Simbas Bibliothek mit einer Karte zum Weiterlesen, der Lesezeit dieser Woche, Zitaten und Buchfiltern',
     altCurl: 'Eine Seite aus Kafkas „Verwandlung“ biegt sich unter dem Finger',
   },
   highlights: [

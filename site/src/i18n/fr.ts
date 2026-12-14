@@ -31,7 +31,7 @@ const fr: Dict = {
     cta: 'Télécharger l’APK',
     github: 'Code source sur GitHub',
     meta: ['Sans publicité', 'Sans compte', '6 langues'],
-    altLibrary: 'La bibliothèque de Simba : une carte pour reprendre la lecture, le temps de lecture de la semaine, des citations et des listes de lecture',
+    altLibrary: 'La bibliothèque de Simba avec une carte pour reprendre la lecture, le temps de lecture hebdomadaire, les citations et les filtres',
     altCurl: 'Une page du « Comte de Monte-Cristo » qui se courbe sous le doigt',
   },
   highlights: [

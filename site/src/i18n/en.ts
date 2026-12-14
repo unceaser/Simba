@@ -28,7 +28,7 @@ const en = {
     cta: 'Download APK',
     github: 'Source on GitHub',
     meta: ['No ads', 'No account', '6 languages'],
-    altLibrary: 'Simba’s library: a “Continue reading” card, reading time this week, quotes and readlists',
+    altLibrary: 'The Simba library with a “Continue reading” card, weekly reading time, quotes and book filters',
     altCurl: 'A page of Pride and Prejudice curling under the finger',
   },
   highlights: [
