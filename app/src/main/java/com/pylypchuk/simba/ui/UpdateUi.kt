@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -40,6 +41,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import com.pylypchuk.simba.BuildConfig
 import com.pylypchuk.simba.L
 import com.pylypchuk.simba.R
@@ -62,6 +65,16 @@ import java.util.Date
 fun UpdateDialogHost(atRoot: Boolean) {
     val mode by AppUpdater.dialog.collectAsState()
     val state by AppUpdater.state.collectAsState()
+    val ready = state as? UpdateState.Ready
+    if (ready?.launchInstaller == true) {
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(ready, lifecycle) {
+            // Спочатку прибираємо діалог Compose, потім передаємо керування Android.
+            withFrameNanos { }
+            lifecycle.withResumed { AppUpdater.launchInstaller(ready) }
+        }
+        return
+    }
     if (mode == UpdateDialog.NONE || (mode == UpdateDialog.AUTO && !atRoot)) return
     val ctx = LocalContext.current
     when (val s = state) {
@@ -111,7 +124,7 @@ fun UpdateDialogHost(atRoot: Boolean) {
                         )
                     }
                 },
-                confirmButton = { Button(onClick = { AppUpdater.install() }) { Text(stringResource(R.string.upd_install)) } },
+                confirmButton = { Button(onClick = { AppUpdater.requestInstall() }) { Text(stringResource(R.string.upd_install)) } },
                 dismissButton = { TextButton(onClick = { AppUpdater.later() }) { Text(stringResource(R.string.upd_later)) } },
             )
         }
@@ -242,7 +255,7 @@ fun UpdateRows() {
             }
         }
         is UpdateState.Available, is UpdateState.Ready ->
-            Button(onClick = { AppUpdater.openDialog(); AppUpdater.download() }, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { AppUpdater.download() }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(if (s is UpdateState.Ready) R.string.upd_install else R.string.upd_update))
             }
         else -> FilledTonalButton(onClick = { AppUpdater.check(manual = true) }, modifier = Modifier.fillMaxWidth()) {

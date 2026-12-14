@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -89,13 +90,35 @@ sealed interface UpdateState {
     data class Available(val release: Release) : UpdateState
     data class Downloading(val release: Release, val done: Long, val total: Long) : UpdateState
     /** APK завантажено й перевірено — лишилося встановити. */
-    data class Ready(val release: Release, val file: File) : UpdateState
+    data class Ready(val release: Release, val file: File, val launchInstaller: Boolean = false) : UpdateState
     /** [release] не порожній, якщо зламалося завантаження чи встановлення, а не сама перевірка. */
     data class Failed(val error: UpdateError, val release: Release? = null) : UpdateState
 }
 
 /** Хто відкрив вікно оновлення: застосунок сам (чекаємо, поки людина буде в бібліотеці) чи вона. */
 enum class UpdateDialog { NONE, AUTO, USER }
+
+/** Запит одноразовий. Після скасування в Android перевірений файл лишається в налаштуваннях. */
+internal fun handOffUpdate(
+    request: UpdateState.Ready,
+    state: MutableStateFlow<UpdateState>,
+    dialog: MutableStateFlow<UpdateDialog>,
+    launch: (File) -> Unit,
+) {
+    if (!request.launchInstaller || !state.compareAndSet(request, request.copy(launchInstaller = false))) return
+    dialog.value = UpdateDialog.NONE
+    if (!request.file.isFile) {
+        state.value = UpdateState.Available(request.release)
+        dialog.value = UpdateDialog.USER
+        return
+    }
+    try {
+        launch(request.file)
+    } catch (_: Exception) {
+        state.value = UpdateState.Failed(UpdateError(R.string.upd_err_installer), request.release)
+        dialog.value = UpdateDialog.USER
+    }
+}
 
 /**
  * Оновлення застосунку з релізів GitHub: перевірка нової версії, завантаження APK
@@ -143,7 +166,8 @@ object AppUpdater {
     @Volatile private var call: Call? = null
     @Volatile private var cancelled = false
 
-    private val busy get() = checkJob?.isActive == true || downloadJob?.isActive == true
+    private val busy get() = checkJob?.isActive == true || downloadJob?.isActive == true ||
+        (_state.value as? UpdateState.Ready)?.launchInstaller == true
 
     fun init(ctx: Context) {
         app = ctx.applicationContext
@@ -226,13 +250,16 @@ object AppUpdater {
             is UpdateState.Available -> s.release
             is UpdateState.Failed -> s.release
             is UpdateState.Ready -> {
-                _dialog.value = UpdateDialog.USER
-                install()
+                requestInstall()
                 return
             }
             else -> null
         } ?: return
-        val url = r.apkUrl ?: return
+        val url = r.apkUrl ?: run {
+            // Для релізу без APK у вікні пропозиції є посилання на GitHub.
+            _dialog.value = UpdateDialog.USER
+            return
+        }
         if (downloadJob?.isActive == true) return
         cancelled = false
         _dialog.value = UpdateDialog.USER
@@ -277,9 +304,11 @@ object AppUpdater {
                     apk.delete()
                     throw e
                 }
-                _state.value = UpdateState.Ready(r, apk)
-                // Дозвіл на встановлення вже є — не змушуємо тиснути ще одну кнопку
-                if (canInstall()) install()
+                // Не показуємо проміжне вікно «Встановити», якщо дозвіл уже є.
+                val ready = UpdateState.Ready(r, apk, launchInstaller = canInstall())
+                withContext(Dispatchers.Main.immediate) {
+                    if (!cancelled) _state.value = ready
+                }
             } catch (e: Throwable) {
                 part.delete()
                 _state.value = if (cancelled) UpdateState.Available(r) else UpdateState.Failed(asError(e), r)
@@ -291,6 +320,9 @@ object AppUpdater {
 
     fun cancelDownload() {
         cancelled = true
+        // Натискання могло збігтися із завершенням перевірки APK.
+        val ready = _state.value as? UpdateState.Ready
+        if (ready?.launchInstaller == true) _state.compareAndSet(ready, ready.copy(launchInstaller = false))
         call?.cancel()
         downloadJob?.cancel()
         prefs.edit().remove("pending").apply()
@@ -300,30 +332,18 @@ object AppUpdater {
     /** Чи дозволено Simba встановлювати застосунки (Android 8+ питає про це окремо). */
     fun canInstall(): Boolean = app.packageManager.canRequestPackageInstalls()
 
-    /**
-     * Віддати APK системному встановлювачу. Якщо дозволу ще немає, Android сам запропонує
-     * його ввімкнути й після цього продовжить встановлення.
-     */
-    fun install() {
+    fun requestInstall() {
         val s = _state.value as? UpdateState.Ready ?: return
-        if (!s.file.isFile) {
-            _state.value = UpdateState.Available(s.release)
-            return
-        }
-        val uri = FileProvider.getUriForFile(app, "${app.packageName}.updates", s.file)
+        _state.compareAndSet(s, s.copy(launchInstaller = true))
+    }
+
+    /** Викликається з активного екрана, коли вікно Simba вже закрито. */
+    internal fun launchInstaller(request: UpdateState.Ready) = handOffUpdate(request, _state, _dialog) { file ->
+        val uri = FileProvider.getUriForFile(app, "${app.packageName}.updates", file)
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        try {
-            app.startActivity(intent)
-        } catch (e: Exception) {
-            _state.value = UpdateState.Failed(UpdateError(R.string.upd_err_installer), s.release)
-        }
-    }
-
-    /** Відкрити вікно оновлення на прохання людини (кнопка в налаштуваннях). */
-    fun openDialog() {
-        _dialog.value = UpdateDialog.USER
+        app.startActivity(intent)
     }
 
     /** "Пізніше": більше не пропонуємо цю версію самі; кнопка в налаштуваннях лишається. */
