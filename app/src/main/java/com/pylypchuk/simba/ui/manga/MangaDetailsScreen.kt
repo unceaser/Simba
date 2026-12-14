@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -71,6 +72,7 @@ import com.pylypchuk.simba.manga.MangaGraph
 import com.pylypchuk.simba.manga.MangaImages
 import com.pylypchuk.simba.manga.mangaKey
 import com.pylypchuk.simba.manga.MangaUpdates
+import com.pylypchuk.simba.manga.PublisherChapter
 import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -113,7 +115,7 @@ fun MangaDetailsScreen(
     suspend fun refresh(force: Boolean) {
         if (source == null) return
         if (!force && !manga.needsChapterRefresh()) return
-        val cached = manga.chapters.isNotEmpty()
+        val cached = manga.chapters.isNotEmpty() || manga.publisherChapters.isNotEmpty()
         refreshing = true
         error = null
         try {
@@ -132,6 +134,10 @@ fun MangaDetailsScreen(
     LaunchedEffect(mangaId, source) { refresh(force = false) }
 
     val chapters = remember(manga.chapters, ascending) { if (ascending) manga.chapters.reversed() else manga.chapters }
+    val links = remember(manga.publisherChapters, ascending) {
+        if (ascending) manga.publisherChapters.asReversed() else manga.publisherChapters
+    }
+    val chapterCount = chapters.size + links.size
     val queuedKeys = remember(queue) { queue.associateBy { it.key } }
     val next = remember(manga) { manga.nextChapter }
     val started = remember(manga) { manga.started }
@@ -236,7 +242,7 @@ fun MangaDetailsScreen(
                         IconButton(onClick = readNext) { Icon(Icons.Filled.PlayArrow, readText, icon, colors.primary) }
                     }
                     ChapterBell(
-                        manga, canSubscribe = source != null && (loadedChapters || manga.chapters.isNotEmpty()),
+                        manga, canSubscribe = source != null && links.isEmpty() && (loadedChapters || manga.chapters.isNotEmpty()),
                         snackbar = snackbar,
                     )
                     IconButton(onClick = { scope.launch { refresh(force = true) } }, enabled = source != null && !refreshing) {
@@ -301,7 +307,7 @@ fun MangaDetailsScreen(
                             Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp, start = 18.dp, end = 8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        if (chapters.isEmpty()) stringResource(R.string.m_chapters_title) else chaptersText(chapters.size),
+                                        if (chapterCount == 0) stringResource(R.string.m_chapters_title) else chaptersText(chapterCount),
                                         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                                         modifier = Modifier.weight(1f).semantics { heading() },
                                     )
@@ -310,7 +316,7 @@ fun MangaDetailsScreen(
                                             Icon(Icons.Filled.MyLocation, stringResource(R.string.m_locate_chapter))
                                         }
                                     }
-                                    if (chapters.size > 1) {
+                                    if (chapterCount > 1) {
                                         TextButton(onClick = { ascending = !ascending }, contentPadding = PaddingValues(horizontal = 10.dp)) {
                                             Icon(if (ascending) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward,
                                                 stringResource(R.string.sorting), Modifier.size(17.dp))
@@ -320,9 +326,31 @@ fun MangaDetailsScreen(
                                         }
                                     }
                                 }
+                                if (links.isNotEmpty()) {
+                                    Text(
+                                        stringResource(R.string.m_publisher_hint), color = colors.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(end = 10.dp, bottom = 6.dp),
+                                    )
+                                } else if (chapterCount == 0 && loadedChapters && !refreshing && error == null && source is HttpSource) {
+                                    Text(stringResource(R.string.m_chapters_empty), style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                                    TextButton(onClick = {
+                                        runCatching { onWebView(source.getMangaUrl(manga.toSManga()), source.id) }
+                                            .onFailure { error = errorText(it) }
+                                    }) { Text(stringResource(R.string.m_webview)) }
+                                }
                                 error?.let {
                                     Text(stringResource(R.string.m_error, it), color = colors.error,
                                         style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 4.dp))
+                                }
+                            }
+                        }
+                        itemsIndexed(links, key = { _, link -> link.url.toString() }) { index, link ->
+                            PublisherRow(link, first = index == 0, last = index == links.lastIndex) {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link.url.toString()))
+                                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                                runCatching { context.startActivity(intent) }.onFailure {
+                                    scope.launch { snackbar.showSnackbar(context.getString(R.string.m_link_failed)) }
                                 }
                             }
                         }
@@ -735,6 +763,36 @@ private fun About(manga: MangaEntry) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PublisherRow(link: PublisherChapter, first: Boolean, last: Boolean, open: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val top = if (first) 20.dp else 0.dp
+    val bottom = if (last) 20.dp else 0.dp
+    val host = link.url.host
+    val publisher = if (host == "mangaplus.shueisha.co.jp") "MANGA Plus" else host
+    val number = link.number?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.m_publisher_chapter, it) }
+    val title = listOfNotNull(number, link.title?.takeIf { it.isNotBlank() }).joinToString(" · ")
+    Column(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
+            .background(colors.surfaceContainerLow)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.m_open_site), onClick = open),
+    ) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 70.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(title.ifEmpty { publisher }, style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val date = if (link.date > 0) DateFormat.getDateInstance(DateFormat.MEDIUM, L.locale).format(Date(link.date)) else null
+                Text(listOfNotNull(publisher, date).joinToString(" · "), Modifier.padding(top = 2.dp),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(20.dp), tint = colors.primary)
+        }
+        if (!last) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = colors.outlineVariant.copy(alpha = .45f))
     }
 }
 

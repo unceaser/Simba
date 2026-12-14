@@ -88,11 +88,13 @@ object MangaUpdates {
             if (onOpen && !cur.needsChapterRefresh()) return@withLock 0
             val source = Extensions.source(cur.sourceId) ?: error("Source is not installed")
             val fetchDetails = details || !cur.initialized
-            val upd = revalidateChapterRequests {
-                source.getMangaUpdate(
-                    cur.toSManga(), cur.chapters.map { it.toSChapter() },
-                    fetchDetails = fetchDetails, fetchChapters = true,
-                )
+            val (upd, links) = MangaDexLinks.collect(source, cur) {
+                revalidateChapterRequests {
+                    source.getMangaUpdate(
+                        cur.toSManga(), cur.chapters.map { it.toSChapter() },
+                        fetchDetails = fetchDetails, fetchChapters = true,
+                    )
+                }
             }
             val chapters = SenkuroChapters.supplement(source, cur, upd.chapters)
             currentCoroutineContext().ensureActive()
@@ -101,7 +103,7 @@ object MangaUpdates {
             if (upd.chapters.isEmpty() && cur.chapters.isNotEmpty()) error("Empty chapter list")
             if (onOpen && cur.isTruncatedUpdate(chapters)) return@withLock 0
             if (fetchDetails) lib.applyDetails(id, upd.manga)
-            lib.applyChapters(id, chapters)
+            lib.applyChapters(id, chapters, links)
             val known = cur.chapters.mapTo(HashSet()) { it.url }
             if (known.isEmpty()) 0 else chapters.count { it.url !in known }
         }

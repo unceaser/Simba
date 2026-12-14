@@ -243,6 +243,10 @@
     <string name="m_start_reading">Start reading</string>
     <string name="m_continue">Continue: %1$s</string>
     <string name="m_chapters_title">Chapters</string>
+    <string name="m_publisher_chapter">Chapter %1$s</string>
+    <string name="m_publisher_hint">These chapters open on the publisher’s website. Access may vary by chapter.</string>
+    <string name="m_chapters_empty">No chapters are available with the current language and filters.</string>
+    <string name="m_link_failed">Could not open the link.</string>
     <string name="m_status_ongoing">Ongoing</string>
     <string name="m_status_completed">Completed</string>
     <string name="m_status_licensed">Licensed</string>

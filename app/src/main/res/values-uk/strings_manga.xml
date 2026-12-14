@@ -245,6 +245,10 @@
     <string name="m_start_reading">Почати читати</string>
     <string name="m_continue">Продовжити: %1$s</string>
     <string name="m_chapters_title">Розділи</string>
+    <string name="m_publisher_chapter">Розділ %1$s</string>
+    <string name="m_publisher_hint">Ці розділи відкриваються на сайті видавця. Умови доступу можуть відрізнятися для кожного розділу.</string>
+    <string name="m_chapters_empty">За вибраної мови й поточних фільтрів доступних розділів немає.</string>
+    <string name="m_link_failed">Не вдалося відкрити посилання.</string>
     <string name="m_status_ongoing">Виходить</string>
     <string name="m_status_completed">Завершено</string>
     <string name="m_status_licensed">Ліцензовано</string>

@@ -61,9 +61,11 @@ data class MangaEntry(
     val alertHistory: List<String>? = null,
     /** Час останнього успішного оновлення списку розділів. */
     val chaptersCheckedAt: Long = 0L,
+    @kotlinx.serialization.Transient val publisherChapters: List<PublisherChapter> = emptyList(),
 ) {
     fun needsChapterRefresh(now: Long = System.currentTimeMillis()): Boolean =
-        !initialized || chapters.isEmpty() || chaptersCheckedAt <= 0L || now - chaptersCheckedAt !in 0L until 300_000L
+        !initialized || (chapters.isEmpty() && publisherChapters.isEmpty()) ||
+            chaptersCheckedAt <= 0L || now - chaptersCheckedAt !in 0L until 300_000L
 
     val unread: Int get() = chapters.count { !it.read }
     val lastChapter: ChapterEntry? get() = chapters.firstOrNull { it.url == lastChapterUrl }
@@ -221,10 +223,11 @@ class MangaLibrary(private val context: Context, scope: CoroutineScope) {
     }
 
     /** Новий список розділів від джерела; позначки "прочитано" та місце зберігаємо. */
-    fun applyChapters(id: String, list: List<SChapter>) = update(id) { e ->
+    fun applyChapters(id: String, list: List<SChapter>, links: List<PublisherChapter> = emptyList()) = update(id) { e ->
         val old = e.chapters.associateBy { it.url }
         e.copy(
             chaptersCheckedAt = System.currentTimeMillis(),
+            publisherChapters = links,
             chapters = list.map { c ->
                 val o = old[c.url]
                 ChapterEntry(

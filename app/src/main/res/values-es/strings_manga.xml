@@ -244,6 +244,10 @@
     <string name="m_start_reading">Empezar a leer</string>
     <string name="m_continue">Continuar: %1$s</string>
     <string name="m_chapters_title">Capítulos</string>
+    <string name="m_publisher_chapter">Capítulo %1$s</string>
+    <string name="m_publisher_hint">Estos capítulos se abren en el sitio de la editorial. El acceso puede variar según el capítulo.</string>
+    <string name="m_chapters_empty">No hay capítulos disponibles con el idioma y los filtros actuales.</string>
+    <string name="m_link_failed">No se pudo abrir el enlace.</string>
     <string name="m_status_ongoing">En curso</string>
     <string name="m_status_completed">Completado</string>
     <string name="m_status_licensed">Licenciado</string>

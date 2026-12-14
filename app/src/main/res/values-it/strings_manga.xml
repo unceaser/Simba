@@ -244,6 +244,10 @@
     <string name="m_start_reading">Inizia a leggere</string>
     <string name="m_continue">Continua: %1$s</string>
     <string name="m_chapters_title">Capitoli</string>
+    <string name="m_publisher_chapter">Capitolo %1$s</string>
+    <string name="m_publisher_hint">Questi capitoli si aprono sul sito dell’editore. L’accesso può variare da un capitolo all’altro.</string>
+    <string name="m_chapters_empty">Nessun capitolo disponibile con la lingua e i filtri selezionati.</string>
+    <string name="m_link_failed">Impossibile aprire il link.</string>
     <string name="m_status_ongoing">In corso</string>
     <string name="m_status_completed">Completato</string>
     <string name="m_status_licensed">Licenziato</string>
