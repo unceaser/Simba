@@ -57,6 +57,8 @@ data class MangaEntry(
     val lastChapterUrl: String? = null,
     /** null — як у налаштуваннях за замовчуванням. */
     val mode: MangaMode? = null,
+    /** null — підписку вимкнено. Інакше зберігаємо початок списку останньої перевірки. */
+    val alertHistory: List<String>? = null,
 ) {
     val unread: Int get() = chapters.count { !it.read }
     val lastChapter: ChapterEntry? get() = chapters.firstOrNull { it.url == lastChapterUrl }
@@ -145,23 +147,24 @@ class MangaLibrary(private val context: Context, scope: CoroutineScope) {
         runCatching { if (prefsFile.isFile) _prefs.value = MangaRuntime.json.decodeFromString(prefsFile.readText()) }
         // Записи групуємо: під час читання прогрес змінюється часто
         scope.launch(Dispatchers.IO) {
-            _entries.drop(1).debounce(600).collect { save(it) }
+            _entries.drop(1).debounce(600).collect { flush() }
         }
     }
 
     @Synchronized
-    private fun save(map: Map<String, MangaEntry>) {
+    fun flush() {
+        val map = _entries.value
         // Також манга з завантаженими розділами чи в черзі завантажень: без запису після перезапуску
         // їх не прочитати й не докачати
         val dl = File(context.filesDir, "manga_dl")
         val queued = runCatching { MangaGraph.downloads.queue.value.map { it.mangaId }.toSet() }.getOrDefault(emptySet())
-        val keep = map.values.filter { it.favorite || it.lastRead > 0 || it.id in queued || File(dl, it.id).isDirectory }
+        val keep = map.values.filter {
+            it.favorite || it.alertHistory != null || it.lastRead > 0 || it.id in queued || File(dl, it.id).isDirectory
+        }
         val tmp = File(file.parentFile, "library.json.tmp")
         tmp.writeText(MangaRuntime.json.encodeToString(keep))
         tmp.renameTo(file)
     }
-
-    fun flush() = save(_entries.value)
 
     fun get(id: String): MangaEntry? = _entries.value[id]
 
@@ -226,8 +229,13 @@ class MangaLibrary(private val context: Context, scope: CoroutineScope) {
         )
     }
 
-    fun setFavorite(id: String, fav: Boolean) = update(id) {
-        it.copy(favorite = fav, added = if (fav && it.added == 0L) System.currentTimeMillis() else it.added)
+    fun setFavorite(id: String, fav: Boolean) {
+        val unsubscribe = !fav && get(id)?.alertHistory != null
+        update(id) {
+            it.copy(favorite = fav, added = if (fav && it.added == 0L) System.currentTimeMillis() else it.added,
+                alertHistory = if (fav) it.alertHistory else null)
+        }
+        if (unsubscribe) ChapterNotifications.onUnsubscribed(id)
     }
 
     fun setProgress(id: String, chapterUrl: String, page: Int, pages: Int, read: Boolean) = update(id) { e ->
@@ -266,7 +274,7 @@ class MangaLibrary(private val context: Context, scope: CoroutineScope) {
      */
     fun importEntries(list: List<MangaEntry>) {
         _entries.update { cur -> merge(cur, list) }
-        save(_entries.value)
+        flush()
     }
 
     private fun merge(cur: Map<String, MangaEntry>, list: List<MangaEntry>): Map<String, MangaEntry> {
@@ -343,14 +351,17 @@ class MangaLibrary(private val context: Context, scope: CoroutineScope) {
                 lastRead = maxOf(old.lastRead, e.lastRead),
                 lastChapterUrl = lastUrl ?: e.lastChapterUrl,
                 mode = old.mode ?: e.mode,
+                alertHistory = if (!keepOld && old.alertHistory != null) chapterBaseline(chapters) else e.alertHistory,
             )
         }
         if (!keepOld && old.id != target.id) setFavorite(old.id, false)
-        save(_entries.value)
+        flush()
         return target.id
     }
 
     fun remove(id: String) {
+        val subscribed = get(id)?.alertHistory != null
         _entries.update { it - id }
+        if (subscribed) ChapterNotifications.onUnsubscribed(id)
     }
 }

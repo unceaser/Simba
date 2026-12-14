@@ -11,7 +11,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.withPermit
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -58,48 +63,71 @@ object MangaUpdates {
         _summary.value = null
     }
 
-    private suspend fun run(): Summary = coroutineScope {
-        // Одразу після запуску застосунку розширення ще читаються з диска
+    // Синхронізуємо фонову, ручну й загальну перевірки одного тайтлу.
+    private val locks = Array(32) { Mutex() }
+
+    suspend fun refresh(id: String, details: Boolean = false, eligible: (MangaEntry) -> Boolean = { true }): Int =
+        locks[id.hashCode() and (locks.size - 1)].withLock {
+            val lib = MangaGraph.library
+            val cur = lib.get(id)?.takeIf(eligible) ?: return@withLock 0
+            val source = Extensions.source(cur.sourceId) ?: error("Source is not installed")
+            val fetchDetails = details || !cur.initialized
+            val upd = source.getMangaUpdate(
+                cur.toSManga(), cur.chapters.map { it.toSChapter() },
+                fetchDetails = fetchDetails, fetchChapters = true,
+            )
+            currentCoroutineContext().ensureActive()
+            if (lib.get(id)?.let(eligible) != true) return@withLock 0
+            // Не стираємо прогрес, коли сайт тимчасово повернув порожню відповідь.
+            if (upd.chapters.isEmpty() && cur.chapters.isNotEmpty()) error("Empty chapter list")
+            if (fetchDetails) lib.applyDetails(id, upd.manga)
+            lib.applyChapters(id, upd.chapters)
+            val known = cur.chapters.mapTo(HashSet()) { it.url }
+            if (known.isEmpty()) 0 else upd.chapters.count { it.url !in known }
+        }
+
+    internal suspend fun checkSubscriptions() {
+        run(background = true)
+        MangaGraph.library.flush()
+    }
+
+    private suspend fun run(background: Boolean = false): Summary = coroutineScope {
         Extensions.loaded.first { it }
         val lib = MangaGraph.library
-        val bySource = lib.favorites.groupBy { it.sourceId }
+        val eligible: (MangaEntry) -> Boolean = { if (background) it.alertHistory != null else it.favorite }
+        val bySource = lib.entries.value.values.filter(eligible).groupBy { it.sourceId }
         val total = bySource.values.sumOf { it.size }
-        _progress.value = Progress(0, total)
+        if (!background) _progress.value = Progress(0, total)
         val newChapters = AtomicInteger()
         val titles = AtomicInteger()
         val failed = AtomicInteger()
         val parallel = Semaphore(4)
-        bySource.map { (sourceId, list) ->
+        bySource.values.map { list ->
             launch {
                 parallel.withPermit {
-                    val source = Extensions.source(sourceId)
                     for (m in list) {
                         try {
-                            if (source == null) error("Source is not installed")
-                            // Свіжий запис: поки чекали черги, тайтл могли прибрати з бібліотеки чи почитати
-                            val cur = lib.get(m.id)?.takeIf { it.favorite } ?: continue
-                            val upd = source.getMangaUpdate(
-                                cur.toSManga(), cur.chapters.map { it.toSChapter() },
-                                fetchDetails = !cur.initialized, fetchChapters = true,
-                            )
-                            // Порожній список при наявних розділах — збій сайту, а не "розділів більше немає":
-                            // не стираємо через нього позначки прочитаного
-                            if (upd.chapters.isEmpty() && cur.chapters.isNotEmpty()) error("Empty chapter list")
-                            if (!cur.initialized) lib.applyDetails(cur.id, upd.manga)
-                            val known = cur.chapters.mapTo(HashSet()) { it.url }
-                            val added = upd.chapters.count { it.url !in known }
-                            lib.applyChapters(cur.id, upd.chapters)
-                            // Перше завантаження списку розділів — це ще не "нові розділи"
-                            if (known.isNotEmpty() && added > 0) {
-                                newChapters.addAndGet(added)
-                                titles.incrementAndGet()
+                            if (background) {
+                                withTimeoutOrNull(45_000L) {
+                                    refresh(m.id, eligible = eligible)
+                                    ChapterNotifications.check(m.id)
+                                }
+                            } else {
+                                val added = refresh(m.id, eligible = eligible)
+                                if (added > 0) {
+                                    newChapters.addAndGet(added)
+                                    titles.incrementAndGet()
+                                }
                             }
                         } catch (e: CancellationException) {
                             throw e
-                        } catch (e: Throwable) {
+                        } catch (e: Exception) {
+                            failed.incrementAndGet()
+                        } catch (e: LinkageError) {
+                            // Розширення може використовувати несумісну версію API.
                             failed.incrementAndGet()
                         } finally {
-                            _progress.update { p -> p?.copy(done = p.done + 1) }
+                            if (!background) _progress.update { p -> p?.copy(done = p.done + 1) }
                         }
                     }
                 }

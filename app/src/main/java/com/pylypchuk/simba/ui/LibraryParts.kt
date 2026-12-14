@@ -7,6 +7,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.EaseOutBack
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -18,6 +20,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -36,7 +39,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
@@ -44,7 +48,8 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,8 +65,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -69,7 +74,6 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -89,8 +93,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -149,14 +152,14 @@ enum class LibFilter(val label: Int) {
 fun LibFilter.matches(b: BookEntry) = when (this) {
     LibFilter.ALL -> true
     LibFilter.READING -> !b.isNew && !b.isFinished
-    LibFilter.NEW -> b.isNew
+    LibFilter.NEW -> b.isNew && !b.isFinished
     LibFilter.DONE -> b.isFinished
 }
 
 /** Ті самі фільтри для манги: читаю — почато й є непрочитане, нові — ще не відкривали, прочитані — усе прочитано. */
 fun LibFilter.matches(m: com.pylypchuk.simba.manga.MangaEntry) = when (this) {
     LibFilter.ALL -> true
-    LibFilter.READING -> m.started && m.unread > 0
+    LibFilter.READING -> m.started && (m.chapters.isEmpty() || m.unread > 0)
     LibFilter.NEW -> !m.started
     LibFilter.DONE -> m.chapters.isNotEmpty() && m.unread == 0
 }
@@ -385,88 +388,111 @@ private fun SearchPill(query: String, found: Int, active: Boolean, onQuery: (Str
     }
 }
 
-/**
- * Кнопка "Додати книги": по дотику "+" обертається в "×", кнопка стискається в кружечок,
- * а над нею з легкою пружиною виринають дві картки — файли й папка.
- */
+/** Один перехід для затемнення, карток і кнопки. Правий край кнопки завжди на місці. */
 @Composable
 fun AddBooksSpeedDial(
-    open: Boolean,
+    transition: Transition<Boolean>,
     onToggle: () -> Unit,
     onFiles: () -> Unit,
     onFolder: () -> Unit,
     onManga: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SpeedDialAction(
-            visible = open, order = 2, icon = Icons.Filled.TravelExplore,
-            title = stringResource(R.string.m_browse), subtitle = stringResource(R.string.m_browse_sub), onClick = onManga,
-        )
-        SpeedDialAction(
-            visible = open, order = 1, icon = Icons.Filled.NoteAdd,
-            title = stringResource(R.string.add_files), subtitle = stringResource(R.string.add_files_sub), onClick = onFiles,
-        )
-        SpeedDialAction(
-            visible = open, order = 0, icon = Icons.Filled.CreateNewFolder,
-            title = stringResource(R.string.add_folder), subtitle = stringResource(R.string.add_folder_sub), onClick = onFolder,
-        )
-        val rotation by animateFloatAsState(
-            if (open) 135f else 0f, spring(dampingRatio = 0.55f, stiffness = 380f), label = "plusRotation",
-        )
-        ExtendedFloatingActionButton(
+    val progress = transition.animateFloat(
+        transitionSpec = { tween(if (targetState) 260 else 220, easing = FastOutSlowInEasing) },
+        label = "addButton",
+    ) { if (it) 1f else 0f }
+    val shift = with(androidx.compose.ui.platform.LocalDensity.current) { 18.dp.roundToPx() }
+    Column(modifier, horizontalAlignment = Alignment.End) {
+        transition.AnimatedVisibility(
+            visible = { it },
+            modifier = Modifier.weight(1f, fill = false),
+            enter = fadeIn(tween(180)) + slideInVertically(tween(260)) { shift },
+            exit = fadeOut(tween(150)) + slideOutVertically(tween(220)) { shift },
+        ) {
+            Column(
+                Modifier.padding(start = 16.dp).widthIn(max = 340.dp).width(IntrinsicSize.Max)
+                    .verticalScroll(rememberScrollState(), reverseScrolling = true)
+                    .padding(top = 8.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SpeedDialAction(
+                    icon = Icons.Filled.TravelExplore,
+                    title = stringResource(R.string.m_browse), subtitle = stringResource(R.string.m_browse_sub), onClick = onManga,
+                )
+                SpeedDialAction(
+                    icon = Icons.Filled.NoteAdd,
+                    title = stringResource(R.string.add_files), subtitle = stringResource(R.string.add_files_sub), onClick = onFiles,
+                )
+                SpeedDialAction(
+                    icon = Icons.Filled.CreateNewFolder,
+                    title = stringResource(R.string.add_folder), subtitle = stringResource(R.string.add_folder_sub), onClick = onFolder,
+                )
+            }
+        }
+        val label = stringResource(R.string.add_books)
+        FloatingActionButton(
             onClick = onToggle,
-            expanded = !open,
-            icon = { Icon(Icons.Filled.Add, stringResource(R.string.add_books), modifier = Modifier.rotate(rotation)) },
-            text = { Text(stringResource(R.string.add_books)) },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-        )
+        ) {
+            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Filled.Add, if (transition.targetState) stringResource(R.string.upd_close) else label,
+                    Modifier.graphicsLayer { rotationZ = 45f * progress.value },
+                )
+                // Міряємо напис на повну ширину. Зменшуємо відведене місце лише після згасання.
+                Text(
+                    label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clearAndSetSemantics {}.layout { measurable, constraints ->
+                        val text = measurable.measure(constraints)
+                        val p = progress.value
+                        val fadeEnd = .25f
+                        val shrink = ((p - fadeEnd) / (1f - fadeEnd)).coerceIn(0f, 1f)
+                        // Ширина починає змінюватися з нульовою швидкістю після згасання.
+                        val width = (text.width * (1f - shrink * shrink * (2f - shrink))).roundToInt()
+                        layout(width, text.height) {
+                            if (p < fadeEnd) text.placeRelativeWithLayer(0, 0) { alpha = 1f - p / fadeEnd }
+                        }
+                    }.padding(start = 12.dp, end = 4.dp),
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun SpeedDialAction(
-    visible: Boolean,
-    order: Int,
     icon: ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
 ) {
-    val delayMs = order * 60
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tween(170, delayMillis = delayMs)) +
-            scaleIn(tween(320, delayMillis = delayMs, easing = EaseOutBack), initialScale = 0.55f, transformOrigin = TransformOrigin(1f, 1f)) +
-            slideInVertically(tween(320, delayMillis = delayMs, easing = EaseOutBack)) { it / 2 },
-        exit = fadeOut(tween(120)) + scaleOut(tween(150), targetScale = 0.75f, transformOrigin = TransformOrigin(1f, 1f)),
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = 6.dp,
     ) {
-        Surface(
-            onClick = onClick,
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shadowElevation = 6.dp,
+        Row(
+            Modifier.padding(start = 10.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                Modifier.padding(start = 10.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
+                Modifier.size(44.dp).clip(CircleShape)
+                    .background(bannerBrush()),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    Modifier.size(44.dp).clip(CircleShape)
-                        .background(bannerBrush()),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
-                }
-                Spacer(Modifier.width(14.dp))
-                Column {
-                    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        subtitle, style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+                    subtitle, style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -551,27 +577,6 @@ fun ContinueCard(b: BookEntry, onClick: () -> Unit) {
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun FilterRow(selected: LibFilter, count: (LibFilter) -> Int, onSelect: (LibFilter) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        LibFilter.entries.forEach { f ->
-            val n = count(f)
-            FilterChip(
-                selected = f == selected,
-                onClick = { onSelect(f) },
-                label = { Text("${stringResource(f.label)}  $n") },
-                leadingIcon = if (f == selected) {
-                    { Icon(Icons.Filled.Check, null, Modifier.size(18.dp)) }
-                } else null,
-                shape = RoundedCornerShape(20.dp),
-            )
         }
     }
 }

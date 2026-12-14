@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -118,7 +116,7 @@ private fun androidx.compose.foundation.layout.RowScope.ShelfHalf(
     }
 }
 
-private fun GroupBy.icon(): ImageVector = when (this) {
+internal fun GroupBy.icon(): ImageVector = when (this) {
     GroupBy.ALL -> Icons.Filled.GridView
     GroupBy.AUTHORS -> Icons.Filled.Person
     GroupBy.GENRES -> Icons.Filled.Category
@@ -126,31 +124,6 @@ private fun GroupBy.icon(): ImageVector = when (this) {
     GroupBy.FORMATS -> Icons.Filled.Description
     GroupBy.SOURCES -> Icons.Filled.Extension
     GroupBy.STATUS -> Icons.Filled.Flag
-}
-
-/** "Переглядати за": усе, автори, жанри, серії… — як розділи медіатеки в музичних сервісах. */
-@Composable
-fun GroupByRow(selected: GroupBy, manga: Boolean, onSelect: (GroupBy) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        GroupBy.entries.filter { if (manga) it.manga else it.books }.forEach { g ->
-            val sel = g == selected
-            Surface(
-                onClick = { onSelect(g) },
-                shape = RoundedCornerShape(14.dp),
-                color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
-                contentColor = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-            ) {
-                Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(g.icon(), null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(g.label), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-    }
 }
 
 /** "Продовжити читання" для манги — у тому ж стилі, що й картка книги. */

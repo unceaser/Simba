@@ -70,7 +70,7 @@ import com.pylypchuk.simba.manga.MangaEntry
 import com.pylypchuk.simba.manga.MangaGraph
 import com.pylypchuk.simba.manga.MangaImages
 import com.pylypchuk.simba.manga.mangaKey
-import com.pylypchuk.simba.manga.toSChapter
+import com.pylypchuk.simba.manga.MangaUpdates
 import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -103,6 +103,7 @@ fun MangaDetailsScreen(
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     var refreshing by remember { mutableStateOf(false) }
+    var loadedChapters by remember(mangaId) { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var ascending by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -110,17 +111,13 @@ fun MangaDetailsScreen(
     var addToList by remember { mutableStateOf(false) }
 
     suspend fun refresh(force: Boolean) {
-        val src = source ?: return
+        if (source == null) return
         if (!force && manga.initialized && manga.chapters.isNotEmpty()) return
         refreshing = true
         error = null
         try {
-            val cur = MangaGraph.library.get(mangaId) ?: return
-            val upd = withContext(Dispatchers.IO) {
-                src.getMangaUpdate(cur.toSManga(), cur.chapters.map { it.toSChapter() }, fetchDetails = true, fetchChapters = true)
-            }
-            MangaGraph.library.applyDetails(mangaId, upd.manga)
-            MangaGraph.library.applyChapters(mangaId, upd.chapters)
+            withContext(Dispatchers.IO) { MangaUpdates.refresh(mangaId, details = true) }
+            loadedChapters = true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -209,7 +206,7 @@ fun MangaDetailsScreen(
                         .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val icon = Modifier.size(38.dp).background(colors.surface.copy(alpha = .80f), CircleShape).padding(8.dp)
+                    val icon = colors.detailIcon()
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), icon)
                     }
@@ -235,6 +232,10 @@ fun MangaDetailsScreen(
                     if (compact && canRead && solid) {
                         IconButton(onClick = readNext) { Icon(Icons.Filled.PlayArrow, readText, icon, colors.primary) }
                     }
+                    ChapterBell(
+                        manga, canSubscribe = source != null && (loadedChapters || manga.chapters.isNotEmpty()),
+                        snackbar = snackbar,
+                    )
                     IconButton(onClick = { scope.launch { refresh(force = true) } }, enabled = source != null && !refreshing) {
                         if (refreshing) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                         else Icon(Icons.Filled.Refresh, stringResource(R.string.m_refresh), icon)
@@ -465,6 +466,9 @@ private fun FitLabel(text: String) {
     val autoSize = remember(max) { TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = max, stepSize = 0.5.sp) }
     BasicText(text, style = style.copy(color = color), maxLines = if (LocalDensity.current.fontScale > 1.45f) 2 else 1, overflow = TextOverflow.Ellipsis, autoSize = autoSize)
 }
+
+internal fun ColorScheme.detailIcon() =
+    Modifier.size(38.dp).background(surface.copy(alpha = .80f), CircleShape).padding(8.dp)
 
 @Composable
 private fun TitleActions(

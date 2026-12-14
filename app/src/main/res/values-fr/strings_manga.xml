@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Манга й манхва (розширення Mihon/Tachiyomi) -->
 <resources>
+    <string name="m_alert_channel">Nouveaux chapitres</string>
+    <string name="m_alert_enabled">Notifications activées. Simba recherche de nouveaux chapitres toutes les heures. Android peut retarder la vérification pour économiser la batterie.</string>
+    <string name="m_alert_disabled">Notifications désactivées pour ce titre.</string>
+    <string name="m_alert_permission">Autorisez les notifications de Simba pour suivre les nouveaux chapitres.</string>
+    <string name="m_alert_failed">Impossible de planifier la vérification. Réessayez.</string>
+    <string name="m_alert_read">Lire</string>
+    <plurals name="m_alert_new">
+        <item quantity="one">%d nouveau chapitre</item>
+        <item quantity="many">%d nouveaux chapitres</item>
+        <item quantity="other">%d nouveaux chapitres</item>
+    </plurals>
+
     <string name="m_back_to_top">Revenir en haut</string>
     <string name="m_locate_chapter">Aller au chapitre en cours</string>
     <string name="m_newest_first">Plus récents</string>
@@ -15,6 +27,8 @@
     <string name="m_source_settings">Réglages de la source</string>
     <string name="lib_shelf_books">Livres</string>
     <string name="lib_shelf_manga">Mangas</string>
+    <string name="lib_group_by">Regrouper par</string>
+    <string name="lib_no_group">Aucun regroupement</string>
     <string name="lib_by_all">Tout</string>
     <string name="lib_by_authors">Auteurs</string>
     <string name="lib_by_genres">Genres</string>

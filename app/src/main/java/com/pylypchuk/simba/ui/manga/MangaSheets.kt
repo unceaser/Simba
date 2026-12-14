@@ -35,15 +35,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.pylypchuk.simba.R
 import com.pylypchuk.simba.manga.MangaEntry
 import com.pylypchuk.simba.manga.MangaMode
-import com.pylypchuk.simba.manga.RemoteImage
 import com.pylypchuk.simba.reader.SwitchRow
 import com.pylypchuk.simba.ui.theme.LocalDarkTheme
 
@@ -51,7 +52,7 @@ import com.pylypchuk.simba.ui.theme.LocalDarkTheme
 private fun MangaSheet(
     title: String,
     onDismiss: () -> Unit,
-    manga: MangaEntry? = null,
+    isTitleSheet: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -69,23 +70,24 @@ private fun MangaSheet(
             val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
             val bars = WindowCompat.getInsetsController(window, view)
             bars.isAppearanceLightNavigationBars = !dark
-            bars.isAppearanceLightStatusBars = !dark && manga != null
+            bars.isAppearanceLightStatusBars = !dark && isTitleSheet
         }
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (!manga?.thumbnail.isNullOrBlank()) {
-                    RemoteImage(manga.thumbnail, manga.sourceId, Modifier.size(40.dp, 56.dp).clip(RoundedCornerShape(9.dp)))
-                    Spacer(Modifier.width(12.dp))
-                }
+            Row(
+                Modifier.fillMaxWidth().padding(start = if (isTitleSheet) 16.dp else 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     title, Modifier.weight(1f).semantics { heading() },
-                    style = if (manga != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                    fontWeight = if (manga != null) FontWeight.SemiBold else FontWeight.Bold,
-                    maxLines = if (manga != null) 2 else 3, overflow = TextOverflow.Ellipsis,
+                    style = if (isTitleSheet) MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 19.sp, lineHeight = 24.sp, lineBreak = LineBreak.Heading,
+                    ) else MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = if (isTitleSheet) 2 else 3, overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.width(12.dp))
                 IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
@@ -153,7 +155,7 @@ internal fun MangaActionsSheet(
     onBrowser: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    MangaSheet(manga.title, onDismiss, manga) {
+    MangaSheet(manga.title, onDismiss, isTitleSheet = true) {
         ActionGroup {
             Action(Icons.AutoMirrored.Filled.PlaylistAdd, R.string.m_add_to_list, onClick = onCollection)
             Action(Icons.Filled.DoneAll, R.string.m_mark_all_read, enabled = manga.unread > 0, onClick = onMarkRead)

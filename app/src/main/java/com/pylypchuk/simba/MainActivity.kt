@@ -58,6 +58,7 @@ import com.pylypchuk.simba.ui.SettingsScreen
 import com.pylypchuk.simba.ui.StatsScreen
 import com.pylypchuk.simba.ui.manga.MangaBrowseScreen
 import com.pylypchuk.simba.ui.manga.MangaDetailsScreen
+import com.pylypchuk.simba.manga.ChapterNotifications
 import com.pylypchuk.simba.ui.manga.MangaGlobalSearchScreen
 import com.pylypchuk.simba.ui.manga.MangaMigrateScreen
 import com.pylypchuk.simba.ui.manga.MangaReaderScreen
@@ -172,6 +173,7 @@ private val StackSaver = Saver<MutableList<Screen>, ArrayList<String>>(
 
 class MainActivity : ComponentActivity() {
     private val incoming = mutableStateOf<Uri?>(null)
+    private val chapterAlert = mutableStateOf<Intent?>(null)
 
     /** Мова інтерфейсу з налаштувань застосовується до всієї активності. */
     override fun attachBaseContext(newBase: Context) {
@@ -201,7 +203,10 @@ class MainActivity : ComponentActivity() {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.foundation.LocalOverscrollFactory provides rubber,
                 ) {
-                    SimbaRoot(incoming.value) { incoming.value = null }
+                    SimbaRoot(incoming.value, chapterAlert.value) {
+                        incoming.value = null
+                        chapterAlert.value = null
+                    }
                 }
             }
         }
@@ -227,6 +232,10 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(i: Intent?) {
         if (i == null) return
+        if (i.action == ChapterNotifications.OPEN) {
+            chapterAlert.value = i
+            return
+        }
         val uri: Uri? = when (i.action) {
             Intent.ACTION_VIEW -> i.data
             Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) {
@@ -274,7 +283,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
+private fun SimbaRoot(incoming: Uri?, chapterAlert: Intent?, onIncomingHandled: () -> Unit) {
     val stack = rememberSaveable(saver = StackSaver) { mutableListOf<Screen>(Screen.Library).toMutableStateList() }
     val snackbar = remember { SnackbarHostState() }
     var progress by remember { mutableStateOf<ImportProgress?>(null) }
@@ -349,6 +358,19 @@ private fun SimbaRoot(incoming: Uri?, onIncomingHandled: () -> Unit) {
                 }
             }
         }
+    }
+
+    LaunchedEffect(chapterAlert) {
+        val intent = chapterAlert ?: return@LaunchedEffect
+        onIncomingHandled()
+        val id = intent.data?.lastPathSegment ?: return@LaunchedEffect
+        val entry = com.pylypchuk.simba.manga.MangaGraph.library.get(id) ?: return@LaunchedEffect
+        if (entry.alertHistory == null) return@LaunchedEffect
+        ChapterNotifications.dismiss(id)
+        val chapter = intent.getStringExtra("chapter")
+        val details = Screen.MangaDetails(id)
+        if (stack.lastOrNull() != details) push(details)
+        if (chapter != null && entry.chapters.any { it.url == chapter }) push(Screen.MangaReader(id, chapter))
     }
 
     LaunchedEffect(incoming) {

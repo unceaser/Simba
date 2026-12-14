@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -205,10 +206,14 @@ fun LibraryScreen(
     BackHandler(active && addOpen) { addOpen = false }
     BackHandler(active && searching && !addOpen) { searching = false; query = "" }
 
-    val shownBooks = remember(books, query, filter, app.sort) {
+    val matchingBooks = remember(books, query) {
         val q = query.trim()
-        books.asSequence()
-            .filter { q.isEmpty() || it.title.contains(q, true) || it.author.contains(q, true) || it.series.contains(q, true) }
+        if (q.isEmpty()) books else books.filter {
+            it.title.contains(q, true) || it.author.contains(q, true) || it.series.contains(q, true)
+        }
+    }
+    val shownBooks = remember(matchingBooks, filter, app.sort) {
+        matchingBooks.asSequence()
             .filter { filter.matches(it) }
             .let { seq ->
                 when (app.sort) {
@@ -219,10 +224,12 @@ fun LibraryScreen(
                 }
             }.toList()
     }
-    val shownManga = remember(mangas, query, filter, app.sort) {
+    val matchingManga = remember(mangas, query) {
         val q = query.trim()
-        mangas.asSequence()
-            .filter { q.isEmpty() || it.title.contains(q, true) || it.author.orEmpty().contains(q, true) }
+        if (q.isEmpty()) mangas else mangas.filter { it.title.contains(q, true) || it.author.orEmpty().contains(q, true) }
+    }
+    val shownManga = remember(matchingManga, filter, app.sort) {
+        matchingManga.asSequence()
             .filter { filter.matches(it) }
             .let { seq ->
                 when (app.sort) {
@@ -418,16 +425,18 @@ fun LibraryScreen(
                                 }
                             }
                         }
-                        item(span = { GridItemSpan(maxLineSpan) }, key = "groupby") {
-                            Box(Modifier.animateItem()) { GroupByRow(groupBy, mangaShelf) { groupBy = it } }
-                        }
                         item(span = { GridItemSpan(maxLineSpan) }, key = "filters") {
-                            Box(Modifier.animateItem()) {
-                                FilterRow(
-                                    selected = filter,
-                                    count = { f -> if (mangaShelf) mangas.count { f.matches(it) } else books.count { f.matches(it) } },
-                                ) { filter = it }
+                            val counts = remember(mangaShelf, matchingBooks, matchingManga) {
+                                LibFilter.entries.associateWith { f ->
+                                    if (mangaShelf) matchingManga.count { f.matches(it) }
+                                    else matchingBooks.count { f.matches(it) }
+                                }
                             }
+                            ShelfControls(
+                                manga = mangaShelf, group = groupBy, filter = filter, counts = counts,
+                                onGroup = { groupBy = it }, onFilter = { filter = it },
+                                modifier = Modifier.animateItem(),
+                            )
                         }
                         val empty = if (grouped) groups.isEmpty() else if (mangaShelf) shownManga.isEmpty() else shownBooks.isEmpty()
                         if (empty) {
@@ -503,7 +512,8 @@ fun LibraryScreen(
 
         // Затемнення під розгорнутим меню "Додати книги". Колись тут було ще й розмиття фону,
         // але на слабших GPU воно щокадру не встигало — лишили легке затемнення.
-        AnimatedVisibility(visible = addOpen, enter = fadeIn(tween(200)), exit = fadeOut(tween(180))) {
+        val addMenu = updateTransition(addOpen, label = "addBooks")
+        addMenu.AnimatedVisibility(visible = { it }, enter = fadeIn(tween(220)), exit = fadeOut(tween(180))) {
             Box(
                 Modifier.fillMaxSize()
                     .background(Color.Black.copy(alpha = if (LocalDarkTheme.current) 0.62f else 0.42f))
@@ -527,7 +537,7 @@ fun LibraryScreen(
             )
         } else if (books.isNotEmpty() || mangas.isNotEmpty()) {
             AddBooksSpeedDial(
-                open = addOpen,
+                transition = addMenu,
                 onToggle = { addOpen = !addOpen },
                 onFiles = { addOpen = false; pickFiles() },
                 onFolder = { addOpen = false; pickFolder() },

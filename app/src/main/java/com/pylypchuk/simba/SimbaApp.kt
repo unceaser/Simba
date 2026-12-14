@@ -21,6 +21,7 @@ class SimbaApp : Application() {
         super.onCreate()
         Graph.init(this)
         L.init(this, Graph.settings.app.value.language)
+        Graph.io.launch { com.pylypchuk.simba.manga.ChapterNotifications.reconcile() }
         com.pylypchuk.simba.update.AppUpdater.init(this)
     }
 }

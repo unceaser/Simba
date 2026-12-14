@@ -43,6 +43,12 @@ object MangaImages {
 
     fun cached(url: String): ImageBitmap? = mem.get(url)
 
+    /** Для сповіщень не робимо окремого мережевого запиту за обкладинкою. */
+    internal fun localCover(url: String): Bitmap? {
+        val file = File(coverDir, mangaKey(url))
+        return if (file.isFile) decodeScaled(file, 144) else null
+    }
+
     private suspend fun fetch(url: String, sourceId: Long?): ByteArray = netLimit.withPermit {
         val src = sourceId?.let { Extensions.source(it) } as? HttpSource
         val req = if (src != null) GET(url, src.headers) else GET(url)

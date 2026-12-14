@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Манга й манхва (розширення Mihon/Tachiyomi) -->
 <resources>
+    <string name="m_alert_channel">Нові розділи</string>
+    <string name="m_alert_enabled">Сповіщення ввімкнено. Simba шукає нові розділи щогодини. Щоб заощадити заряд, Android може відкласти перевірку.</string>
+    <string name="m_alert_disabled">Сповіщення для цього тайтлу вимкнено.</string>
+    <string name="m_alert_permission">Дозвольте сповіщення від Simba, щоб дізнаватися про вихід нових розділів.</string>
+    <string name="m_alert_failed">Не вдалося запланувати перевірку розділів. Спробуйте ще раз.</string>
+    <string name="m_alert_read">Читати</string>
+    <plurals name="m_alert_new">
+        <item quantity="one">%d новий розділ</item>
+        <item quantity="few">%d нові розділи</item>
+        <item quantity="many">%d нових розділів</item>
+        <item quantity="other">%d нових розділів</item>
+    </plurals>
+
     <string name="m_back_to_top">Повернутися на початок</string>
     <string name="m_locate_chapter">Перейти до поточного розділу</string>
     <string name="m_newest_first">Спочатку нові</string>
@@ -15,6 +28,8 @@
     <string name="m_source_settings">Налаштування джерела</string>
     <string name="lib_shelf_books">Книги</string>
     <string name="lib_shelf_manga">Манга</string>
+    <string name="lib_group_by">Групування</string>
+    <string name="lib_no_group">Без групування</string>
     <string name="lib_by_all">Усе</string>
     <string name="lib_by_authors">Автори</string>
     <string name="lib_by_genres">Жанри</string>
