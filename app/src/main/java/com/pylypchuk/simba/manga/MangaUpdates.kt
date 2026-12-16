@@ -96,7 +96,7 @@ object MangaUpdates {
                     )
                 }
             }
-            val chapters = SenkuroChapters.supplement(source, cur, upd.chapters)
+            val chapters = upd.chapters
             currentCoroutineContext().ensureActive()
             if (lib.get(id)?.let(eligible) != true) return@withLock 0
             // Не стираємо прогрес, коли сайт тимчасово повернув порожню відповідь.

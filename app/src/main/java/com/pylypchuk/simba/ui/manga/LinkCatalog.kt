@@ -14,7 +14,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
-import org.jsoup.Jsoup
 import java.io.IOException
 
 // Стабільний ідентифікатор англомовного розширення. Домен читаємо з його налаштувань.
@@ -71,7 +70,6 @@ internal suspend fun searchCatalogs(text: String, page: Int, history: suspend ()
         val searches = buildList<suspend () -> MangasPage> {
             if (page == 1) add(history)
             add { catalogPage(page, title = text) }
-            add { searchIndex(page, text) }
         }
         combineResults(searches.map { search ->
             async {
@@ -90,53 +88,31 @@ internal fun combineResults(results: List<Result<MangasPage>>, text: String): Ma
     val pages = results.mapNotNull { it.getOrNull() }
     val items = pages.flatMap { it.mangas }.distinctBy { it.url.trimEnd('/') }
         .sortedByDescending { it.title.equals(text, ignoreCase = true) }
-    // Порожня історія не означає, що мережевий пошук вдався.
-    val remote = results.takeLast(2)
+    // Порожня історія не означає, що мережевий пошук вдався. Мережевий пошук завжди останній.
+    val remote = results.takeLast(1)
     if (items.isEmpty() && remote.isNotEmpty() && remote.all { it.isFailure }) {
         throw checkNotNull(remote.first().exceptionOrNull())
     }
     return MangasPage(items, pages.any { it.hasNextPage })
 }
 
-internal suspend fun catalogPage(page: Int, title: String? = null, latest: Boolean = false): MangasPage {
-    val sort = when {
-        title != null -> "Best Match"
-        latest -> "Latest Updates"
-        else -> "Popularity"
-    }
-    val url = "https://weebcentral.com/search/data".toHttpUrl().newBuilder()
-        .addQueryParameter("sort", sort)
-        .addQueryParameter("order", "Descending")
-        .addQueryParameter("display_mode", "Full Display")
-        .addQueryParameter("offset", ((page - 1) * 32).toString())
-        .apply { if (title != null) addQueryParameter("text", title) }
-        .build()
-    return parseSeries(requestText(GET(url)))
-}
-
-internal fun parseSeries(html: String): MangasPage {
-    val doc = Jsoup.parse(html, "https://weebcentral.com/")
-    val matches = doc.select("a[href*=/series/]").mapNotNull { link ->
-        val id = link.attr("href").substringAfter("/series/").substringBefore("/")
-        val image = link.selectFirst("img[alt]") ?: return@mapNotNull null
-        val title = image.attr("alt").removeSuffix(" cover").trim()
-        if (!id.matches(Regex("[A-Z0-9]{26}")) || title.isBlank()) return@mapNotNull null
-        val cover = image.absUrl("src").takeIf { it.startsWith("https://") }
-        CatalogResult("/read/weebcentral/$id", title, cover)
-    }
-    return MangasPage(matches.distinctBy { it.url }, doc.selectFirst("button[hx-get*=/search/data]") != null)
-}
-
 private const val PAGE_SIZE = 24
 private val json = Json { ignoreUnknownKeys = true }
 
-private suspend fun searchIndex(page: Int, title: String): MangasPage {
+/** Пошук, «Популярне» й «Нове» беремо з відкритого API MangaDex, а не з розмітки сайтів. */
+internal suspend fun catalogPage(page: Int, title: String? = null, latest: Boolean = false): MangasPage {
     val url = "https://api.mangadex.org/manga".toHttpUrl().newBuilder()
         .addQueryParameter("limit", PAGE_SIZE.toString())
         .addQueryParameter("offset", ((page - 1) * PAGE_SIZE).toString())
         .addQueryParameter("includes[]", "cover_art")
         .addQueryParameter("availableTranslatedLanguage[]", "en")
-        .addQueryParameter("title", title)
+        .apply {
+            when {
+                title != null -> addQueryParameter("title", title).addQueryParameter("order[relevance]", "desc")
+                latest -> addQueryParameter("order[latestUploadedChapter]", "desc")
+                else -> addQueryParameter("order[followedCount]", "desc")
+            }
+        }
         .build()
     val request = GET(url).newBuilder()
         .header("Accept", "application/json")
