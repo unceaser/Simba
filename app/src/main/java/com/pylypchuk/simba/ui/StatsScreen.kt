@@ -28,6 +28,13 @@ import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -82,8 +89,15 @@ import kotlin.math.roundToInt
 /**
  * Статистика книг і манги (у манги свій журнал сесій); перемикач "Книги | Манга" — угорі екрана.
  * @param startManga з чого почати: з манги чи з книг
+ * @param onSessions відкрити екран усіх сесій полиці, починаючи з поточного періоду
+ * @param onOpenSession відкрити книгу чи тайтл, з якого сесія
  */
-fun StatsScreen(onBack: () -> Unit, startManga: Boolean = false) {
+fun StatsScreen(
+    onBack: () -> Unit,
+    startManga: Boolean = false,
+    onSessions: (manga: Boolean, span: SessionSpan) -> Unit = { _, _ -> },
+    onOpenSession: (manga: Boolean, session: ReadingSession) -> Unit = { _, _ -> },
+) {
     var manga by rememberSaveable { mutableStateOf(startManga) }
     val repo = if (manga) Graph.mangaSessions else Graph.sessions
     val sessions by repo.sessions.collectAsState()
@@ -95,8 +109,15 @@ fun StatsScreen(onBack: () -> Unit, startManga: Boolean = false) {
     var period by rememberSaveable { mutableStateOf(StatsPeriod.WEEK) }
     val data = remember(sessions, period) { StatsCalc.compute(sessions, period) }
     val palette = chartPalette()
+    val recent = remember(data) { data.log.sortedByDescending { it.start }.take(3) }
+    var details by remember { mutableStateOf<ReadingSession?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val deletedText = stringResource(R.string.ses_deleted)
+    val undoText = stringResource(R.string.ses_undo)
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.stats_title)) },
@@ -105,16 +126,7 @@ fun StatsScreen(onBack: () -> Unit, startManga: Boolean = false) {
             )
         },
     ) { padding ->
-        val kind: @Composable () -> Unit = { ShelfSwitch(manga, null, null) { manga = it } }
-        if (loaded && sessions.isEmpty()) {
-            Column(Modifier.padding(padding).padding(horizontal = 16.dp).padding(top = 4.dp)) {
-                kind()
-                EmptyStats(Modifier.weight(1f), manga)
-            }
-            return@Scaffold
-        }
-        val today = remember { LocalDate.now() }
-        val grouped = remember(data) { data.log.groupBy { StatsCalc.date(it.start) } }
+        val empty = loaded && sessions.isEmpty()
         val per = stringResource(period.per)
         LazyColumn(
             contentPadding = PaddingValues(
@@ -123,7 +135,13 @@ fun StatsScreen(onBack: () -> Unit, startManga: Boolean = false) {
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item(key = "kind") { kind() }
+            // Перемикач завжди той самий елемент списку, навіть коли одна з полиць порожня:
+            // інакше він створюється наново й "пігулка" не перекочується, а з'являється одразу
+            item(key = "kind") { ShelfSwitch(manga, null, null) { manga = it } }
+            if (empty) {
+                item(key = "empty") { EmptyStats(Modifier.fillParentMaxHeight(0.8f), manga) }
+                return@LazyColumn
+            }
             // Один ряд фільтра над усім, що він охоплює
             item(key = "period") {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -187,25 +205,64 @@ fun StatsScreen(onBack: () -> Unit, startManga: Boolean = false) {
                     }
                 }
             }
-            item(key = "logTitle") {
-                Text(
-                    if (data.log.isEmpty()) stringResource(R.string.stats_no_sessions, per)
-                    else stringResource(R.string.stats_sessions_count, data.log.size),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+            // Повний журнал живе на окремому екрані; тут лише останні сесії періоду й вхід туди
+            item(key = "recent") {
+                RecentSessions(
+                    recent = recent, total = data.log.size, per = per, manga = manga,
+                    onDetails = { details = it },
+                    onAll = { onSessions(manga, SessionSpan.of(period)) },
                 )
             }
-            grouped.forEach { (day, list) ->
-                item(key = "d$day") {
-                    Text(
-                        Fmt.dayTitle(day, today) + " · " + Fmt.duration(list.sumOf { it.activeMs }),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
-                    )
+        }
+    }
+
+    details?.let { s ->
+        SessionSheet(
+            s = s, manga = manga,
+            onDismiss = { details = null },
+            onOpen = { details = null; onOpenSession(manga, s) },
+            onDelete = {
+                details = null
+                repo.delete(s.id)
+                scope.launch {
+                    if (snackbar.showSnackbar(deletedText, undoText, withDismissAction = true) == SnackbarResult.ActionPerformed) repo.add(s)
                 }
-                items(list, key = { it.id }) { s -> SessionRow(s) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun RecentSessions(
+    recent: List<ReadingSession>,
+    total: Int,
+    per: String,
+    manga: Boolean,
+    onDetails: (ReadingSession) -> Unit,
+    onAll: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(start = 4.dp, top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.ses_recent), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            if (total > 0) {
+                Text(Fmt.sessionsWord(total) + " " + per, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        if (recent.isEmpty()) {
+            Text(
+                stringResource(R.string.stats_no_sessions, per),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+            )
+        }
+        recent.forEachIndexed { i, s ->
+            SessionListItem(s, manga, groupShape(i, recent.size), showDate = true, onClick = { onDetails(s) })
+        }
+        Spacer(Modifier.height(10.dp))
+        FilledTonalButton(onClick = onAll, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+            Text(stringResource(R.string.ses_see_all))
+            Spacer(Modifier.width(6.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp))
         }
     }
 }
@@ -306,35 +363,6 @@ private fun ChartCard(title: String, subtitle: String, content: @Composable () -
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
             content()
-        }
-    }
-}
-
-private val timeFmt = DateTimeFormatter.ofPattern("HH:mm")
-
-@Composable
-private fun SessionRow(s: ReadingSession) {
-    val zone = java.time.ZoneId.systemDefault()
-    val start = java.time.Instant.ofEpochMilli(s.start).atZone(zone)
-    val end = java.time.Instant.ofEpochMilli(s.end).atZone(zone)
-    val pagesText = if (s.pages > 0) " · " + stringResource(R.string.pages_short, s.pages) else ""
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.width(56.dp)) {
-                Text(timeFmt.format(start), style = MaterialTheme.typography.labelLarge)
-                Text(timeFmt.format(end), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Box(Modifier.width(3.dp).height(34.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.primary))
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(s.bookTitle.ifBlank { stringResource(R.string.untitled) }, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val from = (s.fromProgress * 100).roundToInt()
-                val to = (s.toProgress * 100).roundToInt()
-                Text(
-                    "${s.format}$pagesText · $from% → $to%",
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Text(Fmt.duration(s.activeMs), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         }
     }
 }

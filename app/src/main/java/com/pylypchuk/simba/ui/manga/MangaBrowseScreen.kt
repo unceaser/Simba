@@ -176,10 +176,7 @@ private fun SourcesTab(
     val prefs by MangaGraph.library.prefs.collectAsState()
     val langs = remember(prefs) { MangaGraph.library.languages() }
     val groups = remember(installed, prefs) {
-        installed.filter { it.status == InstalledExt.Status.Loaded && (prefs.showNsfw || !it.nsfw) }
-            .flatMap { e -> e.sources.map { it to e } }
-            // Багатомовні розширення створюють джерело на кожну мову — показуємо лише обрані мови
-            .filter { (s, e) -> s.lang in langs || e.lang != "all" }
+        visibleSources(installed, prefs.showNsfw, langs)
             .sortedWith(compareBy({ langOrder(it.first.lang, langs) }, { it.first.name.lowercase() }))
             .groupBy { it.first.lang }
     }
@@ -239,6 +236,15 @@ private fun SourcesTab(
         }
     }
 }
+
+/**
+ * Джерела, які людина бачить у каталозі. Багатомовні розширення створюють джерело на кожну мову,
+ * тож показуємо (і рахуємо на головному екрані) лише обрані мови.
+ */
+internal fun visibleSources(installed: List<InstalledExt>, showNsfw: Boolean, langs: Set<String>) =
+    installed.filter { it.status == InstalledExt.Status.Loaded && (showNsfw || !it.nsfw) }
+        .flatMap { e -> e.sources.map { it to e } }
+        .filter { (s, e) -> s.lang in langs || e.lang != "all" }
 
 private fun langOrder(lang: String, preferred: Set<String>): Int = when {
     lang == L.locale.language -> 0

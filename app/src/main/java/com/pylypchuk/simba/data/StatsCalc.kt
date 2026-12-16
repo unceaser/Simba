@@ -105,6 +105,13 @@ object Fmt {
     fun weekdayDate(d: LocalDate): String = pattern("EEEEdMMMM").format(d).cap()
     fun shortDate(ms: Long): String = pattern("dMMMyyyy").format(StatsCalc.date(ms))
 
+    /** Коротко для рядка списку: «Сьогодні», «Вчора», «пн, 14 груд.» або з роком, якщо не цього року. */
+    fun compactDay(d: LocalDate, today: LocalDate): String = when (d) {
+        today -> L.s(R.string.today)
+        today.minusDays(1) -> L.s(R.string.yesterday)
+        else -> pattern(if (d.year == today.year) "EEEdMMM" else "dMMMyyyy").format(d).cap()
+    }
+
     fun dayTitle(d: LocalDate, today: LocalDate): String = when (d) {
         today -> L.s(R.string.today)
         today.minusDays(1) -> L.s(R.string.yesterday)

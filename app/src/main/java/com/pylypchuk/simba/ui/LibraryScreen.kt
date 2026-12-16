@@ -87,6 +87,7 @@ import com.pylypchuk.simba.manga.MangaGraph
 import com.pylypchuk.simba.manga.Extensions
 import com.pylypchuk.simba.ui.manga.MangaCard
 import com.pylypchuk.simba.ui.manga.MangaListItem
+import com.pylypchuk.simba.ui.manga.visibleSources
 import com.pylypchuk.simba.ui.manga.AddToMangaListSheet
 import com.pylypchuk.simba.manga.MangaUpdates
 import com.pylypchuk.simba.manga.SmartCatalog
@@ -178,7 +179,11 @@ fun LibraryScreen(
     val last7 = remember(shelfSessions) { StatsCalc.last7Days(shelfSessions) }
     val quotesCount = remember(books) { books.sumOf { it.quotes.size } }
     val lastQuote = remember(books) { books.flatMap { it.quotes }.maxByOrNull { it.created } }
-    val sourcesCount = remember(installed) { installed.sumOf { it.sources.size } }
+    val mangaPrefs by MangaGraph.library.prefs.collectWhile(active)
+    // Те саме число, що й список джерел у каталозі: без мов, які людина не обрала
+    val sourcesCount = remember(installed, mangaPrefs) {
+        visibleSources(installed, mangaPrefs.showNsfw, MangaGraph.library.languages()).size
+    }
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(LibFilter.ALL) }

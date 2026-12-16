@@ -56,6 +56,9 @@ import com.pylypchuk.simba.ui.ReadListsScreen
 import com.pylypchuk.simba.ui.SettingsPage
 import com.pylypchuk.simba.ui.SettingsScreen
 import com.pylypchuk.simba.ui.StatsScreen
+import com.pylypchuk.simba.ui.SessionSpan
+import com.pylypchuk.simba.ui.SessionsScreen
+import com.pylypchuk.simba.data.ReadingSession
 import com.pylypchuk.simba.ui.manga.MangaBrowseScreen
 import com.pylypchuk.simba.ui.manga.MangaDetailsScreen
 import com.pylypchuk.simba.manga.ChapterNotifications
@@ -81,6 +84,8 @@ sealed interface Screen {
     data class Settings(val page: SettingsPage = SettingsPage.OVERVIEW) : Screen
     data object Quotes : Screen
     data object Stats : Screen
+    /** Усі сесії читання полиці книг або манги. */
+    data class Sessions(val manga: Boolean, val span: SessionSpan) : Screen
     data object ReadLists : Screen
     data class ReadList(val id: String) : Screen
 
@@ -114,6 +119,7 @@ private val StackSaver = Saver<MutableList<Screen>, ArrayList<String>>(
                 is Screen.Settings -> "S|${s.page.name}"
                 Screen.Quotes -> "Q"
                 Screen.Stats -> "T"
+                is Screen.Sessions -> "SS|${s.manga}|${s.span.name}"
                 Screen.ReadLists -> "RL"
                 is Screen.ReadList -> "R1|${s.id}"
                 is Screen.Reader -> "B|${s.id}" + (s.jumpTo?.let { "|${it.chapter}|${it.block}|${it.offset}" } ?: "")
@@ -158,6 +164,10 @@ private val StackSaver = Saver<MutableList<Screen>, ArrayList<String>>(
                 "S" -> Screen.Settings(SettingsPage.entries.find { it.name == p.getOrNull(1) } ?: SettingsPage.OVERVIEW)
                 "Q" -> Screen.Quotes
                 "T" -> Screen.Stats
+                "SS" -> Screen.Sessions(
+                    p.getOrNull(1).toBoolean(),
+                    SessionSpan.entries.find { it.name == p.getOrNull(2) } ?: SessionSpan.ALL,
+                )
                 "RL" -> Screen.ReadLists
                 "R1" -> p.getOrNull(1)?.let { Screen.ReadList(it) }
                 "B" -> p.getOrNull(1)?.let { id ->
@@ -456,6 +466,11 @@ private fun SimbaRoot(incoming: Uri?, chapterAlert: Intent?, onIncomingHandled: 
             }
             holder.SaveableStateProvider(screen.toString()) {
                 val back: () -> Unit = { pop() }
+                val openSessions: (Boolean, SessionSpan) -> Unit = { manga, span -> push(Screen.Sessions(manga, span)) }
+                // З сесії — до книги (одразу в читалку) або до сторінки тайтлу манги
+                val openSession: (Boolean, ReadingSession) -> Unit = { manga, s ->
+                    push(if (manga) Screen.MangaDetails(s.bookId) else Screen.Reader(s.bookId))
+                }
                 when (screen) {
                     Screen.Library -> Unit
 
@@ -473,7 +488,14 @@ private fun SimbaRoot(incoming: Uri?, chapterAlert: Intent?, onIncomingHandled: 
                         onOpenQuote = { bookId, pos -> push(Screen.Reader(bookId, pos)) },
                     )
 
-                    Screen.Stats -> StatsScreen(onBack = back)
+                    Screen.Stats -> StatsScreen(onBack = back, onSessions = openSessions, onOpenSession = openSession)
+
+                    is Screen.Sessions -> SessionsScreen(
+                        manga = screen.manga,
+                        startSpan = screen.span,
+                        onBack = back,
+                        onOpen = { openSession(screen.manga, it) },
+                    )
 
                     Screen.ReadLists -> ReadListsScreen(onBack = back, onOpenList = { push(Screen.ReadList(it)) })
 
@@ -544,7 +566,7 @@ private fun SimbaRoot(incoming: Uri?, chapterAlert: Intent?, onIncomingHandled: 
 
                     is Screen.MangaSourceSettings -> SourceSettingsScreen(screen.sourceId, onBack = back)
 
-                    Screen.MangaStats -> StatsScreen(onBack = back, startManga = true)
+                    Screen.MangaStats -> StatsScreen(onBack = back, startManga = true, onSessions = openSessions, onOpenSession = openSession)
 
                     is Screen.LibraryGroup -> LibraryGroupScreen(
                         manga = screen.manga,

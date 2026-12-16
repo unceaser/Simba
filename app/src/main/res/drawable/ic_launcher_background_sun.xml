@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Те саме тло, що й ic_launcher_background (Каберне): три кола відтінків кольору палітри. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#987E18"
+        android:pathData="M0,0 H108 V108 H0 Z" />
+    <path
+        android:fillColor="#B8981D"
+        android:pathData="M14,54 A40,40 0 1,0 94,54 A40,40 0 1,0 14,54 Z" />
+    <path
+        android:fillColor="#D0AC21"
+        android:pathData="M24,54 A30,30 0 1,0 84,54 A30,30 0 1,0 24,54 Z" />
+</vector>
