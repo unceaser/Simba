@@ -558,6 +558,69 @@ object Extensions {
             }
         }
 
+    /**
+     * Встановлює розширення з APK-файлу на телефоні (як "приватне розширення" у Mihon).
+     * Підпис не перевіряємо проти репозиторіїв: якщо ключ не з доданого репозиторію, розширення
+     * лишається "недовіреним", доки людина явно не натисне "Довіряти". Уже встановлене розширення
+     * з тим самим пакетом замінюється; якщо нове не завантажиться, повертаємо попереднє.
+     */
+    suspend fun installFromFile(uri: android.net.Uri): Result<InstalledExt> = withContext(Dispatchers.IO) {
+        runCatching {
+            val tmpDir = File(ctx.cacheDir, "ext_dl").apply { mkdirs() }
+            val tmp = File(tmpDir, "local-${System.nanoTime()}.apk")
+            try {
+                ctx.contentResolver.openInputStream(uri)?.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                    ?: error("Unable to read the file")
+                val info = ctx.packageManager.getPackageArchiveInfo(tmp.absolutePath, FLAGS) ?: error("Invalid APK")
+                check(isExtension(info)) { "Not an extension" }
+                check(extensionLib(info) in SUPPORTED_LIBS) { "Unsupported extension" }
+                check(!signatures(info).isNullOrEmpty()) { "APK is not signed" }
+                val pkg = info.packageName
+                check(pkg !in _busy.getAndUpdate { it + pkg }) { "Installation already in progress" }
+                try {
+                    val target = File(dir, "$pkg.ext")
+                    val staged = File(dir, "$pkg.ext.part")
+                    val backup = File(dir, "$pkg.bak")
+                    staged.delete()
+                    tmp.copyTo(staged, overwrite = true)
+                    check(staged.setReadOnly()) { "Unable to protect extension" }
+                    val hadOld = target.isFile
+                    if (hadOld) {
+                        backup.setWritable(true)
+                        backup.delete()
+                        target.copyTo(backup)
+                    }
+                    try {
+                        target.setWritable(true)
+                        android.system.Os.rename(staged.path, target.path)
+                        loadOne(pkg)
+                        val ext = _installed.value.firstOrNull { it.pkg == pkg } ?: error("Unable to load extension")
+                        val ok = ext.status == InstalledExt.Status.Loaded || ext.status == InstalledExt.Status.Untrusted
+                        if (!ok) error((ext.status as? InstalledExt.Status.Failed)?.message ?: "Unable to load extension")
+                        ext
+                    } catch (e: Throwable) {
+                        if (hadOld) {
+                            android.system.Os.rename(backup.path, target.path)
+                        } else {
+                            target.setWritable(true)
+                            target.delete()
+                        }
+                        loadOne(pkg)
+                        throw e
+                    } finally {
+                        staged.delete()
+                        backup.setWritable(true)
+                        backup.delete()
+                    }
+                } finally {
+                    _busy.update { it - pkg }
+                }
+            } finally {
+                tmp.delete()
+            }
+        }
+    }
+
     suspend fun uninstall(pkg: String) = withContext(Dispatchers.IO) {
         File(dir, "$pkg.ext").apply { setWritable(true) }.delete()
         lock.withLock { _installed.value = _installed.value.filterNot { it.pkg == pkg } }

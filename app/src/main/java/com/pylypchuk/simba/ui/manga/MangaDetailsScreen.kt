@@ -114,7 +114,7 @@ fun MangaDetailsScreen(
 
     suspend fun refresh(force: Boolean) {
         if (source == null) return
-        if (!force && !manga.needsChapterRefresh()) return
+        if (!force && !manga.needsOpenRefresh()) return
         val cached = manga.chapters.isNotEmpty() || manga.publisherChapters.isNotEmpty()
         refreshing = true
         error = null
@@ -131,7 +131,14 @@ fun MangaDetailsScreen(
             refreshing = false
         }
     }
-    LaunchedEffect(mangaId, source) { refresh(force = false) }
+    // Перевіряємо раз на відкриття сторінки: стан переживає читалку поверх неї,
+    // тож повернення з читання нічого не оновлює
+    var openChecked by rememberSaveable(mangaId) { mutableStateOf(false) }
+    LaunchedEffect(mangaId, source) {
+        if (source == null || openChecked) return@LaunchedEffect
+        openChecked = true
+        refresh(force = false)
+    }
 
     val chapters = remember(manga.chapters, ascending) { if (ascending) manga.chapters.reversed() else manga.chapters }
     val links = remember(manga.publisherChapters, ascending) {

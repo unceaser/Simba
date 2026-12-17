@@ -455,4 +455,22 @@
     <string name="ses_delete_text">Ihre Zeit und Seiten werden in der Statistik nicht mehr gezählt.</string>
     <string name="ses_deleted">Sitzung gelöscht</string>
     <string name="ses_undo">Rückgängig</string>
+    <string name="app_icon">App-Symbol</string>
+    <string name="app_icon_match">Wie das Farbschema</string>
+    <string name="app_icon_match_sub">Das Symbol auf dem Startbildschirm übernimmt die Farbe des Schemas</string>
+    <!-- Collections screen -->
+    <string name="col_search">Sammlungen und Titel durchsuchen</string>
+    <string name="col_sort_custom">Eigene Reihenfolge</string>
+    <string name="col_sort_recent">Zuletzt gelesen</string>
+    <string name="col_sort_largest">Größte zuerst</string>
+    <string name="col_sort_progress">Am weitesten gelesen</string>
+    <string name="col_filter_mine">Eigene</string>
+    <string name="col_filter_smart">Smart</string>
+    <string name="col_filter_unfinished">Nicht fertig</string>
+    <string name="col_none_text">Keine Sammlung passt zur Suche oder zu den Filtern.</string>
+    <string name="col_done_pct">%d %% gelesen</string>
+    <plurals name="col_count">
+        <item quantity="one">%d Sammlung</item>
+        <item quantity="other">%d Sammlungen</item>
+    </plurals>
 </resources>

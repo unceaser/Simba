@@ -338,4 +338,9 @@
         <item quantity="many">%d collections supprimées</item>
         <item quantity="other">%d collections supprimées</item>
     </plurals>
+    <string name="m_dl_active">En cours</string>
+    <string name="m_refresh_on_open">Actualiser à l’ouverture</string>
+    <string name="m_refresh_on_open_note">Chercher de nouveaux chapitres à chaque ouverture de ce titre</string>
+    <string name="m_ext_from_file">Installer depuis un fichier</string>
+    <string name="m_ext_from_file_sub">APK d’extension depuis le téléphone</string>
 </resources>

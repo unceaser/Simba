@@ -861,8 +861,10 @@ private fun PagedView(
     var zoomed by remember { mutableStateOf(false) }
     jump.jump = { p -> pager.scrollToPage(p) }
 
+    // Прогрес — лише коли сторінка вже стала: запис у бібліотеку перескладає весь екран, і посеред
+    // анімації гортання це давало пропущений кадр (сторінка "смикалась" під кінець)
     LaunchedEffect(pager) {
-        snapshotFlow { pager.currentPage }.collect { p -> onPage(p.coerceAtMost(count - 1)) }
+        snapshotFlow { pager.settledPage }.collect { p -> onPage(p.coerceAtMost(count - 1)) }
     }
     // Догорнули до кінця — за мить відкриваємо наступний розділ
     LaunchedEffect(pager, next) {
@@ -914,12 +916,19 @@ private fun PagedView(
         }
     }
 
+    // Типова доводка — пружина, що бере швидкість пальця: на швидкому свайпі сторінка проскакує
+    // ціль і повертається назад ("трусіння" в кінці). tween не проскакує, але ігнорує швидкість —
+    // ривок на стику. SmoothSnapSpec підхоплює швидкість і зупиняється рівно на сторінці.
+    val fling = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(
+        state = pager,
+        snapAnimationSpec = remember { SmoothSnapSpec() },
+    )
     if (mode == MangaMode.VERTICAL) {
-        VerticalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed, beyondViewportPageCount = 1) { pageContent(it) }
+        VerticalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed, beyondViewportPageCount = 1, flingBehavior = fling) { pageContent(it) }
     } else {
         val dir = if (mode == MangaMode.RTL) LayoutDirection.Rtl else LayoutDirection.Ltr
         androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides dir) {
-            HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed, beyondViewportPageCount = 1) { i ->
+            HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed, beyondViewportPageCount = 1, flingBehavior = fling) { i ->
                 androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { pageContent(i) }
             }
         }

@@ -36,6 +36,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.core.graphics.drawable.toBitmap
+import com.pylypchuk.simba.LauncherIcon
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -129,6 +137,82 @@ internal fun AppearancePreferences() {
                     }
                 }
             }
+        }
+    }
+    AppIconCard(app.palette, app.iconPalette)
+}
+
+/** Колір іконки на робочому столі: як у теми або свій. */
+@Composable
+private fun AppIconCard(theme: AppPalette, icon: AppPalette?) {
+    SettingsCard(stringResource(R.string.app_icon)) {
+        SwitchRow(stringResource(R.string.app_icon_match), stringResource(R.string.app_icon_match_sub), icon == null) { on ->
+            Graph.settings.updateApp { it.copy(iconPalette = if (on) null else it.palette) }
+        }
+        androidx.compose.animation.AnimatedVisibility(icon != null) {
+            val chosen = icon ?: theme
+            // Уся палітра видна одразу — сіткою, без прихованої прокрутки
+            Surface(
+                shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            ) {
+                Column(Modifier.padding(horizontal = 8.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
+                        val columns = if (maxWidth >= 280.dp) 5 else 3
+                        val cell = maxWidth / columns
+                        val size = minOf(cell - 10.dp, 64.dp)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AppPalette.entries.chunked(columns).forEach { row ->
+                                Row(Modifier.fillMaxWidth()) {
+                                    row.forEach { p ->
+                                        IconChoice(p, p == icon, size, Modifier.width(cell)) {
+                                            Graph.settings.updateApp { it.copy(iconPalette = p) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        stringResource(chosen.label), modifier = Modifier.padding(top = 10.dp),
+                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IconChoice(palette: AppPalette, selected: Boolean, size: androidx.compose.ui.unit.Dp, modifier: Modifier, onClick: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val px = with(LocalDensity.current) { size.roundToPx() }
+    val image = remember(palette, px) {
+        androidx.core.content.ContextCompat.getDrawable(ctx, LauncherIcon.iconRes(palette))
+            ?.toBitmap(px, px)?.asImageBitmap()
+    }
+    val colors = MaterialTheme.colorScheme
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0.86f, label = "iconScale")
+    val label = stringResource(palette.label)
+    Box(
+        modifier.aspectRatio(1f).clip(CircleShape)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(size).graphicsLayer { scaleX = scale; scaleY = scale }
+                .then(if (selected) Modifier.border(3.dp, colors.primary, CircleShape).padding(5.dp) else Modifier)
+                .clip(CircleShape),
+        ) {
+            if (image != null) androidx.compose.foundation.Image(image, null, Modifier.fillMaxSize())
+        }
+        if (selected) {
+            Icon(
+                Icons.Filled.Check, null, tint = colors.onPrimary,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 2.dp, bottom = 2.dp)
+                    .size(20.dp).background(colors.primary, CircleShape).padding(3.dp),
+            )
         }
     }
 }

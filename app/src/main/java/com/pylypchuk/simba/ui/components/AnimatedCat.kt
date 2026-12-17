@@ -60,6 +60,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
@@ -181,11 +183,13 @@ private class CatMotion(
     val earL: State<Float>,
     val whisk: State<Float>,
     val tilt: State<Float>,
+    /** Дихання: 0..1 (вдих). */
+    val breathe: State<Float>,
 )
 
 private val StillMotion = CatMotion(
     mutableFloatStateOf(1f), mutableFloatStateOf(0f), mutableFloatStateOf(0f),
-    mutableFloatStateOf(0f), mutableFloatStateOf(0f), mutableFloatStateOf(0f),
+    mutableFloatStateOf(0f), mutableFloatStateOf(0f), mutableFloatStateOf(0f), mutableFloatStateOf(0f),
 )
 
 @Composable
@@ -275,12 +279,43 @@ private fun rememberCatMotion(seed: Int): CatMotion {
         label = "tilt",
     )
 
-    return CatMotion(blink, lookX, earR, earL, whisk, tilt)
+    // Спокійне дихання: повільний вдих, трохи швидший видих
+    val breatheCycle = 3400 + seed * 260
+    val breathe = t.animateFloat(
+        0f, 0f,
+        infiniteRepeatable(
+            keyframes {
+                durationMillis = breatheCycle
+                0f at 0; 1f at (breatheCycle * 0.45f).toInt() using FastOutSlowInEasing
+                0f at breatheCycle using FastOutSlowInEasing
+            }
+        ),
+        label = "breathe",
+    )
+
+    return CatMotion(blink, lookX, earR, earL, whisk, tilt, breathe)
 }
 /**
- * Живий котик: кліпає, роздивляється, ворушить вухами й вусами, легенько хитає головою.
- * Торкніться — підстрибне, скаже "мяу" й випустить сердечка.
+ * Компанія котиків на одній картці: коли торкаються одного, інші повертають до нього погляд і насторожують вушка.
+ */
+class CatChorus {
+    internal var event by mutableStateOf<CatCall?>(null)
+        private set
+    private var next = 0
+
+    internal fun call(from: Int, x: Float) {
+        event = CatCall(next++, from, x)
+    }
+}
+
+internal class CatCall(val id: Int, val from: Int, val x: Float)
+
+/**
+ * Живий котик: дихає, кліпає, роздивляється, ворушить вухами й вусами, легенько хитає головою.
+ * Торкніться — [voice] нявкне чи замурчить: при нявканні котик підстрибне й примружиться, при
+ * мурчанні — заплющить очі й тремтітиме, а від нього розходитимуться хвилі. Сердечка — завжди.
  * [seed] зсуває ритм анімацій, щоб кілька котиків поруч не кліпали синхронно.
+ * [badge] — фіксовані кольори кружечка замість кольорів теми.
  */
 @Composable
 fun AnimatedCatBadge(
@@ -290,6 +325,10 @@ fun AnimatedCatBadge(
     description: String = stringResource(R.string.cat_description),
     say: String = stringResource(R.string.cat_meow),
     seed: Int = 0,
+    badge: List<Color>? = null,
+    voice: CatVoice? = null,
+    chorus: CatChorus? = null,
+    appearDelay: Long = -1,
 ) {
     // Після повернення на екран (розблокування тощо) котик якусь мить стоїть: інакше безперервна
     // анімація не дає черзі кадрів спорожніти, і дотики відчутно запізнюються (~3 кадри)
@@ -326,18 +365,108 @@ fun AnimatedCatBadge(
     val earL by motion.earL
     val whisk by motion.whisk
     val tilt by motion.tilt
+    val breathe by motion.breathe
+
     val jump = remember { Animatable(0f) }
     val squash = remember { Animatable(1f) }
+    val spin = remember { Animatable(0f) }
+    // Реакції на дотик і на сусідів: примруження, погляд убік, насторожені вушка, тремтіння від мурчання
+    val eyes = remember { Animatable(1f) }
+    val glance = remember { Animatable(0f) }
+    val perk = remember { Animatable(0f) }
+    val rumble = remember { Animatable(0f) }
+    val appear = remember { Animatable(if (appearDelay >= 0) 0f else 1f) }
     val hearts = remember { mutableStateListOf<Heart>() }
+    val rings = remember { mutableStateListOf<Int>() }
     var meow by remember { mutableIntStateOf(0) }
     var nextHeart by remember { mutableIntStateOf(0) }
+    var centerX by remember { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
+    val view = androidx.compose.ui.platform.LocalView.current
     val jumpPx = with(LocalDensity.current) { (size * 0.32f).toPx() }
+    val purrs = voice == CatVoice.PURR
+    // Час для тремтіння мурчання: тікає лише, поки котик мурчить
+    var buzzTime by remember { mutableFloatStateOf(0f) }
+    val rumbling = rumble.value > 0f
+    LaunchedEffect(rumbling) {
+        if (!rumbling) return@LaunchedEffect
+        val start = androidx.compose.runtime.withFrameNanos { it }
+        while (true) androidx.compose.runtime.withFrameNanos { buzzTime = (it - start) / 1e9f }
+    }
+
+    // Поява: котики по черзі вистрибують на картку
+    LaunchedEffect(Unit) {
+        if (appearDelay >= 0) {
+            delay(appearDelay)
+            appear.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 320f))
+        }
+    }
+    // Сусіда торкнулися — дивимося на нього, вушка вгору
+    LaunchedEffect(chorus?.event) {
+        val e = chorus?.event ?: return@LaunchedEffect
+        if (e.from == seed) return@LaunchedEffect
+        val dir = if (e.x < centerX) -1f else 1f
+        launch { perk.animateTo(1f, tween(160)); delay(900); perk.animateTo(0f, tween(400)) }
+        glance.animateTo(dir * 3.2f, tween(220, easing = FastOutSlowInEasing))
+        delay(1300)
+        glance.animateTo(0f, tween(500, easing = FastOutSlowInEasing))
+    }
+
+    fun react() {
+        meow++
+        chorus?.call(seed, centerX)
+        repeat(if (purrs) 2 else 3) {
+            hearts.add(Heart(nextHeart++, Random.nextFloat() * 1.2f - 0.6f, 0.16f + Random.nextFloat() * 0.1f))
+        }
+        if (purrs) {
+            scope.launch {
+                eyes.animateTo(0.08f, tween(260, easing = FastOutSlowInEasing))
+                delay(1300)
+                eyes.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
+            }
+            scope.launch {
+                repeat(3) { rings.add(nextHeart++); delay(420) }
+            }
+            scope.launch {
+                rumble.animateTo(1f, tween(200))
+                delay(1200)
+                rumble.animateTo(0f, tween(300))
+            }
+            // Мурчання ще й відчувається: легкі тактильні "тики" (з урахуванням системних налаштувань)
+            scope.launch {
+                repeat(30) {
+                    view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                    delay(50)
+                }
+            }
+        } else {
+            scope.launch {
+                eyes.animateTo(0.35f, tween(120))
+                delay(520)
+                eyes.animateTo(1f, tween(260))
+            }
+            scope.launch { perk.animateTo(-1f, tween(120)); perk.animateTo(0f, spring(dampingRatio = 0.4f, stiffness = 300f)) }
+            scope.launch {
+                squash.animateTo(0.86f, tween(90))
+                launch { squash.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
+                // Кошеня на радощах ще й перекидається в повітрі
+                if (voice == CatVoice.KITTEN_MEOW && meow % 3 == 0) {
+                    launch { spin.snapTo(0f); spin.animateTo(360f, tween(520, easing = FastOutSlowInEasing)); spin.snapTo(0f) }
+                }
+                jump.animateTo(-jumpPx, tween(180, easing = FastOutSlowInEasing))
+                jump.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+            }
+        }
+    }
 
     Box(
-        modifier.size(size * 1.5f),
+        modifier.size(size * 1.5f).onGloballyPositioned {
+            centerX = it.positionInRoot().x + it.size.width / 2f
+        },
         contentAlignment = Alignment.Center,
     ) {
+        // Хвилі мурчання
+        rings.forEach { id -> key(id) { PurrRing(size, look.heart) { rings.remove(id) } } }
         // Сердечка злітають угору
         hearts.forEach { h ->
             key(h.id) { FloatingHeart(h, size, look.heart) { hearts.remove(h) } }
@@ -346,28 +475,29 @@ fun AnimatedCatBadge(
             Modifier
                 .size(size)
                 .graphicsLayer {
-                    translationY = jump.value
-                    scaleX = 2f - squash.value
-                    scaleY = squash.value
+                    val a = appear.value
+                    val b = breathe * 0.022f
+                    // Тремтіння мурчання: дрібно й часто, не зсуваючи котика з місця
+                    val r = rumble.value
+                    val buzz = if (r > 0f) kotlin.math.sin(buzzTime * 2 * Math.PI * 14).toFloat() * r else 0f
+                    translationY = jump.value + (1f - a) * size.toPx() * 0.25f - breathe * size.toPx() * 0.012f
+                    translationX = buzz * size.toPx() * 0.012f
+                    scaleX = (2f - squash.value) * (0.4f + 0.6f * a) * (1f + b * 0.5f)
+                    scaleY = squash.value * (0.4f + 0.6f * a) * (1f + b)
+                    rotationZ = spin.value + buzz * 1.2f
+                    alpha = a.coerceIn(0f, 1f)
                 }
                 .shadow(6.dp, CircleShape)
                 .clip(CircleShape)
-                .background(Brush.radialGradient(look.badge ?: simbaBadgeColors()))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                    meow++
-                    repeat(3) {
-                        hearts.add(Heart(nextHeart++, Random.nextFloat() * 1.2f - 0.6f, 0.16f + Random.nextFloat() * 0.1f))
-                    }
-                    scope.launch {
-                        squash.animateTo(0.86f, tween(90))
-                        launch { squash.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
-                        jump.animateTo(-jumpPx, tween(180, easing = FastOutSlowInEasing))
-                        jump.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
-                    }
-                }
+                .background(Brush.radialGradient(badge ?: look.badge ?: simbaBadgeColors()))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { react() }
                 .semantics { contentDescription = description },
             contentAlignment = Alignment.Center,
         ) {
+            val blinkNow = minOf(blink, eyes.value)
+            val look2 = lookX + glance.value
+            val earLNow = earL - perk.value * 10f
+            val earRNow = earR + perk.value * 10f
             val img = look.image
             if (img != null) {
                 // Авторський малюнок "оживає": вушка смикаються, вуса ворушаться, голова хитається й дихає
@@ -376,30 +506,30 @@ fun AnimatedCatBadge(
                 val warp = remember { CatWarp() }
                 Canvas(
                     Modifier.fillMaxSize().padding(size * 0.07f).graphicsLayer {
-                        rotationZ = tilt
+                        rotationZ = tilt + glance.value * 0.9f
                         val s = 1f + whisk * 0.005f
                         scaleX = s
                         scaleY = s
-                        translationX = lookX * size.toPx() * 0.004f
+                        translationX = look2 * size.toPx() * 0.004f
                     },
                 ) {
                     drawIntoCanvas { c ->
                         warp.draw(
                             c.nativeCanvas, bitmap.asAndroidBitmap(), this.size.width, this.size.height,
-                            earLeft = -earL * 0.85f, earRight = -earR * 0.85f,
+                            earLeft = -earLNow * 0.85f, earRight = -earRNow * 0.85f,
                             whiskLeft = whisk * 1.4f, whiskRight = -whisk * 1.4f,
                             overlay = blinkBitmap?.asAndroidBitmap(),
                             // blink: 1 — очі відкриті, ~0.08 — заплющені
                             // Очі спершу стискаються (повіки опускаються), а заплющені проступають
                             // лише коли відкриті вже майже сховались — без різкого стрибка й без "подвійного" погляду
-                            overlayAlpha = ((0.62f - blink) / 0.24f).coerceIn(0f, 1f),
-                            eyeSquash = ((1f - blink) / 0.6f).coerceIn(0f, 1f),
+                            overlayAlpha = ((0.62f - blinkNow) / 0.24f).coerceIn(0f, 1f),
+                            eyeSquash = ((1f - blinkNow) / 0.6f).coerceIn(0f, 1f),
                         )
                     }
                 }
             } else {
                 Canvas(Modifier.fillMaxSize().padding(size * 0.09f)) {
-                    drawCat(look, blink, lookX, earL, earR, whisk, tilt)
+                    drawCat(look, blinkNow, look2, earLNow, earRNow, whisk, tilt)
                 }
             }
         }
@@ -409,6 +539,22 @@ fun AnimatedCatBadge(
         }
     }
 }
+
+/** Хвиля мурчання: м'яке кільце розходиться від котика й тане. */
+@Composable
+private fun PurrRing(size: Dp, color: Color, onDone: () -> Unit) {
+    val p = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        p.animateTo(1f, tween(1100, easing = LinearEasing))
+        onDone()
+    }
+    Canvas(Modifier.size(size * 1.5f)) {
+        val v = p.value
+        val r = this.size.minDimension / 2f * (0.66f + 0.34f * FastOutSlowInEasing.transform(v))
+        drawCircle(color.copy(alpha = 0.55f * (1f - v)), radius = r, style = Stroke(width = (1f - v) * 5.dp.toPx() + 1f))
+    }
+}
+
 
 @Composable
 private fun MeowBubble(size: Dp, text: String, color: Color) {

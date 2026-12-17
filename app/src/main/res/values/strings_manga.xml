@@ -328,4 +328,9 @@
         <item quantity="one">%d collection deleted</item>
         <item quantity="other">%d collections deleted</item>
     </plurals>
+    <string name="m_dl_active">In progress</string>
+    <string name="m_refresh_on_open">Refresh when opened</string>
+    <string name="m_refresh_on_open_note">Check for new chapters every time you open this title</string>
+    <string name="m_ext_from_file">Install from file</string>
+    <string name="m_ext_from_file_sub">Extension APK from your phone</string>
 </resources>

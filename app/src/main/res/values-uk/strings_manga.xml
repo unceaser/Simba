@@ -348,4 +348,9 @@
         <item quantity="many">Видалено %d збірок</item>
         <item quantity="other">Видалено %d збірки</item>
     </plurals>
+    <string name="m_dl_active">Завантажується</string>
+    <string name="m_refresh_on_open">Оновлювати при відкритті</string>
+    <string name="m_refresh_on_open_note">Перевіряти нові розділи щоразу, як відкриваєш цей тайтл</string>
+    <string name="m_ext_from_file">Встановити з файлу</string>
+    <string name="m_ext_from_file_sub">APK розширення з телефона</string>
 </resources>

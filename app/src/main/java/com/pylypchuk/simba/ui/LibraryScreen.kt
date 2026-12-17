@@ -113,7 +113,7 @@ fun LibraryScreen(
     onSettings: () -> Unit,
     onStats: () -> Unit,
     onQuotes: () -> Unit,
-    onReadLists: () -> Unit,
+    onReadLists: (manga: Boolean) -> Unit,
     onOpenList: (String) -> Unit,
     onManga: () -> Unit,
     onOpenManga: (String) -> Unit,
@@ -420,7 +420,7 @@ fun LibraryScreen(
                                             if (mangaShelf) LibGroup(list.id, list.name, mangas = list.bookIds.mapNotNull { mangaMap[it] })
                                             else LibGroup(list.id, list.name, books = list.bookIds.mapNotNull { byId[it] })
                                         },
-                                        onAll = if (mangaShelf) null else onReadLists,
+                                        onAll = { onReadLists(mangaShelf) },
                                         smartBusy = smartBusy,
                                         onSmart = ::rebuildCatalog,
                                         onCreate = { if (mangaShelf) creatingMangaList = true else creatingList = true },

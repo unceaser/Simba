@@ -32,6 +32,18 @@ class ChapterRefreshTest {
         assertTrue(fresh.copy(initialized = false).needsChapterRefresh(now))
     }
 
+    @Test fun openRefreshIsOptInPerTitleExceptForEmptyTitles() {
+        val now = 1_000_000L
+        val stale = manga.copy(chaptersCheckedAt = now - 600_000)
+        assertFalse(stale.needsOpenRefresh(now))
+        assertTrue(stale.copy(refreshOnOpen = true).needsOpenRefresh(now))
+        assertFalse(stale.copy(refreshOnOpen = true, chaptersCheckedAt = now).needsOpenRefresh(now + 1_000))
+        assertTrue(stale.copy(chapters = emptyList()).needsOpenRefresh(now))
+        assertTrue(stale.copy(initialized = false).needsOpenRefresh(now))
+        // Старі записи без поля — вимкнено
+        assertFalse(Json.decodeFromString<MangaEntry>(Json.encodeToString(stale)).refreshOnOpen)
+    }
+
     @Test fun automaticRefreshRecognizesPartialCopiesButAcceptsNewChapters() {
         assertTrue(manga.isTruncatedUpdate(api.drop(1)))
         assertTrue(manga.isTruncatedUpdate(api.take(1)))

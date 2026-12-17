@@ -461,4 +461,23 @@
     <string name="ses_delete_text">Il suo tempo e le sue pagine non verranno più conteggiati nelle statistiche.</string>
     <string name="ses_deleted">Sessione eliminata</string>
     <string name="ses_undo">Annulla</string>
+    <string name="app_icon">Icona dell’app</string>
+    <string name="app_icon_match">Come il tema colore</string>
+    <string name="app_icon_match_sub">L’icona nella schermata Home prende il colore del tema</string>
+    <!-- Collections screen -->
+    <string name="col_search">Cerca raccolte e titoli</string>
+    <string name="col_sort_custom">Il mio ordine</string>
+    <string name="col_sort_recent">Lette di recente</string>
+    <string name="col_sort_largest">Più grandi prima</string>
+    <string name="col_sort_progress">Più avanzate</string>
+    <string name="col_filter_mine">Mie</string>
+    <string name="col_filter_smart">Smart</string>
+    <string name="col_filter_unfinished">Non finite</string>
+    <string name="col_none_text">Nessuna raccolta corrisponde alla ricerca o ai filtri.</string>
+    <string name="col_done_pct">%d%% letto</string>
+    <plurals name="col_count">
+        <item quantity="one">%d raccolta</item>
+        <item quantity="many">%d raccolte</item>
+        <item quantity="other">%d raccolte</item>
+    </plurals>
 </resources>

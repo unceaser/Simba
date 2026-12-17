@@ -44,6 +44,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.pylypchuk.simba.R
 import com.pylypchuk.simba.manga.MangaEntry
+import com.pylypchuk.simba.manga.MangaGraph
 import com.pylypchuk.simba.manga.MangaMode
 import com.pylypchuk.simba.reader.SwitchRow
 import com.pylypchuk.simba.ui.theme.LocalDarkTheme
@@ -159,6 +160,16 @@ internal fun MangaActionsSheet(
         ActionGroup {
             Action(Icons.AutoMirrored.Filled.PlaylistAdd, R.string.m_add_to_list, onClick = onCollection)
             Action(Icons.Filled.DoneAll, R.string.m_mark_all_read, enabled = manga.unread > 0, onClick = onMarkRead)
+        }
+        if (hasSource) {
+            ActionGroup {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    SwitchRow(
+                        stringResource(R.string.m_refresh_on_open), stringResource(R.string.m_refresh_on_open_note),
+                        manga.refreshOnOpen,
+                    ) { on -> MangaGraph.library.update(manga.id) { it.copy(refreshOnOpen = on) } }
+                }
+            }
         }
         ActionGroup {
             Action(Icons.Filled.Download, R.string.m_download_unread, manga.unread,

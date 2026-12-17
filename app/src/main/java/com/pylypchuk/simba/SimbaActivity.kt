@@ -52,7 +52,7 @@ import com.pylypchuk.simba.ui.LibraryGroupScreen
 import com.pylypchuk.simba.ui.LibraryScreen
 import com.pylypchuk.simba.ui.QuotesScreen
 import com.pylypchuk.simba.ui.ReadListScreen
-import com.pylypchuk.simba.ui.ReadListsScreen
+import com.pylypchuk.simba.ui.CollectionsScreen
 import com.pylypchuk.simba.ui.SettingsPage
 import com.pylypchuk.simba.ui.SettingsScreen
 import com.pylypchuk.simba.ui.StatsScreen
@@ -86,7 +86,8 @@ sealed interface Screen {
     data object Stats : Screen
     /** Усі сесії читання полиці книг або манги. */
     data class Sessions(val manga: Boolean, val span: SessionSpan) : Screen
-    data object ReadLists : Screen
+    /** Усі збірки книг або манги. */
+    data class ReadLists(val manga: Boolean = false) : Screen
     data class ReadList(val id: String) : Screen
 
     /** @param jumpTo відкрити книгу одразу в цьому місці (наприклад, на цитаті) */
@@ -120,7 +121,7 @@ private val StackSaver = Saver<MutableList<Screen>, ArrayList<String>>(
                 Screen.Quotes -> "Q"
                 Screen.Stats -> "T"
                 is Screen.Sessions -> "SS|${s.manga}|${s.span.name}"
-                Screen.ReadLists -> "RL"
+                is Screen.ReadLists -> "RL|${s.manga}"
                 is Screen.ReadList -> "R1|${s.id}"
                 is Screen.Reader -> "B|${s.id}" + (s.jumpTo?.let { "|${it.chapter}|${it.block}|${it.offset}" } ?: "")
                 is Screen.MangaBrowse -> "MB$SEP${s.tab}"
@@ -168,7 +169,7 @@ private val StackSaver = Saver<MutableList<Screen>, ArrayList<String>>(
                     p.getOrNull(1).toBoolean(),
                     SessionSpan.entries.find { it.name == p.getOrNull(2) } ?: SessionSpan.ALL,
                 )
-                "RL" -> Screen.ReadLists
+                "RL" -> Screen.ReadLists(p.getOrNull(1).toBoolean())
                 "R1" -> p.getOrNull(1)?.let { Screen.ReadList(it) }
                 "B" -> p.getOrNull(1)?.let { id ->
                     val jump = if (p.size >= 5) Position(p[2].toInt(), p[3].toInt(), p[4].toInt()) else null
@@ -429,7 +430,7 @@ private fun SimbaRoot(incoming: Uri?, chapterAlert: Intent?, onIncomingHandled: 
                     onSettings = { push(Screen.Settings()) },
                     onStats = { push(Screen.Stats) },
                     onQuotes = { push(Screen.Quotes) },
-                    onReadLists = { push(Screen.ReadLists) },
+                    onReadLists = { manga -> push(Screen.ReadLists(manga)) },
                     onOpenList = { push(Screen.ReadList(it)) },
                     onManga = { push(Screen.MangaBrowse()) },
                     onOpenManga = { push(Screen.MangaDetails(it)) },
@@ -497,7 +498,11 @@ private fun SimbaRoot(incoming: Uri?, chapterAlert: Intent?, onIncomingHandled: 
                         onOpen = { openSession(screen.manga, it) },
                     )
 
-                    Screen.ReadLists -> ReadListsScreen(onBack = back, onOpenList = { push(Screen.ReadList(it)) })
+                    is Screen.ReadLists -> CollectionsScreen(
+                        startManga = screen.manga,
+                        onBack = back,
+                        onOpenList = { manga, id -> push(if (manga) Screen.MangaList(id) else Screen.ReadList(id)) },
+                    )
 
                     is Screen.ReadList -> ReadListScreen(screen.id, onBack = back, onOpenBook = { push(Screen.Reader(it.id)) })
 
@@ -516,6 +521,7 @@ private fun SimbaRoot(incoming: Uri?, chapterAlert: Intent?, onIncomingHandled: 
                         onSourceSettings = { push(Screen.MangaSourceSettings(it)) },
                         onGlobalSearch = { push(Screen.MangaSearch(it)) },
                         startTab = screen.tab,
+                        onOpenManga = { push(Screen.MangaDetails(it)) },
                     )
 
                     is Screen.MangaSource -> MangaSourceScreen(

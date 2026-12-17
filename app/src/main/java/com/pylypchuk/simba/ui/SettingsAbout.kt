@@ -33,6 +33,10 @@ import androidx.compose.ui.unit.dp
 import com.pylypchuk.simba.BuildConfig
 import com.pylypchuk.simba.R
 import com.pylypchuk.simba.ui.components.AnimatedCatBadge
+import com.pylypchuk.simba.ui.components.CatChorus
+import com.pylypchuk.simba.ui.components.CatVoice
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.colorResource
 import com.pylypchuk.simba.ui.components.CatLogo
 import com.pylypchuk.simba.ui.components.CatLook
 import com.pylypchuk.simba.ui.components.CatLooks
@@ -74,6 +78,7 @@ internal fun SettingsAbout() {
 
 @Composable
 private fun AboutHero() {
+    val chorus = remember { CatChorus() }
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = Color.Transparent,
@@ -87,7 +92,11 @@ private fun AboutHero() {
                 Modifier.fillMaxWidth().padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                AnimatedCatBadge(104.dp)
+                // Simba тут завжди у своєму рідному червоному кружечку, хоч би яку тему обрано
+                AnimatedCatBadge(
+                    104.dp, badge = listOf(colorResource(R.color.badge_cabernet), Color(0xFF7A111B)),
+                    voice = CatVoice.KITTEN_MEOW, chorus = chorus, seed = 0, appearDelay = 80,
+                )
                 Text(
                     "Simba", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black,
                     textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() },
@@ -110,12 +119,12 @@ private fun AboutHero() {
                     DeveloperCat(
                         look = CatLooks.Ragdoll, name = "Y. Pylypchuk",
                         description = stringResource(R.string.cat_ragdoll_description),
-                        say = stringResource(R.string.cat_meow), seed = 1,
+                        say = stringResource(R.string.cat_meow), seed = 1, voice = CatVoice.MEOW, chorus = chorus,
                     )
                     DeveloperCat(
                         look = CatLooks.Black, name = "Derves",
                         description = stringResource(R.string.cat_black_description),
-                        say = stringResource(R.string.cat_purr), seed = 2,
+                        say = stringResource(R.string.cat_purr), seed = 2, voice = CatVoice.PURR, chorus = chorus,
                     )
                 }
                 Text(
@@ -129,12 +138,15 @@ private fun AboutHero() {
 }
 
 @Composable
-private fun DeveloperCat(look: CatLook, name: String, description: String, say: String, seed: Int) {
+private fun DeveloperCat(look: CatLook, name: String, description: String, say: String, seed: Int, voice: CatVoice, chorus: CatChorus) {
     // Рівні колонки переходять на окремі рядки, коли збільшені підписи не вміщаються поруч.
     val nameSize = MaterialTheme.typography.titleSmall.fontSize
     val width = with(LocalDensity.current) { nameSize.toDp() * 7 + 24.dp }.coerceAtLeast(112.dp)
     Column(Modifier.width(width), horizontalAlignment = Alignment.CenterHorizontally) {
-        AnimatedCatBadge(74.dp, look = look, description = description, say = say, seed = seed)
+        AnimatedCatBadge(
+            74.dp, look = look, description = description, say = say, seed = seed,
+            voice = voice, chorus = chorus, appearDelay = 220L + seed * 140L,
+        )
         Text(
             name, style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,

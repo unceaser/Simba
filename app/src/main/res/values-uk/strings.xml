@@ -467,4 +467,24 @@
     <string name="ses_delete_text">Її час і сторінки більше не враховуватимуться в статистиці.</string>
     <string name="ses_deleted">Сесію видалено</string>
     <string name="ses_undo">Повернути</string>
+    <string name="app_icon">Іконка застосунку</string>
+    <string name="app_icon_match">Як колірна тема</string>
+    <string name="app_icon_match_sub">Іконка на робочому столі бере колір теми</string>
+    <!-- Collections screen -->
+    <string name="col_search">Пошук збірок і тайтлів</string>
+    <string name="col_sort_custom">Мій порядок</string>
+    <string name="col_sort_recent">Нещодавно читані</string>
+    <string name="col_sort_largest">Спершу найбільші</string>
+    <string name="col_sort_progress">Найбільше прочитано</string>
+    <string name="col_filter_mine">Мої</string>
+    <string name="col_filter_smart">Розумні</string>
+    <string name="col_filter_unfinished">Недочитані</string>
+    <string name="col_none_text">Жодна збірка не підходить під пошук чи фільтри.</string>
+    <string name="col_done_pct">%d%% прочитано</string>
+    <plurals name="col_count">
+        <item quantity="one">%d збірка</item>
+        <item quantity="few">%d збірки</item>
+        <item quantity="many">%d збірок</item>
+        <item quantity="other">%d збірки</item>
+    </plurals>
 </resources>

@@ -456,4 +456,22 @@
     <string name="ses_delete_text">Its time and pages will no longer count in the statistics.</string>
     <string name="ses_deleted">Session deleted</string>
     <string name="ses_undo">Undo</string>
+    <string name="app_icon">App icon</string>
+    <string name="app_icon_match">Match color theme</string>
+    <string name="app_icon_match_sub">The home screen icon takes the color of the theme</string>
+    <!-- Collections screen -->
+    <string name="col_search">Search collections and titles</string>
+    <string name="col_sort_custom">My order</string>
+    <string name="col_sort_recent">Recently read</string>
+    <string name="col_sort_largest">Largest first</string>
+    <string name="col_sort_progress">Most finished</string>
+    <string name="col_filter_mine">Mine</string>
+    <string name="col_filter_smart">Smart</string>
+    <string name="col_filter_unfinished">Not finished</string>
+    <string name="col_none_text">No collections match the search or filters.</string>
+    <string name="col_done_pct">%d%% finished</string>
+    <plurals name="col_count">
+        <item quantity="one">%d collection</item>
+        <item quantity="other">%d collections</item>
+    </plurals>
 </resources>

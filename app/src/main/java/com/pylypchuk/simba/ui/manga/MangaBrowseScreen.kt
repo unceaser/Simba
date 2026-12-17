@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restore
@@ -119,6 +120,7 @@ fun MangaBrowseScreen(
     onGlobalSearch: (String) -> Unit,
     onSourceSettings: (Long) -> Unit,
     startTab: Int = 0,
+    onOpenManga: (String) -> Unit = {},
 ) {
     val pager = rememberPagerState(initialPage = startTab) { 3 }
     val scope = rememberCoroutineScope()
@@ -151,7 +153,7 @@ fun MangaBrowseScreen(
             when (page) {
                 0 -> SourcesTab(onOpenSource, onGlobalSearch, onSourceSettings, onExtensions = { scope.launch { pager.animateScrollToPage(1) } })
                 1 -> ExtensionsTab(snackbar)
-                else -> DownloadsTab()
+                else -> DownloadsTab(onOpenManga)
             }
         }
     }
@@ -395,6 +397,23 @@ private fun ExtensionsTab(snackbar: SnackbarHostState) {
             ?: snackbar.showSnackbar(L.s(R.string.m_installed_ok, e.name))
     }
 
+    // APK розширення з телефона. Чужий підпис — одразу питаємо, чи довіряти
+    var fromFile by remember { mutableStateOf(false) }
+    val pickApk = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            fromFile = true
+            val r = Extensions.installFromFile(uri)
+            fromFile = false
+            r.onSuccess { ext ->
+                if (ext.status == InstalledExt.Status.Untrusted) trustAsk = ext
+                else snackbar.showSnackbar(L.s(R.string.m_installed_ok, ext.name))
+            }.onFailure { snackbar.showSnackbar(L.s(R.string.m_install_failed, errorText(it))) }
+        }
+    }
+
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
@@ -432,6 +451,26 @@ private fun ExtensionsTab(snackbar: SnackbarHostState) {
                     } else {
                         Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
+                }
+            }
+        }
+        item(key = "from_file") {
+            Surface(
+                onClick = { pickApk.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream")) },
+                enabled = !fromFile,
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.InstallMobile, null, tint = MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                        Text(stringResource(R.string.m_ext_from_file), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(R.string.m_ext_from_file_sub), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (fromFile) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                 }
             }
         }
@@ -727,10 +766,25 @@ fun ReposContent(snackbar: SnackbarHostState, modifier: Modifier = Modifier) {
 // Завантаження
 // ---------------------------------------------------------------------------------------------
 
+/** Завантажене одного тайтлу: скільки розділів лежить на диску. */
+private data class DownloadedTitle(val id: String, val title: String, val thumbnail: String?, val sourceId: Long?, val chapters: Int)
+
+/** Ключі "мангаId/ключРозділу" → кількість завантажених розділів кожного тайтлу. */
+internal fun groupDownloads(keys: Set<String>): Map<String, Int> =
+    keys.groupingBy { it.substringBefore('/') }.eachCount()
+
 @Composable
-private fun DownloadsTab() {
+private fun DownloadsTab(onOpenManga: (String) -> Unit) {
     val queue by MangaGraph.downloads.queue.collectAsState()
-    if (queue.isEmpty()) {
+    val downloaded by MangaGraph.downloads.downloaded.collectAsState()
+    val titles = remember(downloaded) {
+        groupDownloads(downloaded).map { (id, n) ->
+            val m = MangaGraph.library.get(id)
+            DownloadedTitle(id, m?.title ?: id, m?.thumbnail, m?.sourceId, n)
+        }.sortedBy { it.title.lowercase() }
+    }
+    var deleting by remember { mutableStateOf<DownloadedTitle?>(null) }
+    if (queue.isEmpty() && titles.isEmpty()) {
         EmptyState(stringResource(R.string.m_tab_downloads), stringResource(R.string.m_downloads_empty))
         return
     }
@@ -739,9 +793,23 @@ private fun DownloadsTab() {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item(key = "all") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { MangaGraph.downloads.cancelAll() }) { Text(stringResource(R.string.m_cancel_all)) }
+        if (titles.isNotEmpty()) {
+            item(key = "doneHead") {
+                SectionHead(stringResource(R.string.m_downloaded), pluralStringResource(R.plurals.m_titles, titles.size, titles.size))
+            }
+            items(titles, key = { "t" + it.id }) { t ->
+                DownloadedRow(t, onOpen = { onOpenManga(t.id) }, onDelete = { deleting = t }, modifier = Modifier.animateItem())
+            }
+        }
+        if (queue.isNotEmpty()) {
+            item(key = "all") {
+                Row(Modifier.fillMaxWidth().padding(top = if (titles.isEmpty()) 0.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.m_dl_active), style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).padding(start = 4.dp),
+                    )
+                    TextButton(onClick = { MangaGraph.downloads.cancelAll() }) { Text(stringResource(R.string.m_cancel_all)) }
+                }
             }
         }
         items(queue, key = { it.key }) { t ->
@@ -774,6 +842,52 @@ private fun DownloadsTab() {
                     }
                 }
             }
+        }
+    }
+    deleting?.let { t ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.m_delete_downloads)) },
+            text = { Text(stringResource(R.string.m_delete_downloads_confirm, t.title)) },
+            confirmButton = {
+                TextButton(onClick = { deleting = null; MangaGraph.downloads.deleteManga(t.id) }) {
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun SectionHead(title: String, note: String) {
+    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+        Text(note, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun DownloadedRow(t: DownloadedTitle, onOpen: () -> Unit, onDelete: () -> Unit, modifier: Modifier) {
+    // Розмір рахуємо у фоні: це обхід файлів на диску
+    val size by androidx.compose.runtime.produceState<Long?>(null, t.id, t.chapters) {
+        value = withContext(Dispatchers.IO) {
+            MangaGraph.downloads.mangaDir(t.id).walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        }
+    }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Surface(onClick = onOpen, shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            RemoteImage(t.thumbnail, t.sourceId, Modifier.size(width = 44.dp, height = 62.dp).clip(RoundedCornerShape(8.dp)), targetW = 120)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(t.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    pluralStringResource(R.plurals.m_chapters, t.chapters, t.chapters) +
+                        (size?.let { " · " + android.text.format.Formatter.formatShortFileSize(ctx, it) } ?: ""),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, stringResource(R.string.m_delete_downloads)) }
         }
     }
 }

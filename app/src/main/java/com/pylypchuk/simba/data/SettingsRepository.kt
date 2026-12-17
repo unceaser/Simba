@@ -245,6 +245,8 @@ data class AppSettings(
     /** Мова інтерфейсу: "" — як у системі, інакше код (en, uk, de, es, it, fr). */
     val language: String = "",
     val palette: AppPalette = AppPalette.CABERNET,
+    /** Колір іконки застосунку: null — як колірна тема. */
+    val iconPalette: AppPalette? = null,
     /** Що показувати на головному екрані над книгами. */
     val homeContinue: Boolean = true,
     val homeShortcuts: Boolean = true,
@@ -272,6 +274,7 @@ class SettingsRepository(ctx: Context) {
             language = prefs.getString("language", "") ?: "",
             // Зберігаємо ключ попередніх версій, щоб не скинути вибір користувача.
             palette = runCatching { AppPalette.valueOf(prefs.getString("darkStyle", null) ?: "") }.getOrDefault(AppPalette.CABERNET),
+            iconPalette = prefs.getString("iconPalette", null)?.let { n -> AppPalette.entries.firstOrNull { it.name == n } },
             homeContinue = prefs.getBoolean("homeContinue", true),
             homeShortcuts = prefs.getBoolean("homeShortcuts", true),
             homeReadLists = prefs.getBoolean("homeReadLists", true),
@@ -291,6 +294,7 @@ class SettingsRepository(ctx: Context) {
         _app.value = v
         prefs.edit().putInt("themeMode", v.themeMode).putString("sort", v.sort.name).putBoolean("grid", v.grid)
             .putString("language", v.language).putString("darkStyle", v.palette.name)
+            .putString("iconPalette", v.iconPalette?.name)
             .putBoolean("homeContinue", v.homeContinue).putBoolean("homeShortcuts", v.homeShortcuts)
             .putBoolean("homeReadLists", v.homeReadLists).putInt("shelf", v.shelf).commit()
     }

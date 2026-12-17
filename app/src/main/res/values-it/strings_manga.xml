@@ -338,4 +338,9 @@
         <item quantity="many">%d raccolte eliminate</item>
         <item quantity="other">%d raccolte eliminate</item>
     </plurals>
+    <string name="m_dl_active">In corso</string>
+    <string name="m_refresh_on_open">Aggiorna all’apertura</string>
+    <string name="m_refresh_on_open_note">Cerca nuovi capitoli ogni volta che apri questo titolo</string>
+    <string name="m_ext_from_file">Installa da file</string>
+    <string name="m_ext_from_file_sub">APK dell’estensione dal telefono</string>
 </resources>

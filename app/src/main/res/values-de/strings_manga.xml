@@ -328,4 +328,9 @@
         <item quantity="one">%d Sammlung gelöscht</item>
         <item quantity="other">%d Sammlungen gelöscht</item>
     </plurals>
+    <string name="m_dl_active">Wird geladen</string>
+    <string name="m_refresh_on_open">Beim Öffnen aktualisieren</string>
+    <string name="m_refresh_on_open_note">Bei jedem Öffnen dieses Titels nach neuen Kapiteln suchen</string>
+    <string name="m_ext_from_file">Aus Datei installieren</string>
+    <string name="m_ext_from_file_sub">Erweiterungs-APK vom Telefon</string>
 </resources>

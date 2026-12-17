@@ -61,11 +61,21 @@ data class MangaEntry(
     val alertHistory: List<String>? = null,
     /** Час останнього успішного оновлення списку розділів. */
     val chaptersCheckedAt: Long = 0L,
+    /** Оновлювати список розділів щоразу, як відкриваєш сторінку тайтлу (вмикається для кожного тайтлу окремо). */
+    val refreshOnOpen: Boolean = false,
     @kotlinx.serialization.Transient val publisherChapters: List<PublisherChapter> = emptyList(),
 ) {
     fun needsChapterRefresh(now: Long = System.currentTimeMillis()): Boolean =
         !initialized || (chapters.isEmpty() && publisherChapters.isEmpty()) ||
             chaptersCheckedAt <= 0L || now - chaptersCheckedAt !in 0L until 300_000L
+
+    /**
+     * Чи оновлювати розділи при відкритті сторінки тайтлу: завжди, якщо їх ще немає;
+     * інакше лише для тайтлів з увімкненим «Оновлювати при відкритті».
+     */
+    fun needsOpenRefresh(now: Long = System.currentTimeMillis()): Boolean =
+        !initialized || (chapters.isEmpty() && publisherChapters.isEmpty()) ||
+            (refreshOnOpen && needsChapterRefresh(now))
 
     val unread: Int get() = chapters.count { !it.read }
     val lastChapter: ChapterEntry? get() = chapters.firstOrNull { it.url == lastChapterUrl }

@@ -18,6 +18,25 @@ internal object LauncherIcon {
     private fun alias(palette: AppPalette) =
         if (palette == AppPalette.CABERNET) "MainActivity" else "launcher.${palette.name}"
 
+    /** Іконка ярлика для палітри — для попереднього перегляду в налаштуваннях. */
+    fun iconRes(palette: AppPalette): Int = when (palette) {
+        AppPalette.CABERNET -> R.mipmap.ic_launcher
+        AppPalette.MATCHA -> R.mipmap.ic_launcher_matcha
+        AppPalette.EMERALD -> R.mipmap.ic_launcher_emerald
+        AppPalette.LAGOON -> R.mipmap.ic_launcher_lagoon
+        AppPalette.BLUE -> R.mipmap.ic_launcher_blue
+        AppPalette.PERI -> R.mipmap.ic_launcher_peri
+        AppPalette.AMETHYST -> R.mipmap.ic_launcher_amethyst
+        AppPalette.ORCHID -> R.mipmap.ic_launcher_orchid
+        AppPalette.QUARTZ -> R.mipmap.ic_launcher_quartz
+        AppPalette.TANGERINE -> R.mipmap.ic_launcher_tangerine
+        AppPalette.AMBER -> R.mipmap.ic_launcher_amber
+        AppPalette.SUN -> R.mipmap.ic_launcher_sun
+        AppPalette.MOCHA -> R.mipmap.ic_launcher_mocha
+        AppPalette.GRAPHITE -> R.mipmap.ic_launcher_graphite
+        AppPalette.AMOLED -> R.mipmap.ic_launcher_amoled
+    }
+
     // На Android 8–12 операції окремі. Навіть після переривання має залишитися
     // доступний ярлик, тому спочатку вмикаємо новий, потім прибираємо всі зайві.
     internal fun changes(selected: AppPalette, enabled: Set<AppPalette>) = buildList {
@@ -26,7 +45,7 @@ internal object LauncherIcon {
     }
 
     suspend fun observe(context: Context, settings: Flow<AppSettings>) {
-        settings.map { it.palette }.distinctUntilChanged().collectLatest { palette ->
+        settings.map { it.iconPalette ?: it.palette }.distinctUntilChanged().collectLatest { palette ->
             // Під час перегляду палітр змінюємо ярлик лише після останнього натискання.
             delay(500)
             try {

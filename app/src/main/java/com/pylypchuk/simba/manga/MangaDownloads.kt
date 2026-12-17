@@ -88,6 +88,9 @@ class MangaDownloads(private val scope: CoroutineScope) {
 
     fun dir(mangaId: String, chapterUrl: String) = File(root, "$mangaId/${mangaKey(chapterUrl)}")
 
+    /** Тека всіх завантажених розділів тайтлу. */
+    fun mangaDir(mangaId: String) = File(root, mangaId)
+
     fun isDownloaded(mangaId: String, chapterUrl: String) = "$mangaId/${mangaKey(chapterUrl)}" in _downloaded.value
 
     /** Сторінки завантаженого розділу по порядку. */
