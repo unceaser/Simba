@@ -138,6 +138,8 @@ data class MangaPrefs(
     val seamless: Boolean = false,
     /** Гортати клавішами гучності (окремо від книжкової читалки). */
     val volumeKeys: Boolean = true,
+    /** Дотик до країв екрана гортає (вебтун — прокручує на крок); вимкнено — будь-який дотик лише відкриває меню. */
+    val tapTurn: Boolean = true,
 )
 
 /**

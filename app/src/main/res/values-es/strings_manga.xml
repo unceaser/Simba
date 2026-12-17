@@ -343,4 +343,8 @@
     <string name="m_refresh_on_open_note">Buscar capítulos nuevos cada vez que abras este título</string>
     <string name="m_ext_from_file">Instalar desde archivo</string>
     <string name="m_ext_from_file_sub">APK de extensión desde el teléfono</string>
+    <string name="m_tap_turn">Pasar con toques</string>
+    <string name="m_tap_turn_sub">Toca los bordes para pasar de página; el centro abre el menú</string>
+    <string name="m_tap_turn_sub_webtoon">Toca arriba o abajo para desplazarte un paso; el centro abre el menú</string>
+    <string name="m_tap_turn_sub_all">Toca los bordes de la pantalla para pasar o desplazarte. Desactivado: cualquier toque solo abre el menú</string>
 </resources>

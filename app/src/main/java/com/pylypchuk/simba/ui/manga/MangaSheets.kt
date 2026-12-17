@@ -194,6 +194,8 @@ internal fun MangaModeSheet(
     onMode: (MangaMode) -> Unit,
     seamless: Boolean,
     onSeamless: (Boolean) -> Unit,
+    tapTurn: Boolean,
+    onTapTurn: (Boolean) -> Unit,
     volumeKeys: Boolean,
     onVolumeKeys: (Boolean) -> Unit,
     onDismiss: () -> Unit,
@@ -224,6 +226,12 @@ internal fun MangaModeSheet(
                     SwitchRow(stringResource(R.string.m_seamless), null, seamless, onSeamless)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f))
                 }
+                SwitchRow(
+                    stringResource(R.string.m_tap_turn),
+                    stringResource(if (mode == MangaMode.WEBTOON) R.string.m_tap_turn_sub_webtoon else R.string.m_tap_turn_sub),
+                    tapTurn, onTapTurn,
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f))
                 SwitchRow(stringResource(R.string.opt_volume_keys), null, volumeKeys, onVolumeKeys)
             }
         }

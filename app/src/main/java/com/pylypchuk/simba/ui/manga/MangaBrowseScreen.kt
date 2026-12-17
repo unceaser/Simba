@@ -941,6 +941,9 @@ private fun MangaPreferenceGroups(onImport: () -> Unit, onRepos: (() -> Unit)? =
         SwitchRow(stringResource(R.string.opt_volume_keys), stringResource(R.string.opt_volume_keys_sub), prefs.volumeKeys) { v ->
             MangaGraph.library.updatePrefs { it.copy(volumeKeys = v) }
         }
+        SwitchRow(stringResource(R.string.m_tap_turn), stringResource(R.string.m_tap_turn_sub_all), prefs.tapTurn) { v ->
+            MangaGraph.library.updatePrefs { it.copy(tapTurn = v) }
+        }
         SwitchRow(stringResource(R.string.m_keep_screen), null, prefs.keepScreenOn) { v ->
             MangaGraph.library.updatePrefs { it.copy(keepScreenOn = v) }
         }

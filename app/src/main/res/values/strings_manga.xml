@@ -333,4 +333,8 @@
     <string name="m_refresh_on_open_note">Check for new chapters every time you open this title</string>
     <string name="m_ext_from_file">Install from file</string>
     <string name="m_ext_from_file_sub">Extension APK from your phone</string>
+    <string name="m_tap_turn">Tap to turn</string>
+    <string name="m_tap_turn_sub">Tap the edges to turn the page; the center opens the menu</string>
+    <string name="m_tap_turn_sub_webtoon">Tap the top or bottom to scroll a step; the center opens the menu</string>
+    <string name="m_tap_turn_sub_all">Tap the edges of the screen to turn or scroll. When off, any tap just opens the menu</string>
 </resources>

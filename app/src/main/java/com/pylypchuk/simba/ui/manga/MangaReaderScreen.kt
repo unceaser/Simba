@@ -8,8 +8,8 @@ import android.os.Build
 import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -409,6 +409,7 @@ fun MangaReaderScreen(mangaId: String, startChapterUrl: String, onBack: () -> Un
                     start = chapter,
                     startPage = current,
                     seamless = prefs.seamless,
+                    tapTurn = prefs.tapTurn,
                     loaderFor = ::loaderFor,
                     onPosition = { c, page ->
                         if (c.url != chapterUrl) chapterUrl = c.url
@@ -422,7 +423,7 @@ fun MangaReaderScreen(mangaId: String, startChapterUrl: String, onBack: () -> Un
             }
             else -> androidx.compose.runtime.key(chapterUrl, mode) {
                 PagedView(
-                    loader, mode, startPage = current, onPage = { current = it },
+                    loader, mode, startPage = current, onPage = { current = it }, tapTurn = prefs.tapTurn,
                     next = nextChapter, onNext = { goChapter(nextChapter) },
                     onToggleMenu = { menuVisible = !menuVisible },
                     jump = bus,
@@ -455,6 +456,8 @@ fun MangaReaderScreen(mangaId: String, startChapterUrl: String, onBack: () -> Un
             onMode = { MangaGraph.library.setMode(mangaId, it) },
             seamless = prefs.seamless,
             onSeamless = { v -> MangaGraph.library.updatePrefs { it.copy(seamless = v) } },
+            tapTurn = prefs.tapTurn,
+            onTapTurn = { v -> MangaGraph.library.updatePrefs { it.copy(tapTurn = v) } },
             volumeKeys = prefs.volumeKeys,
             onVolumeKeys = { v -> MangaGraph.library.updatePrefs { it.copy(volumeKeys = v) } },
             onSeek = { p -> scope.launch { bus.jump?.invoke(p) } },
@@ -540,6 +543,7 @@ private fun WebtoonView(
     start: ChapterEntry,
     startPage: Int,
     seamless: Boolean,
+    tapTurn: Boolean,
     loaderFor: (ChapterEntry, Boolean) -> ChapterPages,
     onPosition: (ChapterEntry, Int) -> Unit,
     onChapterDone: (ChapterEntry, Int) -> Unit,
@@ -589,6 +593,8 @@ private fun WebtoonView(
     val screenH = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
     var scale by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
+    var zoomAnim by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val tapTurnNow by androidx.compose.runtime.rememberUpdatedState(tapTurn)
     var targetW by remember { mutableIntStateOf(0) }
     var latestRows by remember(list) { mutableStateOf(rows) }
     SideEffect {
@@ -707,6 +713,7 @@ private fun WebtoonView(
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         val pointers = event.changes.count { it.pressed }
                         if (pointers >= 2) {
+                            zoomAnim?.cancel()
                             val z = event.calculateZoom()
                             scale = (scale * z).coerceIn(1f, 3f)
                             event.changes.forEach { if (it.positionChanged()) it.consume() }
@@ -723,13 +730,35 @@ private fun WebtoonView(
             }
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onDoubleTap = {
-                        scale = if (scale > 1f) 1f else 2f
-                        offsetX = 0f
+                    onDoubleTap = { o ->
+                        // Плавно, і місце під пальцем лишається під пальцем: інакше після різкого стрибка
+                        // масштабу важко зрозуміти, де ти на сторінці
+                        val cx = size.width / 2f
+                        val cy = size.height / 2f
+                        val s0 = scale
+                        val s1 = if (s0 > 1.01f) 1f else 2f
+                        val x0 = offsetX
+                        // Точка стрічки під пальцем (відносно центру, у масштабі 1)
+                        val fx = (o.x - cx - x0) / s0
+                        var scrolled = 0f
+                        zoomAnim?.cancel()
+                        zoomAnim = scope.launch {
+                            androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(280, easing = FastOutSlowInEasing)) { t, _ ->
+                                val s = s0 + (s1 - s0) * t
+                                val maxX = size.width * (s - 1f) / 2f
+                                offsetX = (o.x - cx - fx * s).coerceIn(-maxX, maxX)
+                                scale = s
+                                // Вертикаль — прокруткою стрічки (вона сама масштабується навколо центру)
+                                val want = (o.y - cy) * (1f / s0 - 1f / s)
+                                list.dispatchRawDelta(want - scrolled)
+                                scrolled = want
+                            }
+                        }
                     },
                     onTap = { o ->
                         val h = size.height
                         when {
+                            !tapTurnNow -> onToggleMenu()
                             o.y < h * 0.25f -> scope.launch { list.animateScrollBy(-h * 0.75f) }
                             o.y > h * 0.75f -> scope.launch { list.animateScrollBy(h * 0.75f) }
                             else -> onToggleMenu()
@@ -850,6 +879,7 @@ private fun PagedView(
     mode: MangaMode,
     startPage: Int,
     onPage: (Int) -> Unit,
+    tapTurn: Boolean,
     next: ChapterEntry?,
     onNext: () -> Unit,
     onToggleMenu: () -> Unit,
@@ -881,11 +911,13 @@ private fun PagedView(
 
     fun turn(d: Int) = scope.launch { pager.animateScrollToPage((pager.currentPage + d).coerceIn(0, count)) }
 
-    val tapHandler = Modifier.pointerInput(mode) {
+    val tapHandler = Modifier.pointerInput(mode, tapTurn) {
         detectTapGestures { o ->
             val w = size.width
             val h = size.height
-            if (mode == MangaMode.VERTICAL) {
+            if (!tapTurn) {
+                onToggleMenu()
+            } else if (mode == MangaMode.VERTICAL) {
                 when {
                     o.y < h * 0.3f -> turn(-1)
                     o.y > h * 0.7f -> turn(1)
@@ -938,9 +970,10 @@ private fun PagedView(
 /** Сторінка зі щипковим масштабом і подвійним дотиком. */
 @Composable
 private fun ZoomablePage(onZoomChange: (Boolean) -> Unit, onTap: Modifier, content: @Composable () -> Unit) {
-    val scale = remember { Animatable(1f) }
+    var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     val scope = rememberCoroutineScope()
+    var zoomAnim by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     BoxWithConstraints(
         Modifier.fillMaxSize().clipToBounds()
             .pointerInput(Unit) {
@@ -949,11 +982,12 @@ private fun ZoomablePage(onZoomChange: (Boolean) -> Unit, onTap: Modifier, conte
                     do {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         val multi = event.changes.count { it.pressed } >= 2
-                        if (multi || scale.value > 1.01f) {
+                        if (multi || scale > 1.01f) {
+                            if (multi) zoomAnim?.cancel()
                             val z = event.calculateZoom()
                             val pan = event.calculatePan()
-                            val s = (scale.value * z).coerceIn(1f, 4f)
-                            scope.launch { scale.snapTo(s) }
+                            val s = (scale * z).coerceIn(1f, 4f)
+                            scale = s
                             val maxX = size.width * (s - 1f) / 2f
                             val maxY = size.height * (s - 1f) / 2f
                             val nx = (offset.x + pan.x).coerceIn(-maxX, maxX)
@@ -965,7 +999,8 @@ private fun ZoomablePage(onZoomChange: (Boolean) -> Unit, onTap: Modifier, conte
                             onZoomChange(s > 1.01f && !atEdge)
                         }
                     } while (event.changes.any { it.pressed })
-                    if (scale.value <= 1.01f) {
+                    if (scale <= 1.01f && zoomAnim?.isActive != true) {
+                        scale = 1f
                         offset = Offset.Zero
                         onZoomChange(false)
                     }
@@ -973,15 +1008,18 @@ private fun ZoomablePage(onZoomChange: (Boolean) -> Unit, onTap: Modifier, conte
             }
             .pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = { o ->
-                    scope.launch {
-                        if (scale.value > 1.01f) {
-                            scale.animateTo(1f, spring(stiffness = 500f))
-                            offset = Offset.Zero
-                            onZoomChange(false)
-                        } else {
-                            scale.animateTo(2.2f, spring(stiffness = 500f))
-                            offset = Offset((size.width / 2f - o.x) * 1.2f, (size.height / 2f - o.y) * 1.2f)
-                            onZoomChange(true)
+                    // Масштаб і зсув їдуть разом: місце під пальцем лишається під пальцем
+                    val zoomIn = scale <= 1.01f
+                    val s1 = if (zoomIn) 2.2f else 1f
+                    val o1 = if (zoomIn) Offset((size.width / 2f - o.x) * (s1 - 1f), (size.height / 2f - o.y) * (s1 - 1f)) else Offset.Zero
+                    val s0 = scale
+                    val o0 = offset
+                    onZoomChange(zoomIn)
+                    zoomAnim?.cancel()
+                    zoomAnim = scope.launch {
+                        androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(280, easing = FastOutSlowInEasing)) { t, _ ->
+                            scale = s0 + (s1 - s0) * t
+                            offset = o0 + (o1 - o0) * t
                         }
                     }
                 })
@@ -990,8 +1028,8 @@ private fun ZoomablePage(onZoomChange: (Boolean) -> Unit, onTap: Modifier, conte
     ) {
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                scaleX = scale.value
-                scaleY = scale.value
+                scaleX = scale
+                scaleY = scale
                 translationX = offset.x
                 translationY = offset.y
             },
@@ -1091,6 +1129,8 @@ private fun ReaderMenu(
     onMode: (MangaMode) -> Unit,
     seamless: Boolean,
     onSeamless: (Boolean) -> Unit,
+    tapTurn: Boolean,
+    onTapTurn: (Boolean) -> Unit,
     volumeKeys: Boolean,
     onVolumeKeys: (Boolean) -> Unit,
     onSeek: (Int) -> Unit,
@@ -1123,6 +1163,7 @@ private fun ReaderMenu(
                         MangaModeSheet(
                             mode = mode, onMode = onMode,
                             seamless = seamless, onSeamless = onSeamless,
+                            tapTurn = tapTurn, onTapTurn = onTapTurn,
                             volumeKeys = volumeKeys, onVolumeKeys = onVolumeKeys,
                             onDismiss = { open = false },
                         )

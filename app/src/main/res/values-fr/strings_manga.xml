@@ -343,4 +343,8 @@
     <string name="m_refresh_on_open_note">Chercher de nouveaux chapitres à chaque ouverture de ce titre</string>
     <string name="m_ext_from_file">Installer depuis un fichier</string>
     <string name="m_ext_from_file_sub">APK d’extension depuis le téléphone</string>
+    <string name="m_tap_turn">Tourner d’un toucher</string>
+    <string name="m_tap_turn_sub">Touchez les bords pour tourner la page ; le centre ouvre le menu</string>
+    <string name="m_tap_turn_sub_webtoon">Touchez en haut ou en bas pour défiler d’un pas ; le centre ouvre le menu</string>
+    <string name="m_tap_turn_sub_all">Touchez les bords de l’écran pour tourner ou défiler. Désactivé : tout toucher ouvre seulement le menu</string>
 </resources>

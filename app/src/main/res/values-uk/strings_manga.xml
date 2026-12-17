@@ -353,4 +353,8 @@
     <string name="m_refresh_on_open_note">Перевіряти нові розділи щоразу, як відкриваєш цей тайтл</string>
     <string name="m_ext_from_file">Встановити з файлу</string>
     <string name="m_ext_from_file_sub">APK розширення з телефона</string>
+    <string name="m_tap_turn">Гортати дотиком</string>
+    <string name="m_tap_turn_sub">Дотик до краю гортає сторінку, у центрі — меню</string>
+    <string name="m_tap_turn_sub_webtoon">Дотик угорі чи внизу прокручує на крок, у центрі — меню</string>
+    <string name="m_tap_turn_sub_all">Дотик до країв екрана гортає чи прокручує. Вимкнено — будь-який дотик лише відкриває меню</string>
 </resources>
