@@ -84,7 +84,9 @@ class RubberOverscroll : OverscrollEffect {
     }
 
     override suspend fun applyToFling(velocity: Velocity, performFling: suspend (Velocity) -> Velocity) {
-        val left = performFling(velocity)
+        // performFling повертає СПОЖИТУ швидкість. Колись тут бралась вона замість залишку, і кожен
+        // звичайний свайп у кінці "відбивав" увесь вміст на кілька пікселів (тремтіння сторінок манги)
+        val left = velocity - performFling(velocity)
         // Відпустили — пружно повертаємось; залишок швидкості від удару об край трохи "відбиває" вміст
         val v = Offset(left.x, left.y) * 0.08f
         offset.animateTo(Offset.Zero, spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow), initialVelocity = v)
