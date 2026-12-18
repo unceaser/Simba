@@ -77,7 +77,7 @@ const en = {
     text: 'Simba includes part of the Mihon engine: the source API, the networking layer and the extension loader. Add an extension repository by its link, install sources, and read online or offline.',
     note: 'Simba doesn’t come with any repository — you choose which ones to add.',
     features: [
-      { icon: 'book-open', title: 'Reader modes', text: 'Webtoon strip, right-to-left, left-to-right and vertical pages, with seamless chapters in webtoon mode.' },
+      { icon: 'book-open', title: 'Reader modes', text: 'Webtoon strip, right-to-left, left-to-right and vertical pages, with seamless chapters in webtoon mode. Double-tap to zoom in where you touch. You can turn off tap-to-turn.' },
       { icon: 'sparkle', title: 'Smart catalog', text: 'One tap, and Simba sorts your manga into collections and names them itself.' },
       { icon: 'download', title: 'Background downloads', text: 'Chapters keep downloading after you close the app and pick up where they left off.' },
       { icon: 'sync', title: 'Backups both ways', text: 'A full .simba backup, or a .tachibk for Mihon. Restore from either.' },
@@ -89,8 +89,8 @@ const en = {
   },
   stats: {
     kicker: 'Statistics',
-    title: 'See how you read',
-    text: 'Weekly, monthly and yearly charts, the hours you read most, a reading calendar and streaks — for books and manga separately.',
+    title: 'Reading stats for books and manga',
+    text: 'Weekly, monthly and yearly charts, the hours you read most, a reading calendar and streaks — for books and manga separately. Find reading sessions by title and filter them by date range and duration.',
     cards: [
       { value: '3 h 52 min', label: 'this week' },
       { value: '+18%', label: 'vs last week' },
@@ -105,7 +105,7 @@ const en = {
   themes: {
     kicker: 'Make it yours',
     title: '15 palettes for day and night',
-    text: 'Pick a Pantone-inspired palette. Try it in light and dark mode on this page and in the library preview.',
+    text: 'Pick a Pantone-inspired palette. Try it in light and dark mode on this page and in the library preview. You can choose a separate color for the app icon.',
     modes: { auto: 'System default', light: 'Light', dark: 'Dark' },
     names: {
       matcha: 'Matcha', emerald: 'Emerald', lagoon: 'Lagoon',

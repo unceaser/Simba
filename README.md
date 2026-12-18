@@ -17,7 +17,7 @@ repositories that [Mihon](https://github.com/mihonapp/mihon) uses.
 
 **English** · [Українська](README.uk.md)
 
-[**Download the latest APK**](../../releases/latest)
+[**Simba Reader website**](https://unceaser.github.io/Simba/) · [**Download the latest APK**](../../releases/latest)
 
 </div>
 

@@ -79,7 +79,7 @@ const es: Dict = {
     text: 'Simba incluye parte del motor de Mihon: la API de fuentes, la capa de red y el cargador de extensiones. Añade un repositorio de extensiones con su enlace, instala fuentes y lee en línea o sin conexión.',
     note: 'Simba no trae ningún repositorio: tú eliges cuáles añadir.',
     features: [
-      { icon: 'book-open', title: 'Modos de lectura', text: 'Tira de webtoon, de derecha a izquierda, de izquierda a derecha y páginas verticales, con capítulos sin cortes en el modo webtoon.' },
+      { icon: 'book-open', title: 'Modos de lectura', text: 'Tira de webtoon, de derecha a izquierda, de izquierda a derecha y páginas verticales, con capítulos sin cortes en el modo webtoon. Toca dos veces para ampliar una zona. Puedes desactivar el cambio de página con un toque.' },
       { icon: 'sparkle', title: 'Catálogo inteligente', text: 'Un toque y Simba ordena tu manga en colecciones y les pone nombre.' },
       { icon: 'download', title: 'Descargas en segundo plano', text: 'Los capítulos se siguen descargando aunque cierres la app y continúan donde se quedaron.' },
       { icon: 'sync', title: 'Copias en ambos sentidos', text: 'Una copia completa en .simba o una .tachibk para Mihon. Restaura desde cualquiera de las dos.' },
@@ -91,8 +91,8 @@ const es: Dict = {
   },
   stats: {
     kicker: 'Estadísticas',
-    title: 'Descubre cómo lees',
-    text: 'Gráficos semanales, mensuales y anuales, las horas en que más lees, un calendario de lectura y rachas de días, por separado para libros y manga.',
+    title: 'Estadísticas de lectura de libros y manga',
+    text: 'Gráficos semanales, mensuales y anuales, las horas en que más lees, un calendario de lectura y rachas de días, por separado para libros y manga. Busca sesiones por título y fíltralas por período y duración.',
     cards: [
       { value: '3 h 52 min', label: 'esta semana' },
       { value: '+18 %', label: 'frente a la semana pasada' },
@@ -107,7 +107,7 @@ const es: Dict = {
   themes: {
     kicker: 'A tu gusto',
     title: '15 paletas para el día y la noche',
-    text: 'Elige una paleta inspirada en los colores Pantone. Pruébala en modo claro y oscuro en esta página y en la vista previa de la biblioteca.',
+    text: 'Elige una paleta inspirada en los colores Pantone. Pruébala en modo claro y oscuro en esta página y en la vista previa de la biblioteca. Puedes elegir otro color para el icono de la aplicación.',
     modes: { auto: 'Según el sistema', light: 'Claro', dark: 'Oscuro' },
     names: {
       matcha: 'Matcha', emerald: 'Esmeralda', lagoon: 'Laguna',

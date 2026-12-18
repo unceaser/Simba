@@ -43,7 +43,10 @@ const jsonLd = {
   installUrl: canonical + '#download',
   inLanguage: langs,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  author: { '@type': 'Person', name: 'Y. Pylypchuk' },
+  author: [
+    { '@type': 'Person', name: 'Y. Pylypchuk' },
+    { '@type': 'Person', name: 'Derves' },
+  ],
   sameAs: [REPO_URL],
 };
 

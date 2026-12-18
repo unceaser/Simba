@@ -17,7 +17,7 @@
 
 [English](README.md) · **Українська**
 
-[**Завантажити останній APK**](../../releases/latest)
+[**Офіційний сайт Simba Reader**](https://unceaser.github.io/Simba/uk/) · [**Завантажити останній APK**](../../releases/latest)
 
 </div>
 

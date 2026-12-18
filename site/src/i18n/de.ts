@@ -79,7 +79,7 @@ const de: Dict = {
     text: 'Simba enthält einen Teil der Mihon-Engine: die Quellen-API, die Netzwerkschicht und den Loader für Erweiterungen. Füge ein Erweiterungs-Repository per Link hinzu, installiere Quellen und lies online oder offline.',
     note: 'Simba bringt kein Repository mit – du entscheidest selbst, welche du hinzufügst.',
     features: [
-      { icon: 'book-open', title: 'Lesemodi', text: 'Webtoon-Streifen, von rechts nach links, von links nach rechts und vertikale Seiten; im Webtoon-Modus auch Kapitel ohne Unterbrechung.' },
+      { icon: 'book-open', title: 'Lesemodi', text: 'Webtoon-Streifen, von rechts nach links, von links nach rechts und vertikale Seiten; im Webtoon-Modus auch Kapitel ohne Unterbrechung. Tippe zweimal, um einen Bereich zu vergrößern. Das Umblättern per Tippen lässt sich abschalten.' },
       { icon: 'sparkle', title: 'Smarter Katalog', text: 'Ein Tipp, und Simba ordnet deine Manga in Sammlungen ein und gibt ihnen selbst Namen.' },
       { icon: 'download', title: 'Downloads im Hintergrund', text: 'Downloads laufen weiter, auch wenn du die App schließt, und setzen nach einer Unterbrechung dort fort, wo sie aufgehört haben.' },
       { icon: 'sync', title: 'Sicherungen in beide Richtungen', text: 'Eine vollständige .simba-Sicherung oder eine .tachibk für Mihon. Wiederherstellen lässt sich aus beiden.' },
@@ -91,8 +91,8 @@ const de: Dict = {
   },
   stats: {
     kicker: 'Statistik',
-    title: 'Sieh, wie du liest',
-    text: 'Diagramme für Woche, Monat und Jahr, die Stunden, in denen du am meisten liest, ein Lesekalender und Tage in Folge – getrennt für Bücher und Manga.',
+    title: 'Lesestatistik für Bücher und Manga',
+    text: 'Diagramme für Woche, Monat und Jahr, die Stunden, in denen du am meisten liest, ein Lesekalender und Tage in Folge – getrennt für Bücher und Manga. Suche Lesesitzungen nach Titel und filtere sie nach Zeitraum und Dauer.',
     cards: [
       { value: '3 Std. 52 Min.', label: 'diese Woche' },
       { value: '+18 %', label: 'zur Vorwoche' },
@@ -107,7 +107,7 @@ const de: Dict = {
   themes: {
     kicker: 'Ganz nach deinem Geschmack',
     title: '15 Paletten für Tag und Nacht',
-    text: 'Wähle eine von Pantone inspirierte Palette. Probiere sie im hellen und dunklen Modus auf dieser Seite und in der Bibliotheksvorschau aus.',
+    text: 'Wähle eine von Pantone inspirierte Palette. Probiere sie im hellen und dunklen Modus auf dieser Seite und in der Bibliotheksvorschau aus. Die Farbe des App-Symbols kannst du separat wählen.',
     modes: { auto: 'Wie im System', light: 'Hell', dark: 'Dunkel' },
     names: {
       matcha: 'Matcha', emerald: 'Smaragd', lagoon: 'Lagune',
