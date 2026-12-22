@@ -3,7 +3,7 @@
 <resources>
     <string name="m_alert_channel">Neue Kapitel</string>
     <string name="m_alert_enabled">Benachrichtigungen aktiviert</string>
-    <string name="m_alert_interval">Simba sucht stündlich nach neuen Kapiteln. Android kann die Prüfung verschieben, um Akku zu sparen.</string>
+    <string name="m_alert_interval">Simba sucht etwa stündlich nach neuen Kapiteln. Kommen die Benachrichtigungen zu spät, erlaube in den Manga-Einstellungen die Arbeit im Hintergrund.</string>
     <string name="m_alert_disabled">Benachrichtigungen deaktiviert</string>
     <string name="m_ext_language">Sprache der Erweiterungen</string>
     <string name="m_find_language">Sprache suchen</string>
@@ -337,4 +337,31 @@
     <string name="m_tap_turn_sub">Tippen am Rand blättert um, die Mitte öffnet das Menü</string>
     <string name="m_tap_turn_sub_webtoon">Tippen oben oder unten scrollt einen Schritt, die Mitte öffnet das Menü</string>
     <string name="m_tap_turn_sub_all">Tippen an den Bildschirmrändern blättert oder scrollt. Aus: Jedes Tippen öffnet nur das Menü</string>
+    <string name="m_alert_settings">Benachrichtigungen über neue Kapitel</string>
+    <string name="m_alert_interval_bg">Simba sucht etwa stündlich nach neuen Kapiteln, auch bei geschlossener App.</string>
+    <string name="m_alert_blocked">Benachrichtigungen sind aus</string>
+    <string name="m_alert_blocked_sub">Android zeigt keine Benachrichtigungen von Simba. Tippe, um sie einzuschalten</string>
+    <string name="m_bg_channel">Arbeit im Hintergrund</string>
+    <string name="m_bg_notice">Simba wartet auf neue Kapitel</string>
+    <string name="m_bg_hide">Ausblenden</string>
+    <string name="m_bg_off">Beenden</string>
+    <string name="m_bg_title">Simba im Hintergrund behalten</string>
+    <string name="m_bg_sub">Sucht auch bei geschlossener App nach neuen Kapiteln. Zeigt eine stille Benachrichtigung</string>
+    <string name="m_bg_idle">Wird aktiv, sobald du auf der Seite eines Titels die Glocke einschaltest</string>
+    <string name="m_bg_offer_title">Simba im Hintergrund behalten?</string>
+    <string name="m_bg_offer_text">Android beendet geschlossene Apps, deshalb können Benachrichtigungen über neue Kapitel zu spät oder gar nicht kommen. Lass Simba wie einen Messenger im Hintergrund laufen: Dann wird etwa stündlich nach neuen Kapiteln gesucht, auch bei geschlossener App. Dabei erscheint eine stille Benachrichtigung, die du ausblenden kannst.</string>
+    <string name="m_bg_keep">Behalten</string>
+    <string name="m_bg_later">Nicht jetzt</string>
+    <string name="m_bg_battery">Akkubeschränkungen</string>
+    <string name="m_bg_battery_sub">Android kann Simba beenden, um Akku zu sparen. Tippe, um die Beschränkungen aufzuheben</string>
+    <string name="m_bg_blocked">Hintergrundaktivität ist gesperrt</string>
+    <string name="m_bg_blocked_sub">Die Akkueinstellungen erlauben Simba keine Arbeit im Hintergrund. Tippe, um das zu ändern</string>
+    <string name="m_bg_autostart">Autostart</string>
+    <string name="m_bg_autostart_sub">Prüfe, ob er für Simba erlaubt ist, sonst startet dieses Handy die App vielleicht nicht wieder</string>
+    <string name="m_bg_autostart_title">Autostart erlauben</string>
+    <string name="m_bg_autostart_text">Dieses Handy beendet Apps, die nicht von selbst starten dürfen. Erlaube auf dem nächsten Bildschirm den Autostart für Simba.</string>
+    <string name="m_bg_moto">Hintergrund-Apps verwalten</string>
+    <string name="m_bg_moto_sub">Prüfe, ob dort für Simba „Immer zulassen“ gewählt ist, sonst schränkt dieses Handy die App vielleicht ein</string>
+    <string name="m_bg_moto_text">Motorola schränkt Apps im Hintergrund zusätzlich selbst ein. Öffne „Einstellungen → Akku → Hintergrund-Apps verwalten“ und wähle für Simba „Immer zulassen“. Gibt es diesen Punkt nicht, musst du nichts weiter tun.</string>
+    <string name="m_check_partial">Geprüft: %1$d von %2$d, der Rest folgt beim nächsten Mal</string>
 </resources>

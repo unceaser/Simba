@@ -16,6 +16,7 @@ internal object NotificationChannels {
     private const val LEGACY_CHAPTERS = "manga_chapters"
     private const val CHAPTERS = "manga_chapters_purr"
     private const val FINISHED = "manga_downloads_finished"
+    const val BACKGROUND = "manga_background"
 
     fun chapters(context: Context) = alert(
         context, CHAPTERS, L.s(R.string.m_alert_channel), LEGACY_CHAPTERS, NotificationManager.IMPORTANCE_DEFAULT,
@@ -24,6 +25,18 @@ internal object NotificationChannels {
     fun finished(context: Context) = alert(
         context, FINISHED, L.s(R.string.m_dl_done_title), PROGRESS, NotificationManager.IMPORTANCE_LOW,
     )
+
+    /** Тихий канал постійного сповіщення. Окремий, щоб його можна було сховати, не вимкнувши сповіщень про розділи. */
+    fun background(context: Context): String {
+        val manager = context.getSystemService(NotificationManager::class.java)!!
+        val name = L.s(R.string.m_bg_channel)
+        if (manager.getNotificationChannel(BACKGROUND)?.name != name) {
+            manager.createNotificationChannel(
+                NotificationChannel(BACKGROUND, name, NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
+            )
+        }
+        return BACKGROUND
+    }
 
     // Android зберігає URI між оновленнями, а числовий ідентифікатор ресурсу може змінитись.
     fun sound(context: Context): Uri = Uri.Builder()

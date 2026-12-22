@@ -4,9 +4,6 @@ import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.job.JobInfo
-import android.app.job.JobScheduler
-import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import androidx.core.app.NotificationCompat
@@ -15,7 +12,6 @@ import com.pylypchuk.simba.L
 import com.pylypchuk.simba.SimbaActivity
 import com.pylypchuk.simba.R
 import kotlinx.coroutines.launch
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 // Пам’ятаємо початок списку окремо від бібліотеки: ручне оновлення не має
@@ -33,7 +29,6 @@ internal fun publishedChapters(previous: List<String>, chapters: List<ChapterEnt
 
 internal object ChapterNotifications {
     const val OPEN = "com.pylypchuk.simba.OPEN_CHAPTER_ALERT"
-    private const val JOB = 4201
     private const val ALERT = 4202
     private val app get() = MangaRuntime.app
     private val manager get() = app.getSystemService(NotificationManager::class.java)!!
@@ -44,26 +39,10 @@ internal object ChapterNotifications {
 
     fun allowed(): Boolean = enabledChannel() != null
 
-    /** Одна системна задача на всі підписки. Додавання тайтлу не скидає годинний інтервал. */
-    @Synchronized
-    fun reconcile(): Boolean = runCatching {
-        val scheduler = app.getSystemService(JobScheduler::class.java)!!
-        val scheduled = scheduler.getPendingJob(JOB) != null
-        val needed = MangaGraph.library.entries.value.values.any { it.alertHistory != null }
-        if (!needed && scheduled) scheduler.cancel(JOB)
-        if (!needed || scheduled) return true
-        val job = JobInfo.Builder(JOB, ComponentName(app, ChapterCheckJob::class.java))
-            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-            .setPeriodic(TimeUnit.HOURS.toMillis(1), TimeUnit.MINUTES.toMillis(10))
-            .setPersisted(true)
-            .build()
-        scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
-    }.getOrDefault(false)
-
     fun subscribe(id: String): Boolean {
         val library = MangaGraph.library
         library.update(id) { it.copy(alertHistory = chapterBaseline(it.chapters)) }
-        if (!reconcile()) {
+        if (!ChapterSchedule.reconcile()) {
             library.update(id) { it.copy(alertHistory = null) }
             return false
         }
@@ -79,7 +58,7 @@ internal object ChapterNotifications {
     fun onUnsubscribed(id: String) {
         dismiss(id)
         Graph.io.launch {
-            reconcile()
+            ChapterSchedule.reconcile()
             MangaGraph.library.flush()
         }
     }

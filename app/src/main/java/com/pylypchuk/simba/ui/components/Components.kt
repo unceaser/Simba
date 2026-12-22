@@ -88,6 +88,8 @@ private object CoverCache {
     val cache = object : LruCache<String, ImageBitmap>(48) {}
 }
 
+internal fun releaseBookCovers() = CoverCache.cache.evictAll()
+
 private val COVER_GRADIENTS = listOf(
     listOf(Color(0xFFB71C1C), Color(0xFF4A0A10)),
     listOf(Color(0xFFD84315), Color(0xFF6D1B0F)),

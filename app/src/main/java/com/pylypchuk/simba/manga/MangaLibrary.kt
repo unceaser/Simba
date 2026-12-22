@@ -140,6 +140,10 @@ data class MangaPrefs(
     val volumeKeys: Boolean = true,
     /** Дотик до країв екрана гортає (вебтун — прокручує на крок); вимкнено — будь-який дотик лише відкриває меню. */
     val tapTurn: Boolean = true,
+    /** Не закриватися повністю, щоб сповіщення про нові розділи приходили вчасно. */
+    val background: Boolean = false,
+    /** Цей режим уже пропонували: вдруге самі не питаємо. */
+    val backgroundOffered: Boolean = false,
 )
 
 /**

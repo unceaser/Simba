@@ -267,6 +267,16 @@ class SimbaActivity : ComponentActivity() {
         UserActivity.poke()
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as SimbaApp).onScreenVisible()
+    }
+
+    override fun onStop() {
+        (application as SimbaApp).onScreenHidden()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         // Повернулися в застосунок (наприклад, розблокували телефон після таймера сну)
@@ -275,6 +285,8 @@ class SimbaActivity : ComponentActivity() {
         com.pylypchuk.simba.update.AppUpdater.onResume()
         // Черга завантажень, що лишилась із минулого разу, — продовжуємо
         com.pylypchuk.simba.manga.MangaGraph.downloads.resume()
+        // З фону Android дозволяє запустити сервіс не завжди, а звідси — завжди
+        Graph.io.launch { com.pylypchuk.simba.manga.ChapterSchedule.reconcile() }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {

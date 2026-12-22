@@ -240,6 +240,12 @@ private val stripCache = object : LruCache<String, ImageBitmap>((Runtime.getRunt
 }
 private val stripLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
 
+/** Забуває декодовані сторінки; ті, що зараз на екрані, лишаються. */
+internal fun releaseReaderImages() {
+    stripCache.evictAll()
+    decodedCache.evictAll()
+}
+
 private fun stripKey(file: File, top: Int, bottom: Int, targetW: Int) = "${file.absolutePath}#$top-$bottom@$targetW"
 
 /** Декодує смугу [top, bottom) файлу під ширину стрічки [targetW]. Ту саму смугу двічі одночасно не декодуємо. */

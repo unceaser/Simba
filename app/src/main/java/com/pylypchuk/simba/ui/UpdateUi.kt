@@ -273,7 +273,7 @@ private fun errorText(e: UpdateError): String =
 private fun size(ctx: Context, bytes: Long): String = Formatter.formatShortFileSize(ctx, bytes)
 
 /** Сьогодні — лише час, раніше — дата. */
-private fun checkedLabel(ms: Long): String {
+internal fun checkedLabel(ms: Long): String {
     val then = Calendar.getInstance().apply { timeInMillis = ms }
     val now = Calendar.getInstance()
     val today = then.get(Calendar.YEAR) == now.get(Calendar.YEAR) && then.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR)

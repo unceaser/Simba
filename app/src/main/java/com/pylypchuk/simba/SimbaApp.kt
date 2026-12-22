@@ -12,7 +12,9 @@ import com.pylypchuk.simba.data.SessionRepository
 import com.pylypchuk.simba.data.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 
@@ -22,8 +24,35 @@ class SimbaApp : Application() {
         Graph.init(this)
         L.init(this, Graph.settings.app.value.language)
         Graph.io.launch { LauncherIcon.observe(this@SimbaApp, Graph.settings.app) }
-        Graph.io.launch { com.pylypchuk.simba.manga.ChapterNotifications.reconcile() }
+        Graph.io.launch { com.pylypchuk.simba.manga.ChapterSchedule.reconcile() }
         com.pylypchuk.simba.update.AppUpdater.init(this)
+    }
+
+    private var screens = 0
+    private var release: Job? = null
+
+    fun onScreenVisible() {
+        screens++
+        release?.cancel()
+    }
+
+    /**
+     * У фоновому режимі процес живе й без екранів, і картинки, потрібні лише їм, даремно займали б пам'ять.
+     * Чекаємо хвилину: людина могла перемкнутися на інший застосунок і зараз повернеться.
+     * onTrimMemory тут не допоможе: поки працює сервіс, Android не повідомляє, що екран сховано.
+     */
+    fun onScreenHidden() {
+        if (--screens > 0) return
+        release?.cancel()
+        release = Graph.io.launch {
+            delay(60_000)
+            if (!com.pylypchuk.simba.manga.ChapterWatchService.running) return@launch
+            com.pylypchuk.simba.manga.MangaImages.releaseMemory()
+            com.pylypchuk.simba.ui.manga.releaseReaderImages()
+            com.pylypchuk.simba.ui.components.releaseBookCovers()
+            // Процес тепер простоює до наступної перевірки, і сам збирач сміття прийшов би аж тоді
+            Runtime.getRuntime().gc()
+        }
     }
 }
 

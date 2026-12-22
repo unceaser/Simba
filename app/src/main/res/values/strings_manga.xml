@@ -3,7 +3,7 @@
 <resources>
     <string name="m_alert_channel">New chapters</string>
     <string name="m_alert_enabled">Chapter alerts on</string>
-    <string name="m_alert_interval">Simba checks every hour. Android may delay checks to save battery.</string>
+    <string name="m_alert_interval">Simba checks for new chapters about once an hour. If alerts arrive late, let it run in the background in manga settings.</string>
     <string name="m_alert_disabled">Chapter alerts off</string>
     <string name="m_ext_language">Extension language</string>
     <string name="m_find_language">Find a language</string>
@@ -337,4 +337,31 @@
     <string name="m_tap_turn_sub">Tap the edges to turn the page; the center opens the menu</string>
     <string name="m_tap_turn_sub_webtoon">Tap the top or bottom to scroll a step; the center opens the menu</string>
     <string name="m_tap_turn_sub_all">Tap the edges of the screen to turn or scroll. When off, any tap just opens the menu</string>
+    <string name="m_alert_settings">New chapter alerts</string>
+    <string name="m_alert_interval_bg">Simba checks for new chapters about once an hour, even when it’s closed.</string>
+    <string name="m_alert_blocked">Notifications are off</string>
+    <string name="m_alert_blocked_sub">Android doesn’t show notifications from Simba. Tap to turn them on</string>
+    <string name="m_bg_channel">Running in the background</string>
+    <string name="m_bg_notice">Simba is waiting for new chapters</string>
+    <string name="m_bg_hide">Hide</string>
+    <string name="m_bg_off">Stop</string>
+    <string name="m_bg_title">Keep Simba in the background</string>
+    <string name="m_bg_sub">Checks for new chapters even when Simba is closed. Shows a quiet notification</string>
+    <string name="m_bg_idle">Starts working once you turn on the bell on a title’s page</string>
+    <string name="m_bg_offer_title">Keep Simba in the background?</string>
+    <string name="m_bg_offer_text">Android stops closed apps, so alerts for new chapters can be late or never arrive. Let Simba stay in the background, like messengers do, and it will check about once an hour even when closed. You’ll see a quiet notification that you can hide.</string>
+    <string name="m_bg_keep">Keep running</string>
+    <string name="m_bg_later">Not now</string>
+    <string name="m_bg_battery">Battery restrictions</string>
+    <string name="m_bg_battery_sub">Android may stop Simba to save battery. Tap to lift the restrictions</string>
+    <string name="m_bg_blocked">Background activity is blocked</string>
+    <string name="m_bg_blocked_sub">Battery settings don’t let Simba run in the background. Tap to change this</string>
+    <string name="m_bg_autostart">Autostart</string>
+    <string name="m_bg_autostart_sub">Make sure it’s allowed for Simba, or this phone may not start it again</string>
+    <string name="m_bg_autostart_title">Allow autostart</string>
+    <string name="m_bg_autostart_text">This phone stops apps that aren’t allowed to start on their own. On the next screen, allow autostart for Simba.</string>
+    <string name="m_bg_moto">Manage background apps</string>
+    <string name="m_bg_moto_sub">Make sure Simba is set to “Always allow” there, or this phone may limit it</string>
+    <string name="m_bg_moto_text">Motorola also limits background apps on its own. Open Settings → Battery → Manage background apps and choose “Always allow” for Simba. If your phone doesn’t have this item, there’s nothing else to do.</string>
+    <string name="m_check_partial">Checked %1$d of %2$d, the rest will be retried later</string>
 </resources>

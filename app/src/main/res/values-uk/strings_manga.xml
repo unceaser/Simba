@@ -3,7 +3,7 @@
 <resources>
     <string name="m_alert_channel">Нові розділи</string>
     <string name="m_alert_enabled">Сповіщення ввімкнено</string>
-    <string name="m_alert_interval">Simba перевіряє нові розділи щогодини. Android може відкласти перевірку для економії заряду.</string>
+    <string name="m_alert_interval">Simba перевіряє нові розділи приблизно щогодини. Якщо сповіщення запізнюються, дозвольте їй працювати у фоні в налаштуваннях манги.</string>
     <string name="m_alert_disabled">Сповіщення вимкнено</string>
     <string name="m_ext_language">Мова розширень</string>
     <string name="m_find_language">Знайти мову</string>
@@ -357,4 +357,31 @@
     <string name="m_tap_turn_sub">Дотик до краю гортає сторінку, у центрі — меню</string>
     <string name="m_tap_turn_sub_webtoon">Дотик угорі чи внизу прокручує на крок, у центрі — меню</string>
     <string name="m_tap_turn_sub_all">Дотик до країв екрана гортає чи прокручує. Вимкнено — будь-який дотик лише відкриває меню</string>
+    <string name="m_alert_settings">Сповіщення про нові розділи</string>
+    <string name="m_alert_interval_bg">Simba перевіряє нові розділи приблизно щогодини, навіть коли її закрито.</string>
+    <string name="m_alert_blocked">Сповіщення вимкнено</string>
+    <string name="m_alert_blocked_sub">Android не показує сповіщень від Simba. Торкніться, щоб увімкнути їх</string>
+    <string name="m_bg_channel">Робота у фоні</string>
+    <string name="m_bg_notice">Simba чекає на нові розділи</string>
+    <string name="m_bg_hide">Сховати</string>
+    <string name="m_bg_off">Зупинити</string>
+    <string name="m_bg_title">Тримати Simba у фоні</string>
+    <string name="m_bg_sub">Перевіряє нові розділи, навіть коли Simba закрита. У шторці буде тихе сповіщення</string>
+    <string name="m_bg_idle">Запрацює, коли ввімкнете дзвіночок на сторінці тайтлу</string>
+    <string name="m_bg_offer_title">Тримати Simba у фоні?</string>
+    <string name="m_bg_offer_text">Android зупиняє закриті застосунки, тому сповіщення про нові розділи можуть запізнюватися або не приходити зовсім. Дозвольте Simba лишатися у фоні, як месенджери, — і вона перевірятиме розділи приблизно щогодини, навіть коли її закрито. У шторці буде тихе сповіщення, яке можна сховати.</string>
+    <string name="m_bg_keep">Тримати у фоні</string>
+    <string name="m_bg_later">Не зараз</string>
+    <string name="m_bg_battery">Обмеження батареї</string>
+    <string name="m_bg_battery_sub">Android може зупиняти Simba, щоб економити заряд. Торкніться, щоб зняти обмеження</string>
+    <string name="m_bg_blocked">Роботу у фоні заборонено</string>
+    <string name="m_bg_blocked_sub">Налаштування батареї не дозволяють Simba працювати у фоні. Торкніться, щоб змінити це</string>
+    <string name="m_bg_autostart">Автозапуск</string>
+    <string name="m_bg_autostart_sub">Перевірте, чи дозволено його для Simba, інакше цей телефон може не запустити її знову</string>
+    <string name="m_bg_autostart_title">Дозвольте автозапуск</string>
+    <string name="m_bg_autostart_text">Цей телефон зупиняє застосунки, яким не дозволено запускатися самим. На наступному екрані дозвольте автозапуск для Simba.</string>
+    <string name="m_bg_moto">Керування фоновими додатками</string>
+    <string name="m_bg_moto_sub">Перевірте, чи вибрано там для Simba «Дозволяти завжди», інакше цей телефон може її обмежити</string>
+    <string name="m_bg_moto_text">Motorola ще й сама обмежує застосунки у фоні. Відкрийте «Налаштування → Батарея → Керування фоновими додатками» і виберіть для Simba «Дозволяти завжди». Якщо такого пункту немає, більше нічого робити не треба.</string>
+    <string name="m_check_partial">Перевірено %1$d з %2$d, решту — наступного разу</string>
 </resources>

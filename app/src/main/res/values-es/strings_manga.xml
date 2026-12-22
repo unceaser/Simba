@@ -3,7 +3,7 @@
 <resources>
     <string name="m_alert_channel">Nuevos capítulos</string>
     <string name="m_alert_enabled">Notificaciones activadas</string>
-    <string name="m_alert_interval">Simba busca capítulos cada hora. Android puede retrasar la comprobación para ahorrar batería.</string>
+    <string name="m_alert_interval">Simba busca capítulos nuevos más o menos cada hora. Si los avisos llegan tarde, permite que funcione en segundo plano en los ajustes de manga.</string>
     <string name="m_alert_disabled">Notificaciones desactivadas</string>
     <string name="m_ext_language">Idioma de las extensiones</string>
     <string name="m_find_language">Buscar idioma</string>
@@ -347,4 +347,31 @@
     <string name="m_tap_turn_sub">Toca los bordes para pasar de página; el centro abre el menú</string>
     <string name="m_tap_turn_sub_webtoon">Toca arriba o abajo para desplazarte un paso; el centro abre el menú</string>
     <string name="m_tap_turn_sub_all">Toca los bordes de la pantalla para pasar o desplazarte. Desactivado: cualquier toque solo abre el menú</string>
+    <string name="m_alert_settings">Avisos de nuevos capítulos</string>
+    <string name="m_alert_interval_bg">Simba busca capítulos nuevos más o menos cada hora, incluso con la app cerrada.</string>
+    <string name="m_alert_blocked">Las notificaciones están desactivadas</string>
+    <string name="m_alert_blocked_sub">Android no muestra las notificaciones de Simba. Toca para activarlas</string>
+    <string name="m_bg_channel">Funcionamiento en segundo plano</string>
+    <string name="m_bg_notice">Simba espera nuevos capítulos</string>
+    <string name="m_bg_hide">Ocultar</string>
+    <string name="m_bg_off">Detener</string>
+    <string name="m_bg_title">Mantener Simba en segundo plano</string>
+    <string name="m_bg_sub">Busca capítulos nuevos incluso con la app cerrada. Muestra una notificación silenciosa</string>
+    <string name="m_bg_idle">Empezará a funcionar cuando actives la campana en la página de un título</string>
+    <string name="m_bg_offer_title">¿Mantener Simba en segundo plano?</string>
+    <string name="m_bg_offer_text">Android detiene las apps cerradas, así que los avisos de nuevos capítulos pueden llegar tarde o no llegar. Deja que Simba siga en segundo plano, como las apps de mensajería, y buscará capítulos más o menos cada hora, incluso con la app cerrada. Verás una notificación silenciosa que puedes ocultar.</string>
+    <string name="m_bg_keep">Mantener</string>
+    <string name="m_bg_later">Ahora no</string>
+    <string name="m_bg_battery">Restricciones de batería</string>
+    <string name="m_bg_battery_sub">Android puede detener Simba para ahorrar batería. Toca para quitar las restricciones</string>
+    <string name="m_bg_blocked">Actividad en segundo plano bloqueada</string>
+    <string name="m_bg_blocked_sub">Los ajustes de batería no dejan que Simba funcione en segundo plano. Toca para cambiarlo</string>
+    <string name="m_bg_autostart">Inicio automático</string>
+    <string name="m_bg_autostart_sub">Comprueba que Simba lo tenga permitido; si no, puede que este teléfono no vuelva a abrir la app</string>
+    <string name="m_bg_autostart_title">Permite el inicio automático</string>
+    <string name="m_bg_autostart_text">Este teléfono detiene las apps que no tienen permiso para iniciarse solas. En la siguiente pantalla, permite el inicio automático de Simba.</string>
+    <string name="m_bg_moto">Gestionar aplicaciones en segundo plano</string>
+    <string name="m_bg_moto_sub">Comprueba que Simba tenga ahí «Permitir siempre»; si no, puede que este teléfono limite la app</string>
+    <string name="m_bg_moto_text">Motorola también limita por su cuenta las apps en segundo plano. Abre «Ajustes → Batería → Gestionar aplicaciones en segundo plano» y elige «Permitir siempre» para Simba. Si tu teléfono no tiene esa opción, no hace falta nada más.</string>
+    <string name="m_check_partial">Comprobados: %1$d de %2$d; el resto, la próxima vez</string>
 </resources>

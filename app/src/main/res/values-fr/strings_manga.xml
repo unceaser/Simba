@@ -3,7 +3,7 @@
 <resources>
     <string name="m_alert_channel">Nouveaux chapitres</string>
     <string name="m_alert_enabled">Notifications activées</string>
-    <string name="m_alert_interval">Simba recherche de nouveaux chapitres toutes les heures. Android peut retarder la vérification pour économiser la batterie.</string>
+    <string name="m_alert_interval">Simba recherche de nouveaux chapitres environ toutes les heures. Si les alertes arrivent en retard, autorisez le fonctionnement en arrière-plan dans les paramètres des mangas.</string>
     <string name="m_alert_disabled">Notifications désactivées</string>
     <string name="m_ext_language">Langue des extensions</string>
     <string name="m_find_language">Rechercher une langue</string>
@@ -347,4 +347,31 @@
     <string name="m_tap_turn_sub">Touchez les bords pour tourner la page ; le centre ouvre le menu</string>
     <string name="m_tap_turn_sub_webtoon">Touchez en haut ou en bas pour défiler d’un pas ; le centre ouvre le menu</string>
     <string name="m_tap_turn_sub_all">Touchez les bords de l’écran pour tourner ou défiler. Désactivé : tout toucher ouvre seulement le menu</string>
+    <string name="m_alert_settings">Alertes de nouveaux chapitres</string>
+    <string name="m_alert_interval_bg">Simba recherche de nouveaux chapitres environ toutes les heures, même quand l’application est fermée.</string>
+    <string name="m_alert_blocked">Les notifications sont désactivées</string>
+    <string name="m_alert_blocked_sub">Android n’affiche pas les notifications de Simba. Touchez pour les activer</string>
+    <string name="m_bg_channel">Fonctionnement en arrière-plan</string>
+    <string name="m_bg_notice">Simba attend de nouveaux chapitres</string>
+    <string name="m_bg_hide">Masquer</string>
+    <string name="m_bg_off">Arrêter</string>
+    <string name="m_bg_title">Garder Simba en arrière-plan</string>
+    <string name="m_bg_sub">Recherche de nouveaux chapitres même quand l’application est fermée. Affiche une notification silencieuse</string>
+    <string name="m_bg_idle">Commencera quand vous activerez la cloche sur la page d’un titre</string>
+    <string name="m_bg_offer_title">Garder Simba en arrière-plan ?</string>
+    <string name="m_bg_offer_text">Android arrête les applications fermées : les alertes de nouveaux chapitres peuvent donc arriver en retard, voire pas du tout. Laissez Simba en arrière-plan, comme une messagerie : la recherche se fera environ toutes les heures, même quand l’application est fermée. Une notification silencieuse s’affichera ; vous pourrez la masquer.</string>
+    <string name="m_bg_keep">Garder</string>
+    <string name="m_bg_later">Pas maintenant</string>
+    <string name="m_bg_battery">Restrictions de batterie</string>
+    <string name="m_bg_battery_sub">Android peut arrêter Simba pour économiser la batterie. Touchez pour lever les restrictions</string>
+    <string name="m_bg_blocked">Activité en arrière-plan bloquée</string>
+    <string name="m_bg_blocked_sub">Les paramètres de batterie empêchent Simba de fonctionner en arrière-plan. Touchez pour changer cela</string>
+    <string name="m_bg_autostart">Démarrage automatique</string>
+    <string name="m_bg_autostart_sub">Vérifiez qu’il est autorisé pour Simba, sinon ce téléphone risque de ne pas relancer l’application</string>
+    <string name="m_bg_autostart_title">Autorisez le démarrage automatique</string>
+    <string name="m_bg_autostart_text">Ce téléphone arrête les applications qui ne sont pas autorisées à démarrer seules. Sur l’écran suivant, autorisez le démarrage automatique de Simba.</string>
+    <string name="m_bg_moto">Gérer les applis en arrière-plan</string>
+    <string name="m_bg_moto_sub">Vérifiez que « Toujours autoriser » y est choisi pour Simba, sinon ce téléphone risque de limiter l’application</string>
+    <string name="m_bg_moto_text">Motorola limite aussi de son côté les applications en arrière-plan. Ouvrez « Paramètres → Batterie → Gérer les applis en arrière-plan » et choisissez « Toujours autoriser » pour Simba. Si cette option n’existe pas, vous n’avez rien d’autre à faire.</string>
+    <string name="m_check_partial">Vérifiés : %1$d sur %2$d, le reste la prochaine fois</string>
 </resources>

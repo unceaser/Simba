@@ -1,5 +1,6 @@
 package com.pylypchuk.simba.manga
 
+import android.util.Log
 import eu.kanade.tachiyomi.network.revalidateChapterRequests
 import eu.kanade.tachiyomi.source.model.SChapter
 import kotlinx.coroutines.CancellationException
@@ -108,54 +109,68 @@ object MangaUpdates {
             if (known.isEmpty()) 0 else chapters.count { it.url !in known }
         }
 
-    internal suspend fun checkSubscriptions() {
-        run(background = true)
+    /** Фонова перевірка підписок. Повертає, скільки їх усього і скільки перевірено; невдалі додає у [failed]. */
+    internal suspend fun checkSubscriptions(failedBefore: Set<String>, failed: MutableSet<String>): Pair<Int, Int> {
+        Extensions.loaded.first { it }
+        val subscribed: (MangaEntry) -> Boolean = { it.alertHistory != null }
+        val list = checkOrder(MangaGraph.library.entries.value.values.filter(subscribed), failedBefore)
+        val checked = AtomicInteger()
+        val announced = AtomicBoolean()
+        eachSource(list) { titles ->
+            val done = checkInTurn(titles, failedBefore, failed) { m ->
+                attempt {
+                    withTimeoutOrNull(45_000L) {
+                        refresh(m.id, eligible = subscribed)
+                        ChapterNotifications.check(m.id, announced)
+                    } ?: error("Timed out")
+                }
+            }
+            checked.addAndGet(done)
+        }
         MangaGraph.library.flush()
+        return list.size to checked.get()
     }
 
-    private suspend fun run(background: Boolean = false): Summary = coroutineScope {
+    private suspend fun run(): Summary {
         Extensions.loaded.first { it }
-        val lib = MangaGraph.library
-        val eligible: (MangaEntry) -> Boolean = { if (background) it.alertHistory != null else it.favorite }
-        val bySource = lib.entries.value.values.filter(eligible).groupBy { it.sourceId }
-        val total = bySource.values.sumOf { it.size }
-        if (!background) _progress.value = Progress(0, total)
+        val favorite: (MangaEntry) -> Boolean = { it.favorite }
+        val list = MangaGraph.library.entries.value.values.filter(favorite)
+        _progress.value = Progress(0, list.size)
         val newChapters = AtomicInteger()
         val titles = AtomicInteger()
         val failed = AtomicInteger()
-        val parallel = Semaphore(4)
-        val announced = AtomicBoolean()
-        bySource.values.map { list ->
-            launch {
-                parallel.withPermit {
-                    for (m in list) {
-                        try {
-                            if (background) {
-                                withTimeoutOrNull(45_000L) {
-                                    refresh(m.id, eligible = eligible)
-                                    ChapterNotifications.check(m.id, announced)
-                                }
-                            } else {
-                                val added = refresh(m.id, eligible = eligible)
-                                if (added > 0) {
-                                    newChapters.addAndGet(added)
-                                    titles.incrementAndGet()
-                                }
-                            }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            failed.incrementAndGet()
-                        } catch (e: LinkageError) {
-                            // Розширення може використовувати несумісну версію API.
-                            failed.incrementAndGet()
-                        } finally {
-                            if (!background) _progress.update { p -> p?.copy(done = p.done + 1) }
-                        }
+        eachSource(list) { sameSource ->
+            for (m in sameSource) {
+                val ok = attempt {
+                    val added = refresh(m.id, eligible = favorite)
+                    if (added > 0) {
+                        newChapters.addAndGet(added)
+                        titles.incrementAndGet()
                     }
                 }
+                if (!ok) failed.incrementAndGet()
+                _progress.update { p -> p?.copy(done = p.done + 1) }
             }
-        }.forEach { it.join() }
-        Summary(newChapters.get(), titles.get(), failed.get(), total)
+        }
+        return Summary(newChapters.get(), titles.get(), failed.get(), list.size)
+    }
+
+    private suspend fun eachSource(titles: List<MangaEntry>, check: suspend (List<MangaEntry>) -> Unit) = coroutineScope {
+        val parallel = Semaphore(4)
+        for (list in titles.groupBy { it.sourceId }.values) launch { parallel.withPermit { check(list) } }
+    }
+
+    private suspend fun attempt(check: suspend () -> Unit): Boolean = try {
+        check()
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("MangaUpdates", "Check failed: $e")
+        false
+    } catch (e: LinkageError) {
+        // Розширення може використовувати несумісну версію API.
+        Log.w("MangaUpdates", "Incompatible extension: $e")
+        false
     }
 }

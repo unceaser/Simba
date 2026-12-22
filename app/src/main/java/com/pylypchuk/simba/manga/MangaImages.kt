@@ -128,6 +128,9 @@ object MangaImages {
         }
     }
 
+    /** Лише пам'ять: файли на диску лишаються. */
+    fun releaseMemory() = mem.evictAll()
+
     fun clearCaches() {
         pageDir.listFiles()?.forEach { it.delete() }
         coverDir.listFiles()?.forEach { it.delete() }

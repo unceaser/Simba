@@ -1,10 +1,8 @@
 package com.pylypchuk.simba.ui.manga
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -28,8 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pylypchuk.simba.R
 import com.pylypchuk.simba.manga.ChapterNotifications
-import com.pylypchuk.simba.manga.NotificationChannels
 import com.pylypchuk.simba.manga.MangaEntry
+import com.pylypchuk.simba.manga.MangaGraph
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -38,10 +37,22 @@ internal fun ChapterBell(manga: MangaEntry, canSubscribe: Boolean, snackbar: Sna
     val scope = rememberCoroutineScope()
     val subscribed = manga.alertHistory != null
     var blocked by rememberSaveable(manga.id) { mutableStateOf(false) }
+    val prefs by MangaGraph.library.prefs.collectAsState()
+    var offer by rememberSaveable(manga.id) { mutableStateOf(false) }
+    val keepInBackground = rememberBackgroundSetup()
+
+    // Хто ввімкнув дзвіночок ще до появи фонового режиму, теж побачить пропозицію: на сторінці такого тайтлу
+    LaunchedEffect(subscribed) {
+        if (subscribed && !prefs.background && !prefs.backgroundOffered && ChapterNotifications.allowed()) {
+            delay(400)
+            offer = true
+        }
+    }
 
     fun message(res: Int) {
+        val interval = if (prefs.background) R.string.m_alert_interval_bg else R.string.m_alert_interval
         val notice = ChapterNotice(res, context.getString(res),
-            if (res == R.string.m_alert_enabled) context.getString(R.string.m_alert_interval) else null)
+            if (res == R.string.m_alert_enabled) context.getString(interval) else null)
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(notice)
@@ -51,11 +62,11 @@ internal fun ChapterBell(manga: MangaEntry, canSubscribe: Boolean, snackbar: Sna
     fun enable() {
         if (!ChapterNotifications.allowed()) {
             blocked = true
-        } else if (ChapterNotifications.subscribe(manga.id)) {
-            message(R.string.m_alert_enabled)
-        } else {
+        } else if (!ChapterNotifications.subscribe(manga.id)) {
             message(R.string.m_alert_failed)
-        }
+        } else if (prefs.background || prefs.backgroundOffered) {
+            message(R.string.m_alert_enabled)
+        } // Інакше спершу спитаємо про фоновий режим
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) enable() else blocked = true
@@ -92,17 +103,20 @@ internal fun ChapterBell(manga: MangaEntry, canSubscribe: Boolean, snackbar: Sna
             confirmButton = {
                 TextButton(onClick = {
                     blocked = false
-                    val enabled = context.getSystemService(android.app.NotificationManager::class.java)!!.areNotificationsEnabled()
-                    val intent = Intent(if (enabled) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                    if (enabled) intent.putExtra(Settings.EXTRA_CHANNEL_ID, NotificationChannels.chapters(context).id)
-                    settings.launch(intent)
+                    settings.launch(alertSettingsIntent(context))
                 }) { Text(stringResource(R.string.settings_title)) }
             },
             dismissButton = {
                 TextButton(onClick = { blocked = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
+    }
+    if (offer) {
+        BackgroundOffer { keep ->
+            offer = false
+            if (keep) keepInBackground() else MangaGraph.library.updatePrefs { it.copy(backgroundOffered = true) }
+            message(R.string.m_alert_enabled)
+        }
     }
 }
 

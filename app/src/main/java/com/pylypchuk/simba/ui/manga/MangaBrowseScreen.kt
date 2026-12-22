@@ -949,6 +949,8 @@ private fun MangaPreferenceGroups(onImport: () -> Unit, onRepos: (() -> Unit)? =
         }
     }
 
+    ChapterAlertSettings()
+
     val languages = remember(prefs.languages) { MangaGraph.library.languages().filter { it.isNotBlank() } }
     SettingsCard(stringResource(R.string.m_tab_sources)) {
         SettingsLink(
